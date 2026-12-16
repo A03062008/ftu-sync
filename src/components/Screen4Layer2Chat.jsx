@@ -21,6 +21,9 @@ import {
 } from '../data/demoData';
 import BlurredAvatar from './BlurredAvatar';
 
+const CHAT_API_TIMEOUT_MS = 6000;
+const MIN_FALLBACK_TYPING_MS = 650;
+
 function normalizeVietnamese(input) {
   return input
     .normalize('NFD')
@@ -54,31 +57,116 @@ function isSmallTalkMessage(text) {
   return false;
 }
 
-function generateFtuReply(userText, replyIndex, box) {
+/**
+ * Fallback replies matched to each Blind Box persona so chat stays completely natural
+ * even offline, on localhost without serverless functions, or if Gemini API times out.
+ */
+function generateFtuFallbackReply(userText, replyIndex, box) {
   const norm = normalizeVietnamese(userText);
 
+  // Layer 2 privacy guard
+  if (
+    norm.includes('ten that') ||
+    norm.includes('facebook') ||
+    norm.includes('fb') ||
+    norm.includes('insta') ||
+    norm.includes('ig') ||
+    norm.includes('anh that') ||
+    norm.includes('sdt')
+  ) {
+    if (box.id === 'box-02') {
+      return 'đâu có dễ vậyy =)) cứ chốt kèo 18p ra cổng sau quét QR là mở lớp 3 thấy nguyên mặt với ig luôn nha';
+    }
+    if (box.id === 'box-03') {
+      return 'giữ đúng luật lớp 2 nha bạn =)) hẹn gặp 18p ở nhà B quét mã mở lớp 3 là lộ hết liền á';
+    }
+    return 'ê phạm luật lớp 2 nha =)) muốn biết tên thật với fb thì hẹn kèo 18p ở nhà B quét mã mở lớp 3 đi chứ';
+  }
+
+  // AI trap playful deflection
+  if (
+    norm.includes('la ai') ||
+    norm.includes('con bot') ||
+    norm.includes('chatgpt') ||
+    norm.includes('may tinh') ||
+    norm.includes('robot')
+  ) {
+    if (box.id === 'box-02') {
+      return 'trời ơi tui người thật ngồi uống trà sữa Chùa Láng nè, rep nhanh quá bị nghi bot luôn hả =))';
+    }
+    if (box.id === 'box-03') {
+      return 'bot nào mà từng thức trắng ôn kinh tế lượng ở nhà B đâu bạn =)) hôm nào ra gặp 18p kiểm chứng luôn nè';
+    }
+    return 'trời ơi đang canh deadline tiện tay cầm đt rep nhanh thôi chứ AI nào chạy KPI CLB nổi =)) nghi oan quá nha';
+  }
+
+  // First reply tailored to topic & persona
   if (replyIndex === 0) {
     if (norm.includes('slide') || norm.includes('thuyet trinh')) {
-      return 'Haha nhắc lại vẫn sang chấn! Kỳ trước mình làm 32 trang slide Canva tới 3h sáng, tới lúc lên Nhà B chiếu thì máy chiếu lag nguyên font chữ, cả nhóm phải nhìn nhau cười trừ luôn 😂 Bạn có hay bị gánh slide nhóm không?';
+      return 'nhắc lại vẫn sang chấn á =)) kỳ trước cày 30 trang slide tới 3h sáng, lên nhà B chiếu thì lỗi font cả đám nhìn nhau cười trừ';
     }
-    if (norm.includes('chua lang') || norm.includes('quan') || norm.includes('an')) {
-      return 'Chuẩn hệ tư tưởng Chùa Láng luôn! Cứ tan Ca 2 là mình auto rẽ ngõ 91 làm suất bún đậu + ly trà sữa ít đường mới đủ năng lượng chạy tiếp Ca 3 😂 Bạn thuộc team ăn vặt ngõ nào?';
+    if (norm.includes('chua lang') || norm.includes('quan') || norm.includes('an') || norm.includes('tra sua')) {
+      if (box.id === 'box-02') {
+        return 'chuẩn gu tui luôn, cứ tan ca là auto rẽ ngõ 91 làm ly trà sữa xong lại thấy có lỗi với thẻ gym =)) cậu hay ngồi quán nào?';
+      }
+      return 'hay dạt ra mấy quán ngõ 91 Chùa Láng á, ăn nhanh còn kịp chạy ca sau =)) cậu có quán ruột nào quanh trường ko?';
     }
     if (norm.includes('deadline') || norm.includes('clb') || norm.includes('ca 1') || norm.includes('ca 4')) {
-      return 'Bí kíp sống sót ở Ngoại thương của mình chỉ có 2 chữ: cà phê muối + chia deadline theo giờ 😂 Tuần vừa rồi vừa chạy bài CLB vừa ôn giữa kỳ mà vẫn cố giữ tỉnh táo đó. Bạn đang chạy mảng nào?';
+      return 'bí kíp sinh tồn FTU của tớ chỉ có cafe muối với chạy KPI xuyên đêm thôi =)) tuần này cậu có nhiều deadline ko?';
     }
-    return `Haha nghe chuẩn nhịp sống FTU quá luôn! May mà có bộ lọc cấm hỏi nhạt nên bắt chuyện tự nhiên hẳn. Mình đang tìm cạ cứng học chung mục "${box.learningGoals[0]}" nữa đó, bạn thì sao?`;
+    if (norm.includes('gym') || norm.includes('tap')) {
+      return 'ui giống tui y chang, đóng tiền thẻ xong đi đc 2 buổi bỏ xó luôn =(( hay tuần này kéo nhau đi cho có động lực đi';
+    }
+    if (norm.includes('kinh te luong') || norm.includes('tieng trung') || norm.includes('de cuong')) {
+      return 'hồi đầu nhìn công thức cx hơi sang chấn á, nhma cày đề năm trước là ổn liền. hôm nào rảnh mình gửi bộ note cho';
+    }
+
+    if (box.id === 'box-02') {
+      return 'nghe hợp vibe Chùa Láng phết á =)) tui đang cần người kéo đi tập gym chung cho đỡ lười nè, cậu thì sao?';
+    }
+    if (box.id === 'box-03') {
+      return 'nghe ổn áp ghê á, mình cx đang tìm bạn rảnh cùng ca để học chung tiếng Trung với trao đổi tài liệu nè';
+    }
+    return 'nghe chuẩn nhịp sinh viên Ngoại thương luôn á =)) tớ cx đang tìm cạ cứng chạy Case với luyện nói IELTS chung nè';
   }
 
+  // Second reply naturally bridges to the 18-minute meetup
   if (replyIndex === 1) {
-    return `Nói chuyện với bạn hợp gu thật sự luôn á 😄 Khỏi gõ phím dài dòng, mình thấy lịch tụi mình vừa khít ${box.layer2.meetupSlot} — hay làm nhanh kèo cà phê 18 phút ở Nhà B để trao đổi trực tiếp xem sao?`;
+    if (box.id === 'box-02') {
+      return `nói chuyện với cậu cuốn hơn hẳn mấy kèo xã giao luôn á =)) tụi mình trùng ${box.layer2.meetupSlot}, làm kèo 18p nói tiếp cho vui đi`;
+    }
+    if (box.id === 'box-03') {
+      return `thấy hợp gu phết đó bạn, khỏi gõ phím dài dòng tụi mình trùng ${box.layer2.meetupSlot}, ra làm kèo 18p ở trường cho tiện nha`;
+    }
+    return `ê hợp tần số thật sự luôn á =)) tụi mình trùng đúng ${box.layer2.meetupSlot}, chốt kèo 18p ở nhà B ngồi tám tiếp đi`;
   }
 
-  return 'Chốt đơn nha! Bấm vào khung kèo 18 phút ở ngay trên để tụi mình chọn địa điểm ở Nhà B nhé 🙌';
+  // Unlimited follow-up turns for free chatting
+  const ongoingByBox = {
+    'box-01': [
+      'chuẩn luôn á, gặp trực tiếp 18p có chuông báo hết giờ nên đỡ ngại hẳn =)) cậu thích ngồi Highlands hay căng-tin nhà B hơn?',
+      'tớ mới chạy xong slide ban chuyên môn nên đang rảnh nè, hôm tới gặp nhau bàn luôn vụ thi Case nhá',
+      'oke chốt nha, cứ bấm khung kèo 18p là tụi mình treo voucher 25k giữ chỗ liền khỏi lo bùng kèo =))',
+    ],
+    'box-02': [
+      'hợp lý quá trời luôn, gặp 18p làm ly trà chanh cổng sau rồi bàn lịch kéo nhau đi gym là đẹp bài =))',
+      'tui thề lần này đi đúng hẹn nhận +10 điểm uy tín luôn, ko để mất voucher 25k đâu nha =))',
+      'cậu bấm kèo 18p lúc nào cx đc á, tui online canh lịch trường sẵn rồi nè',
+    ],
+    'box-03': [
+      'hôm đó gặp 18p mình mang luôn bộ note học kỳ trước với mấy app luyện HSK cho bạn xem thử nha',
+      'yên tâm là gặp 18p ở sảnh nhà B siêu nhẹ nhàng, hết giờ có chuông báo về học tiếp cực văn minh á',
+      'khi nào bạn rảnh bấm nút kèo 18p là chốt đc khung giờ liền nha, mình cx đang trống ca đó',
+    ],
+  };
+
+  const pool = ongoingByBox[box.id] || ongoingByBox['box-01'];
+  return pool[(replyIndex - 2) % pool.length];
 }
 
 export default function Screen4Layer2Chat({
   selectedBox,
+  debateAnswers = {},
   onProceedToMeetup,
 }) {
   const box = selectedBox || BLIND_BOXES[0];
@@ -87,7 +175,7 @@ export default function Screen4Layer2Chat({
     {
       id: 'sys-welcome',
       sender: 'system',
-      text: `Lớp 2 đã mở khóa với ${box.anonName}! Bỏ qua màn chào hỏi xã giao — chọn 1 thẻ chủ đề bên dưới hoặc nhắn điều thú vị để bắt chuyện tự nhiên nhé.`,
+      text: `Lớp 2 đã mở khóa với ${box.anonName}! Bỏ qua màn chào hỏi xã giao — chọn 1 thẻ chủ đề bên dưới hoặc nhắn tự do bất kỳ điều gì nhé.`,
     },
   ]);
   const [inputValue, setInputValue] = useState('');
@@ -97,21 +185,92 @@ export default function Screen4Layer2Chat({
   const [usedIcebreakers, setUsedIcebreakers] = useState([]);
 
   const chatEndRef = useRef(null);
-  const replyTimeoutRef = useRef(null);
+  const isMountedRef = useRef(true);
+  const abortControllerRef = useRef(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping, peerReplyCount]);
 
-  useEffect(() => {
-    return () => {
-      if (replyTimeoutRef.current) clearTimeout(replyTimeoutRef.current);
-    };
-  }, []);
+  const fetchAiReplyWithFallback = async (historyWithNewMsg, userText, replyIndex) => {
+    const startedAt = Date.now();
 
-  const sendUserMessage = (rawText, icebreakerId = null) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, CHAT_API_TIMEOUT_MS);
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          boxId: box.id,
+          selectedBox: {
+            id: box.id,
+            code: box.code,
+            anonName: box.anonName,
+            codename: box.codename,
+            overlapText: box.overlapText,
+            overlapSlots: box.overlapSlots,
+            learningGoals: box.learningGoals,
+            matchScore: box.matchScore,
+            layer2: box.layer2,
+          },
+          debateAnswers,
+          messages: historyWithNewMsg
+            .filter((m) => m.sender === 'user' || m.sender === 'peer')
+            .map((m) => ({ sender: m.sender, text: m.text })),
+        }),
+      });
+
+      if (response.ok) {
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await response.json();
+          if (data && typeof data.reply === 'string' && data.reply.trim()) {
+            return data.reply.trim();
+          }
+        }
+      }
+    } catch {
+      // Silently fall back below — never display red errors to the user
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    // Ensure typing indicator feels natural even if fallback triggers immediately on localhost
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < MIN_FALLBACK_TYPING_MS) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, MIN_FALLBACK_TYPING_MS - elapsed)
+      );
+    }
+
+    return generateFtuFallbackReply(userText, replyIndex, box);
+  };
+
+  const sendUserMessage = async (rawText, icebreakerId = null) => {
     const trimmed = rawText.trim();
-    if (!trimmed) return;
+    if (!trimmed || isTyping) return;
 
     // Anti-Small-Talk Filter
     if (!icebreakerId && isSmallTalkMessage(trimmed)) {
@@ -130,27 +289,43 @@ export default function Screen4Layer2Chat({
       text: trimmed,
     };
 
-    setMessages((prev) => [...prev, userMsg]);
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
     setInputValue('');
-
-    // Simulate peer typing for 1 second then replying naturally
-    if (replyTimeoutRef.current) clearTimeout(replyTimeoutRef.current);
     setIsTyping(true);
 
-    const nextReplyIndex = peerReplyCount;
-    replyTimeoutRef.current = setTimeout(() => {
-      const replyText = generateFtuReply(trimmed, nextReplyIndex, box);
-      setIsTyping(false);
-      setMessages((prev) => [
+    const currentReplyIndex = peerReplyCount;
+    const replyText = await fetchAiReplyWithFallback(
+      nextHistory,
+      trimmed,
+      currentReplyIndex
+    );
+
+    if (!isMountedRef.current) return;
+
+    const newReplyCount = currentReplyIndex + 1;
+    setIsTyping(false);
+    setPeerReplyCount(newReplyCount);
+    setMessages((prev) => {
+      const updated = [
         ...prev,
         {
           id: `peer-${Date.now()}`,
           sender: 'peer',
           text: replyText,
         },
-      ]);
-      setPeerReplyCount((prev) => prev + 1);
-    }, 1000);
+      ];
+
+      // Insert the 18-minute meetup suggestion banner immediately after the 2nd peer reply
+      if (newReplyCount === 2) {
+        updated.push({
+          id: 'meetup-banner-inline',
+          sender: 'meetup_cta',
+        });
+      }
+
+      return updated;
+    });
   };
 
   const handleSubmit = (e) => {
@@ -312,10 +487,24 @@ export default function Screen4Layer2Chat({
               </div>
             </div>
 
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-1 rounded-full shrink-0">
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>Anti-Small-Talk: BẬT</span>
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              {peerReplyCount >= 2 ? (
+                <button
+                  type="button"
+                  onClick={onProceedToMeetup}
+                  className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-white bg-[#9B1C2E] hover:bg-[#7E1423] px-3 py-1.5 rounded-full transition-colors cursor-pointer shadow-xs whitespace-nowrap"
+                >
+                  <Coffee className="w-3.5 h-3.5" />
+                  <span>Chốt kèo 18p</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              ) : (
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-1 rounded-full shrink-0">
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                  <span>Anti-Small-Talk: BẬT</span>
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Chat Messages Stream */}
@@ -329,6 +518,46 @@ export default function Screen4Layer2Chat({
                   >
                     {msg.text}
                   </div>
+                );
+              }
+
+              if (msg.sender === 'meetup_cta') {
+                return (
+                  <motion.div
+                    key={msg.id}
+                    initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+                    className="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-[#9B1C2E] to-[#B8253A] text-white shadow-[0_12px_28px_-8px_rgba(155,28,46,0.55)] space-y-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center shrink-0">
+                        <Coffee className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <span className="text-[10.5px] font-bold uppercase tracking-wider text-white/80">
+                          Đề xuất gặp gỡ thông minh · Blind-Sync
+                        </span>
+                        <p className="text-[15px] font-extrabold leading-snug mt-0.5">
+                          {box.layer2.meetupPrompt}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={onProceedToMeetup}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-[#FAF8F6] text-[#9B1C2E] font-extrabold text-[13.5px] px-5 py-2.5 rounded-xl transition-all active:scale-98 cursor-pointer shadow-sm"
+                      >
+                        <span>Thiết lập kèo 18 phút ngay</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                      <span className="text-[11.5px] text-white/80 font-medium">
+                        Hoặc cứ nhắn tiếp ở dưới bao nhiêu câu tùy thích nhé!
+                      </span>
+                    </div>
+                  </motion.div>
                 );
               }
 
@@ -397,42 +626,6 @@ export default function Screen4Layer2Chat({
                       />
                     </span>
                   </div>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-
-            {/* 18-Minute Meetup Banner immediately after 2nd peer reply */}
-            <AnimatePresence>
-              {peerReplyCount >= 2 ? (
-                <motion.div
-                  key="meetup-banner"
-                  initial={{ opacity: 0, y: 12, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-                  className="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-[#9B1C2E] to-[#B8253A] text-white shadow-[0_12px_28px_-8px_rgba(155,28,46,0.55)] space-y-3"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center shrink-0">
-                      <Coffee className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-white/80">
-                        Đề xuất gặp gỡ thông minh · Blind-Sync
-                      </span>
-                      <p className="text-[15px] font-extrabold leading-snug mt-0.5">
-                        {box.layer2.meetupPrompt}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={onProceedToMeetup}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-[#FAF8F6] text-[#9B1C2E] font-extrabold text-[13.5px] px-5 py-2.5 rounded-xl transition-all active:scale-98 cursor-pointer shadow-sm"
-                  >
-                    <span>Thiết lập kèo 18 phút ngay</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
                 </motion.div>
               ) : null}
             </AnimatePresence>
@@ -506,7 +699,7 @@ export default function Screen4Layer2Chat({
                   setInputValue(e.target.value);
                   if (smallTalkWarning) setSmallTalkWarning(false);
                 }}
-                placeholder='Thử gõ "chào bạn" để test bộ lọc, hoặc nhắn câu hỏi thú vị...'
+                placeholder='Thử gõ "chào bạn" để test bộ lọc, hoặc nhắn tự do...'
                 className="flex-1 rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/12 focus:border-[#9B1C2E] focus:ring-3 focus:ring-[#9B1C2E]/12 px-4 py-2.5 text-[13.5px] font-medium text-[#1F2937] placeholder:text-[#9CA3AF] outline-none transition-all"
               />
               <button
