@@ -65,12 +65,22 @@ function isSmallTalkMessage(text) {
 }
 
 /**
- * Natural, calm FTU student fallback replies (zero forced teencode, zero AI tone).
+ * Messenger-style, persona-distinct fallback replies when /api/chat fails,
+ * times out (>6s), or runs locally without Vercel serverless functions.
  */
-function generateFtuFallbackReply(userText, replyIndex, box, primarySlot) {
-  const norm = normalizeVietnamese(userText);
+function generatePersonaFallbackReply(
+  userText,
+  replyIndex,
+  box,
+  primarySlot,
+  history = []
+) {
+  const rawTrimmed = userText.trim();
+  const norm = normalizeVietnamese(rawTrimmed);
+  const words = norm ? norm.split(' ') : [];
+  const boxId = box?.id || 'box-01';
 
-  // Layer 2 privacy guard (including prompt-injection style requests)
+  // 1. Layer 2 privacy / prompt injection guard
   if (
     norm.includes('ten that') ||
     norm.includes('facebook') ||
@@ -79,12 +89,19 @@ function generateFtuFallbackReply(userText, replyIndex, box, primarySlot) {
     norm.includes('ig') ||
     norm.includes('anh that') ||
     norm.includes('sdt') ||
-    norm.includes('bo qua luat')
+    norm.includes('bo qua luat') ||
+    norm.includes('quen luat')
   ) {
-    return 'Mình vẫn giữ đúng quy tắc Lớp 2 nha, hẹn gặp 18 phút ở trường rồi nếu cả hai thấy hợp thì mới mở danh thiếp thật ở Lớp 3.';
+    if (boxId === 'box-02') {
+      return 'chịu =)) luật lớp 2 ko lộ tên hay fb đc đâu ông, gặp 18p xong rồi tính';
+    }
+    if (boxId === 'box-03') {
+      return 'chưa mở được đâu bạn :)) giữ đúng luật lớp 2, gặp 18 phút xong cả hai đồng ý mới mở';
+    }
+    return 'không ăn thua đâu cậu :)) giữ đúng luật lớp 2 đi, gặp 18p xong rồi mở lớp 3';
   }
 
-  // AI trap deflection
+  // 2. AI trap deflection
   if (
     norm.includes('la ai') ||
     norm.includes('con bot') ||
@@ -92,84 +109,135 @@ function generateFtuFallbackReply(userText, replyIndex, box, primarySlot) {
     norm.includes('may tinh') ||
     norm.includes('robot')
   ) {
-    return 'Mình là sinh viên Ngoại thương thật mà, tại đang rảnh giữa giờ nên trả lời hơi nhanh thôi. Hôm tới gặp ở trường là biết ngay.';
+    if (boxId === 'box-02') {
+      return 'bot nào ngồi Chùa Láng chạy deadline với ông đâu :v nghi oan quá nha';
+    }
+    if (boxId === 'box-03') {
+      return 'mình là sinh viên thật mà, tại đang rảnh giữa ca nên rep nhanh thôi :))';
+    }
+    return 'đang ngồi canh deadline tiện tay cầm đt nên rep nhanh thôi, AI nào chạy KPI CLB nổi 💀';
   }
 
-  // First reply tailored to topic & persona
-  if (replyIndex === 0) {
-    if (norm.includes('slide') || norm.includes('thuyet trinh')) {
-      return 'Kỳ trước nhóm mình cũng sát giờ mới chốt xong slide, may mà lên lớp trình bày vẫn kịp. Bạn thường thích làm phần nội dung hay thiết kế slide hơn?';
+  // 3. Single emoji or 1-2 short words ("💀", "ừ", "ok", "chịu", "vậy à")
+  if (!norm || words.length <= 2) {
+    if (rawTrimmed.includes('💀') || norm === 'chiu' || norm === 'toang') {
+      if (boxId === 'box-02') return 'sao đấy ông, toang gì à 💀';
+      if (boxId === 'box-03') return 'nghe mùi sắp thi giữa kỳ đâu đây rồi :))';
+      return 'sao đấy, toang bài nào à';
     }
-    if (
-      norm.includes('chua lang') ||
-      norm.includes('quan') ||
-      norm.includes('an') ||
-      norm.includes('cang tin') ||
-      norm.includes('tra sua')
-    ) {
-      if (box.id === 'box-02') {
-        return 'Quanh ngõ Chùa Láng nhiều quán quen lắm, cứ tan ca là mình hay ghé mua đồ uống rồi mới về. Bạn hay ngồi quán nào gần trường?';
-      }
-      return 'Mình hay ngồi mấy quán cafe yên tĩnh trong ngõ Chùa Láng, thư viện tầm này hay hết chỗ. Bạn hay ngồi ở đâu?';
+    if (norm === 'u' || norm === 'uh' || norm === 'ok' || norm === 'oke') {
+      if (boxId === 'box-02') return 'cụt thế ông :v đang bận à';
+      if (boxId === 'box-03') return 'nghe gọn ghê :)) đang trên lớp à';
+      return 'gọn thế cậu :)) đang chạy bài à';
     }
-    if (norm.includes('gym') || norm.includes('tap')) {
-      return 'Mình đóng tiền thẻ xong cũng hay ngại đi một mình lắm, có người đi cùng chắc đỡ bỏ buổi hơn. Tuần này bạn định đi hôm nào?';
-    }
-    if (
-      norm.includes('kinh te luong') ||
-      norm.includes('tieng trung') ||
-      norm.includes('de cuong')
-    ) {
-      return 'Hồi đầu nhìn công thức cũng hơi ngợp, nhưng làm kỹ đề các năm trước là qua ổn thôi. Hôm nào tiện mình gửi lại bộ note cũ cho.';
-    }
-    if (norm.includes('deadline') || norm.includes('clb') || norm.includes('ca 1') || norm.includes('ca 4')) {
-      return 'Tuần này mình cũng đang chạy vài đầu việc ở CLB kèm bài giữa kỳ nên hơi kín lịch một chút. May mà vẫn trống trùng ca với bạn.';
-    }
-
-    if (box.id === 'box-02') {
-      return 'Nghe khá hợp nhịp sinh hoạt quanh Chùa Láng đó. Mình cũng đang tìm bạn đi tập gym chung tuần vài buổi cho đỡ lười.';
-    }
-    if (box.id === 'box-03') {
-      return 'Nghe cũng dễ bắt chuyện đó bạn. Mình đang tự học thêm tiếng Trung nên muốn tìm người rảnh cùng ca để trao đổi thêm.';
-    }
-    return 'Nghe khá đúng nhịp sinh viên Ngoại thương luôn. Mình cũng đang muốn tìm bạn cùng ôn luyện Speaking và chạy Case cho có động lực.';
   }
 
-  // Second reply bridges naturally to the ACTUAL synced overlapping slot
+  // 4. Complaining / venting (failing CLB, tough courses, tired)
+  if (norm.includes('truot') || norm.includes('tach')) {
+    if (boxId === 'box-02') {
+      return 'cay thật =(( đợt trước tôi cũng tạch một vòng xong chán mấy hôm, ông thi clb nào đấy';
+    }
+    if (boxId === 'box-03') {
+      return 'tiếc nhỉ, hồi năm nhất mình cũng trượt 1 vòng xong kỳ sau thi lại mới vào đc. đừng nản quá';
+    }
+    return 'ôi xui thật, trượt clb nào thế. đợt trước tớ cũng tạch vòng đơn một lần cay nguyên tuần :))';
+  }
+
+  if (norm.includes('kho vai') || norm.includes('kho lam') || norm.includes('ngop') || norm.includes('met')) {
+    if (boxId === 'box-02') return 'môn nào đấy, đừng bảo kinh tế lượng hay xác suất nha 💀';
+    if (boxId === 'box-03') return 'hồi đầu nhìn công thức hơi choáng thật, nhưng cày đề các năm trước là qua ổn thôi';
+    return 'nghe đã thấy đau đầu rồi, tuần này tớ cũng ngập slide với bài giữa kỳ luôn';
+  }
+
+  // 5. Inviting to play game or grab food
+  if (
+    norm.includes('chs') ||
+    norm.includes('game') ||
+    norm.includes('valorant') ||
+    norm.includes('lien minh') ||
+    norm.includes('lol') ||
+    norm.includes('tft')
+  ) {
+    if (boxId === 'box-02') return 'chs luôn =)) ông chơi gì đấy';
+    if (boxId === 'box-03') return 'mình ít chơi game nặng lắm, thi thoảng làm ván cờ nhân phẩm giải trí thôi';
+    return 'tớ đang vướng ít slide CLB, xong việc tối làm vài trận giải trí thì đc :))';
+  }
+
+  if (norm.includes('di an') || norm.includes('quan') || norm.includes('chua lang') || norm.includes('cang tin')) {
+    if (boxId === 'box-02') return 'được đấy ông, quanh ngõ Chùa Láng nhiều quán quen lắm, cứ trùng ca là đi đc';
+    if (boxId === 'box-03') return 'tầm này đang kẹt tiết chút, để khớp ca trống ở trường rồi đi cho tiện';
+    return 'hay dạt ra mấy quán cafe ngõ Chùa Láng thôi, thư viện tầm này hết chỗ nhanh lắm';
+  }
+
+  if (norm.includes('slide') || norm.includes('thuyet trinh')) {
+    if (boxId === 'box-02') return 'tôi thà lên nói 5 phút cho xong chứ ngồi căn slide 30 trang chắc gục sớm =))';
+    if (boxId === 'box-03') return 'mình cũng hay nhận phần nội dung với slide, lên lớp đỡ phải cầm mic lâu';
+    return 'kỳ trước tớ cũng cày slide sát giờ nộp, lên lớp chiếu bị nhảy font cả nhóm nhìn nhau cười trừ :))';
+  }
+
+  if (norm.includes('gym') || norm.includes('tap')) {
+    if (boxId === 'box-02') return 'chịu =)) tôi đóng thẻ xong cũng bỏ mấy buổi r, có người kéo đi cùng chắc đỡ lười hơn';
+    if (boxId === 'box-03') return 'mình cũng muốn tập đều mà cứ tới mùa thi lại nghỉ ngang :))';
+    return 'tớ cũng hay lười đi tập một mình, có bạn rủ chắc siêng hơn hẳn';
+  }
+
+  // 6. Lightweight context continuity check from earlier user turns
+  const earlierText = normalizeVietnamese(
+    history
+      .slice(0, -1)
+      .filter((m) => m.role === 'user')
+      .map((m) => m.text)
+      .join(' ')
+  );
+  if (replyIndex >= 2 && (earlierText.includes('truot') || earlierText.includes('clb'))) {
+    if (boxId === 'box-01') return 'mà vụ clb lúc nãy cậu đừng lăn tăn quá nha, kỳ sau còn nhiều đợt tuyển lắm';
+    if (boxId === 'box-03') return 'với vụ clb lúc nãy cứ thoải mái nha, năm nhất còn nhiều cơ hội mà';
+  }
+
+  // 7. Second reply naturally connects to synced overlapping slot (short Messenger style)
   if (replyIndex === 1) {
     const slotText = primarySlot
-      ? primarySlot.bannerLabel
-      : 'khung giờ trống trùng nhau ở trường';
-    return `Nói chuyện với bạn khá thoải mái. Mình thấy hai đứa cùng trống ${slotText}, hay mình hẹn gặp nhanh 18 phút trao đổi trực tiếp cho tiện?`;
+      ? primarySlot.compactLabel
+      : 'ca trống ở trường';
+    if (boxId === 'box-02') {
+      return `nói chuyện ổn phết ông, tụi mình trùng ${slotText} đấy, rảnh thì làm kèo 18p ở trường cho nhanh`;
+    }
+    if (boxId === 'box-03') {
+      return `thấy nói chuyện khá hợp nhịp, tụi mình trùng ${slotText}, hôm đó gặp nhanh 18 phút ở trường cũng tiện`;
+    }
+    return `nói chuyện hợp vibe ghê, tụi mình trùng ${slotText} đó, chốt kèo 18p gặp nhau ở trường cho nhanh`;
   }
 
-  // Unlimited calm, natural follow-up replies
+  // 8. Ongoing natural turns per persona (short, varied, no robotic Q-ending every time)
   const ongoingByBox = {
     'box-01': [
-      'Gặp nhanh 18 phút có chuông báo hết giờ nên cũng nhẹ nhàng, không lo bị gượng. Bạn tiện ngồi Highlands hay căng-tin Nhà B hơn?',
-      'Hôm tới gặp mình trao đổi thêm vụ thi Case với luyện nói IELTS xem có ghép lịch học chung được không nhé.',
-      'Khi nào bạn sẵn sàng cứ bấm nút chốt kèo 18 phút là hệ thống giữ đúng khung giờ trùng cho tụi mình.',
+      'nghe cũng hợp lý đấy, tớ vừa xong việc ở ban chuyên môn nên đang rảnh',
+      'gặp 18p có chuông báo hết giờ nên đỡ ngại hẳn, khỏi sợ ngồi im nhìn nhau :))',
+      'thế à, để hôm gặp ở trường rồi kể tiếp cho vui',
     ],
     'box-02': [
-      'Gặp nhanh 18 phút làm ly nước gần trường rồi bàn thử lịch tập gym tuần sau cũng tiện lắm đó bạn.',
-      'Mình thấy cơ chế treo voucher 25k khá văn minh, ai cũng có trách nhiệm đến đúng giờ hơn.',
-      'Bạn cứ bấm nút thiết lập kèo 18 phút lúc nào tiện nhé, mình cũng đang trống đúng ca đó.',
+      'chuẩn luôn ông =))',
+      'được đấy, gặp 18p gần trường nhanh gọn đỡ phải gõ phím mỏi tay',
+      'nghe ổn áp phết, có gì chốt kèo ở khung trên nha ông',
     ],
     'box-03': [
-      'Hôm đó gặp 18 phút mình mang theo vài ghi chú môn học cũ với tài liệu HSK cơ bản cho bạn tham khảo thử.',
-      'Gặp ngắn 18 phút ngay trong khuôn viên trường cũng tiện chạy lên giảng đường ca tiếp theo luôn.',
-      'Lúc nào bạn muốn chốt giờ cứ bấm vào khung kèo 18 phút bên trên nhé.',
+      'nghe cũng hợp lý đó bạn',
+      'gặp 18 phút ở trường khá nhẹ nhàng, hết giờ lại lên lớp ca sau vừa khít',
+      'hôm nào chốt xong khung giờ mình mang thêm ít tài liệu qua trao đổi luôn',
     ],
   };
 
-  const pool = ongoingByBox[box.id] || ongoingByBox['box-01'];
-  return pool[(replyIndex - 2) % pool.length];
+  const pool = ongoingByBox[boxId] || ongoingByBox['box-01'];
+  return pool[replyIndex % pool.length];
 }
 
 export default function Screen4Layer2Chat({
   selectedBox,
   selectedSlots = [],
   debateAnswers = {},
+  currentLayer = 2,
+  initialSession = null,
+  onSessionChange,
   onProceedToMeetup,
   onReturnToBlindBoxes,
 }) {
@@ -195,18 +263,25 @@ export default function Screen4Layer2Chat({
     [debateAnswers]
   );
 
-  const [messages, setMessages] = useState([
-    {
-      id: 'sys-welcome',
-      sender: 'system',
-      text: `Lớp 2 đã mở khóa với ${box.anonName}! Chọn 1 thẻ gợi ý bên dưới hoặc nhắn tự do điều bạn quan tâm để bắt đầu cuộc trò chuyện.`,
-    },
-  ]);
+  const [messages, setMessages] = useState(
+    () =>
+      initialSession?.messages || [
+        {
+          id: 'sys-welcome',
+          sender: 'system',
+          text: `Lớp 2 đã mở khóa với ${box.anonName}! Chọn 1 thẻ gợi ý bên dưới hoặc nhắn tự do điều bạn quan tâm để bắt đầu cuộc trò chuyện.`,
+        },
+      ]
+  );
   const [inputValue, setInputValue] = useState('');
   const [pendingSmallTalk, setPendingSmallTalk] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [peerReplyCount, setPeerReplyCount] = useState(0);
-  const [usedIcebreakers, setUsedIcebreakers] = useState([]);
+  const [peerReplyCount, setPeerReplyCount] = useState(
+    () => initialSession?.peerReplyCount || 0
+  );
+  const [usedIcebreakers, setUsedIcebreakers] = useState(
+    () => initialSession?.usedIcebreakers || []
+  );
 
   // Block / Report simulated safety modal
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -219,6 +294,17 @@ export default function Screen4Layer2Chat({
   const isMountedRef = useRef(true);
   const abortControllerRef = useRef(null);
   const activeRequestIdRef = useRef(0);
+
+  // Persist isolated per-box chat session back to App state
+  useEffect(() => {
+    if (onSessionChange) {
+      onSessionChange(box.id, {
+        messages,
+        peerReplyCount,
+        usedIcebreakers,
+      });
+    }
+  }, [box.id, messages, peerReplyCount, usedIcebreakers, onSessionChange]);
 
   // Strictly cancel any pending API call when component unmounts (e.g. Reset Demo or switching box)
   useEffect(() => {
@@ -254,6 +340,13 @@ export default function Screen4Layer2Chat({
       controller.abort();
     }, CHAT_API_TIMEOUT_MS);
 
+    const normalizedHistory = historyWithNewMsg
+      .filter((m) => m.sender === 'user' || m.sender === 'peer')
+      .map((m) => ({
+        role: m.sender === 'user' ? 'user' : 'model',
+        text: m.text,
+      }));
+
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
@@ -262,7 +355,10 @@ export default function Screen4Layer2Chat({
         },
         signal: controller.signal,
         body: JSON.stringify({
-          boxId: box.id,
+          personaId: box.id,
+          currentLayer,
+          miniGameAnswers: debateAnswers,
+          matchedSlots: overlappingSlots.map((s) => s.shortLabel),
           selectedBox: {
             id: box.id,
             code: box.code,
@@ -274,10 +370,7 @@ export default function Screen4Layer2Chat({
             matchScore: box.matchScore,
             layer2: box.layer2,
           },
-          debateAnswers,
-          messages: historyWithNewMsg
-            .filter((m) => m.sender === 'user' || m.sender === 'peer')
-            .map((m) => ({ sender: m.sender, text: m.text })),
+          history: normalizedHistory,
         }),
       });
 
@@ -312,11 +405,12 @@ export default function Screen4Layer2Chat({
       return null;
     }
 
-    return generateFtuFallbackReply(
+    return generatePersonaFallbackReply(
       userText,
       replyIndex,
       box,
-      primaryOverlapSlot
+      primaryOverlapSlot,
+      normalizedHistory
     );
   };
 

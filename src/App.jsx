@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import AppShell from './components/AppShell';
 import Screen1Onboarding from './components/Screen1Onboarding';
@@ -28,11 +28,14 @@ export default function App() {
   const [selectedSlots, setSelectedSlots] = useState(INITIAL_STATE.selectedSlots);
   const [selectedBox, setSelectedBox] = useState(INITIAL_STATE.selectedBox);
   const [debateAnswers, setDebateAnswers] = useState(INITIAL_STATE.debateAnswers);
-  // Incremented on Reset Demo or switching Blind Boxes so chat/meetup state & pending requests cleanly unmount
+  // Isolated per-box chat history map (cleared completely on Reset Demo)
+  const [chatSessionsByBox, setChatSessionsByBox] = useState({});
+  // Incremented on Reset Demo or switching Blind Boxes so pending API requests cleanly abort
   const [sessionId, setSessionId] = useState(0);
 
   const handleResetDemo = () => {
     setSessionId((prev) => prev + 1);
+    setChatSessionsByBox({});
     setStep(INITIAL_STATE.step);
     setEmail(INITIAL_STATE.email);
     setShieldEnabled(INITIAL_STATE.shieldEnabled);
@@ -55,12 +58,21 @@ export default function App() {
   };
 
   const handleUnlockLayer2 = (box, answers) => {
-    // Switching boxes or re-unlocking always resets chat & meetup session state completely
+    // Switching to another box aborts any pending request and isolates that box's session
     setSessionId((prev) => prev + 1);
     setSelectedBox(box);
     setDebateAnswers(answers);
     setStep(4);
   };
+
+  const handlePersistBoxChat = useCallback((boxId, sessionData) => {
+    setChatSessionsByBox((prev) => ({
+      ...prev,
+      [boxId]: sessionData,
+    }));
+  }, []);
+
+  const activeBoxId = selectedBox?.id || 'box-01';
 
   return (
     <AppShell
@@ -111,13 +123,21 @@ export default function App() {
 
         {step === 4 && (
           <Screen4Layer2Chat
-            key={`step-4-${selectedBox?.id || 'none'}-${sessionId}`}
+            key={`step-4-${activeBoxId}-${sessionId}`}
             selectedBox={selectedBox}
             selectedSlots={selectedSlots}
             debateAnswers={debateAnswers}
+            currentLayer={2}
+            initialSession={chatSessionsByBox[activeBoxId] || null}
+            onSessionChange={handlePersistBoxChat}
             onProceedToMeetup={() => setStep(5)}
             onReturnToBlindBoxes={() => {
               setSessionId((prev) => prev + 1);
+              setChatSessionsByBox((prev) => {
+                const next = { ...prev };
+                delete next[activeBoxId];
+                return next;
+              });
               setSelectedBox(null);
               setStep(3);
             }}
@@ -126,7 +146,7 @@ export default function App() {
 
         {step === 5 && (
           <Screen5Meetup
-            key={`step-5-${selectedBox?.id || 'none'}-${sessionId}`}
+            key={`step-5-${activeBoxId}-${sessionId}`}
             selectedBox={selectedBox}
             selectedSlots={selectedSlots}
             onReset={handleResetDemo}
