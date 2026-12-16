@@ -150,7 +150,7 @@ export default function Screen2Profile({
               <span
                 className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px] font-bold shrink-0 border transition-colors ${
                   selectedTags.length === MAX_TAGS
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    ? 'bg-[#15803D]/10 text-[#15803D] border-[#15803D]/25'
                     : selectedTags.length > 0
                       ? 'bg-[#FDF2F4] text-[#9B1C2E] border-[#F5CFD6]'
                       : 'bg-[#FAF8F6] text-[#6B7280] border-[#1F2937]/10'
@@ -251,7 +251,7 @@ export default function Screen2Profile({
                   <span>Lịch trống trong tuần</span>
                 </h2>
                 <p className="text-[12.5px] text-[#6B7280] mt-0.5">
-                  Chạm nhanh các ca rảnh tín chỉ (Thứ 2 – Thứ 6)
+                  Chạm nhanh các ca rảnh tín chỉ (Thứ 2 – Thứ 7)
                 </p>
               </div>
 
@@ -265,16 +265,16 @@ export default function Screen2Profile({
               </button>
             </div>
 
-            <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.06] p-2.5 sm:p-3">
+            <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.06] p-2 sm:p-3">
               {/* Header Row */}
-              <div className="grid grid-cols-[50px_repeat(5,1fr)] sm:grid-cols-[62px_repeat(5,1fr)] gap-1.5 sm:gap-2 mb-2 items-center">
-                <div className="text-[10px] sm:text-[10.5px] font-semibold text-[#9CA3AF] uppercase text-center">
+              <div className="grid grid-cols-[44px_repeat(6,1fr)] sm:grid-cols-[58px_repeat(6,1fr)] gap-1 sm:gap-1.5 mb-2 items-center">
+                <div className="text-[9.5px] sm:text-[10.5px] font-semibold text-[#9CA3AF] uppercase text-center">
                   Ca học
                 </div>
                 {SCHEDULE_DAYS.map((day) => (
                   <div
                     key={day.id}
-                    className="text-center text-[12px] sm:text-[12.5px] font-extrabold text-[#1F2937] py-1"
+                    className="text-center text-[11.5px] sm:text-[12.5px] font-extrabold text-[#1F2937] py-1"
                   >
                     {day.label}
                   </div>
@@ -286,7 +286,7 @@ export default function Screen2Profile({
                 {SCHEDULE_SLOTS.map((slot) => (
                   <div
                     key={slot.id}
-                    className="grid grid-cols-[50px_repeat(5,1fr)] sm:grid-cols-[62px_repeat(5,1fr)] gap-1.5 sm:gap-2 items-center"
+                    className="grid grid-cols-[44px_repeat(6,1fr)] sm:grid-cols-[58px_repeat(6,1fr)] gap-1 sm:gap-1.5 items-center"
                   >
                     <div className="text-center leading-tight pr-1">
                       <div className="text-[12px] font-bold text-[#1F2937]">

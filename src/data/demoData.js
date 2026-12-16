@@ -58,7 +58,7 @@ export const CURIOSITY_TAGS = [
     id: 'ielts',
     label: 'Luyện nói IELTS',
     icon: 'Mic',
-    shortHint: 'Speaking partner cực chill',
+    shortHint: 'Speaking partner tự nhiên',
   },
   {
     id: 'philosophy',
@@ -69,27 +69,53 @@ export const CURIOSITY_TAGS = [
 ];
 
 export const SCHEDULE_DAYS = [
-  { id: 'T2', label: 'T2', full: 'Thứ 2' },
-  { id: 'T3', label: 'T3', full: 'Thứ 3' },
-  { id: 'T4', label: 'T4', full: 'Thứ 4' },
-  { id: 'T5', label: 'T5', full: 'Thứ 5' },
-  { id: 'T6', label: 'T6', full: 'Thứ 6' },
+  { id: 'T2', label: 'T2', full: 'Thứ 2', order: 2 },
+  { id: 'T3', label: 'T3', full: 'Thứ 3', order: 3 },
+  { id: 'T4', label: 'T4', full: 'Thứ 4', order: 4 },
+  { id: 'T5', label: 'T5', full: 'Thứ 5', order: 5 },
+  { id: 'T6', label: 'T6', full: 'Thứ 6', order: 6 },
+  { id: 'T7', label: 'T7', full: 'Thứ 7', order: 7 },
 ];
 
 export const SCHEDULE_SLOTS = [
-  { id: 1, label: 'Ca 1', time: '07:00' },
-  { id: 2, label: 'Ca 2', time: '09:30' },
-  { id: 3, label: 'Ca 3', time: '13:00' },
-  { id: 4, label: 'Ca 4', time: '15:30' },
+  {
+    id: 1,
+    label: 'Ca 1',
+    time: '07:00',
+    meetupWindow: '07:00 - 07:18',
+    campusSpot: 'Sảnh Nhà A - Chùa Láng',
+  },
+  {
+    id: 2,
+    label: 'Ca 2',
+    time: '09:30',
+    meetupWindow: '09:30 - 09:48',
+    campusSpot: 'Sảnh Nhà B - Chùa Láng',
+  },
+  {
+    id: 3,
+    label: 'Ca 3',
+    time: '13:00',
+    meetupWindow: '13:00 - 13:18',
+    campusSpot: 'Sân Cờ - Khuôn viên FTU',
+  },
+  {
+    id: 4,
+    label: 'Ca 4',
+    time: '15:30',
+    meetupWindow: '15:30 - 15:48',
+    campusSpot: 'Cổng sau Chùa Láng',
+  },
 ];
 
+// Lịch mẫu trùng với cả 3 Hộp mù (Thứ 2 - Thứ 6); nếu chỉ chọn Thứ 7 sẽ không trùng ai
 export const SAMPLE_SCHEDULE_SLOTS = [
   'T2-2',
   'T3-3',
   'T4-2',
   'T5-1',
-  'T5-2',
-  'T6-3',
+  'T5-3',
+  'T6-2',
 ];
 
 export const BLIND_BOXES = [
@@ -98,10 +124,14 @@ export const BLIND_BOXES = [
     code: '#01',
     anonName: 'Ẩn số #01',
     codename: 'Cú đêm chạy deadline',
-    overlapText: 'Thứ 4 (Ca 2) & Thứ 5 (Ca 3)',
-    overlapSlots: ['Thứ 4 · Ca 2 (09:30)', 'Thứ 5 · Ca 3 (13:00)'],
+    availableSlots: ['T4-2', 'T5-3', 'T2-2'],
+    goalIds: ['case', 'ielts'],
     learningGoals: ['Tìm đồng đội thi Case', 'Luyện nói IELTS'],
-    matchScore: 92,
+    debateProfile: {
+      q1: 'ca4',
+      q2: 'chualang',
+      q3: 'slide',
+    },
     avatarGradient: 'from-[#9B1C2E] via-rose-500 to-amber-400',
     accentSoft: 'bg-rose-50 text-[#9B1C2E]',
     layer2: {
@@ -109,14 +139,11 @@ export const BLIND_BOXES = [
       club: 'Ban Chuyên môn CLB Kinh doanh Quốc tế (IBC)',
       mutualCount: 4,
       mutualInitials: ['MA', 'ĐH', 'TL', 'KN'],
-      meetupSlot: 'Ca 2 Thứ Tư ở Nhà B',
-      meetupPrompt:
-        'Hai bạn cùng trống Ca 2 Thứ Tư ở Nhà B! Thiết lập kèo 18 phút ngay?',
     },
     layer3: {
       realName: 'Minh Anh - KTĐN K65',
       shortName: 'Nguyễn Ngọc Minh Anh',
-      bio: 'Team chạy Case xuyên đêm, thích cà phê muối & đang tìm partner luyện Speaking 7.5+.',
+      bio: 'Hay chạy Case cùng CLB, thích ngồi quán cafe yên tĩnh ngõ Chùa Láng và đang tìm bạn luyện Speaking IELTS.',
       facebookHandle: 'fb.com/minhanh.ftu.k65',
       instagramHandle: '@minhanh.chualang',
       portraitPalette: {
@@ -133,10 +160,14 @@ export const BLIND_BOXES = [
     code: '#02',
     anonName: 'Ẩn số #02',
     codename: 'Tín đồ trà sữa Chùa Láng',
-    overlapText: 'Thứ 3 (Ca 3) & Thứ 6 (Ca 2)',
-    overlapSlots: ['Thứ 3 · Ca 3 (13:00)', 'Thứ 6 · Ca 2 (09:30)'],
+    availableSlots: ['T3-3', 'T6-2', 'T5-2'],
+    goalIds: ['gym'],
     learningGoals: ['Tập gym nhưng ngại đi 1 mình'],
-    matchScore: 85,
+    debateProfile: {
+      q1: 'ca4',
+      q2: 'chualang',
+      q3: 'present',
+    },
     avatarGradient: 'from-amber-500 via-orange-400 to-rose-500',
     accentSoft: 'bg-amber-50 text-amber-800',
     layer2: {
@@ -144,14 +175,11 @@ export const BLIND_BOXES = [
       club: 'Ban Truyền thông CLB Tiếng Anh (EC)',
       mutualCount: 3,
       mutualInitials: ['NH', 'PV', 'MA'],
-      meetupSlot: 'Ca 3 Thứ Ba ở Nhà B',
-      meetupPrompt:
-        'Hai bạn cùng trống Ca 3 Thứ Ba ở Nhà B! Thiết lập kèo 18 phút ngay?',
     },
     layer3: {
       realName: 'Gia Bảo - TCNH K65',
       shortName: 'Lê Gia Bảo',
-      bio: 'Thổ địa trà sữa phố Chùa Láng, quyết tâm đi tập gym đều đặn tuần 4 buổi.',
+      bio: 'Thích ăn vặt quanh phố Chùa Láng và đang tìm người đi tập gym chung tuần 3-4 buổi cho đỡ ngại.',
       facebookHandle: 'fb.com/giabao.tcnh.k65',
       instagramHandle: '@giabao.ftu',
       portraitPalette: {
@@ -167,11 +195,16 @@ export const BLIND_BOXES = [
     id: 'box-03',
     code: '#03',
     anonName: 'Ẩn số #03',
-    codename: 'K64 sống sót qua Kinh tế lượng',
-    overlapText: 'Thứ 4 (Ca 2)',
-    overlapSlots: ['Thứ 4 · Ca 2 (09:30)'],
+    // Lớp 1 không lộ khóa học K64; chỉ hiển thị ở Lớp 2
+    codename: 'Sống sót qua Kinh tế lượng',
+    availableSlots: ['T4-2', 'T5-1', 'T3-1'],
+    goalIds: ['chinese'],
     learningGoals: ['Mới tự học tiếng Trung'],
-    matchScore: 88,
+    debateProfile: {
+      q1: 'ca1',
+      q2: 'canteen',
+      q3: 'slide',
+    },
     avatarGradient: 'from-indigo-600 via-purple-500 to-rose-500',
     accentSoft: 'bg-indigo-50 text-indigo-800',
     layer2: {
@@ -179,14 +212,11 @@ export const BLIND_BOXES = [
       club: 'Ban Chuyên môn CLB Chứng khoán (SIC)',
       mutualCount: 5,
       mutualInitials: ['ĐH', 'QA', 'MT', 'HL'],
-      meetupSlot: 'Ca 2 Thứ Tư ở Nhà B',
-      meetupPrompt:
-        'Hai bạn cùng trống Ca 2 Thứ Tư ở Nhà B! Thiết lập kèo 18 phút ngay?',
     },
     layer3: {
       realName: 'Khánh Linh - KTQT K64',
       shortName: 'Phạm Khánh Linh',
-      bio: 'Đã qua ải Kinh tế lượng A, đang tự cày HSK 2 và thích trao đổi tài liệu học tập.',
+      bio: 'Đã qua môn Kinh tế lượng, thích chia sẻ tài liệu ôn thi và đang tự học tiếng Trung cơ bản HSK 1-2.',
       facebookHandle: 'fb.com/khanhlinh.ktqt.k64',
       instagramHandle: '@klinh.ftu64',
       portraitPalette: {
@@ -200,32 +230,70 @@ export const BLIND_BOXES = [
   },
 ];
 
-export const MEETUP_SLOTS = [
-  {
-    id: 'slot-1',
-    day: 'Thứ 4',
-    time: '09:30 - 09:48',
+export function formatSlotKey(slotKey) {
+  const [dayId, caStr] = String(slotKey).split('-');
+  const caNum = Number(caStr);
+  const dayObj = SCHEDULE_DAYS.find((d) => d.id === dayId) || {
+    id: dayId,
+    label: dayId,
+    full: dayId,
+    order: 9,
+  };
+  const slotObj = SCHEDULE_SLOTS.find((s) => s.id === caNum) || {
+    id: caNum,
+    label: `Ca ${caNum}`,
+    time: '09:30',
+    meetupWindow: '09:30 - 09:48',
     campusSpot: 'Sảnh Nhà B - Chùa Láng',
-    fullLabel: 'Thứ 4 | 09:30 - 09:48 | Sảnh Nhà B - Chùa Láng',
-    badge: 'Trùng ca đẹp nhất',
-  },
-  {
-    id: 'slot-2',
-    day: 'Thứ 5',
-    time: '13:00 - 13:18',
-    campusSpot: 'Sân Cờ - Khuôn viên FTU',
-    fullLabel: 'Thứ 5 | 13:00 - 13:18 | Sân Cờ - Khuôn viên FTU',
-    badge: 'Trước giờ Ca 3',
-  },
-  {
-    id: 'slot-3',
-    day: 'Thứ 6',
-    time: '15:30 - 15:48',
-    campusSpot: 'Cổng sau Chùa Láng',
-    fullLabel: 'Thứ 6 | 15:30 - 15:48 | Cổng sau Chùa Láng',
-    badge: 'Nhẹ nhàng cuối tuần',
-  },
-];
+  };
+
+  return {
+    id: slotKey,
+    dayId: dayObj.id,
+    day: dayObj.full,
+    caLabel: slotObj.label,
+    time: slotObj.meetupWindow,
+    startTime: slotObj.time,
+    campusSpot: slotObj.campusSpot,
+    shortLabel: `${dayObj.full} · ${slotObj.label} (${slotObj.time})`,
+    compactLabel: `${dayObj.full} (${slotObj.label})`,
+    bannerLabel: `${slotObj.label} ${dayObj.full} tại ${slotObj.campusSpot}`,
+    fullLabel: `${dayObj.full} | ${slotObj.meetupWindow} | ${slotObj.campusSpot}`,
+    sortWeight: dayObj.order * 10 + slotObj.id,
+  };
+}
+
+export function getOverlappingSlots(userSlots = [], box) {
+  if (!box || !Array.isArray(box.availableSlots)) return [];
+  const userSet = new Set(userSlots);
+  return box.availableSlots
+    .filter((key) => userSet.has(key))
+    .map(formatSlotKey)
+    .sort((a, b) => a.sortWeight - b.sortWeight);
+}
+
+export function getSharedGoalLabels(userTagIds = [], box) {
+  if (!box || !Array.isArray(box.goalIds)) return [];
+  const userSet = new Set(userTagIds);
+  return box.goalIds
+    .filter((id) => userSet.has(id))
+    .map((id) => CURIOSITY_TAGS.find((t) => t.id === id)?.label)
+    .filter(Boolean);
+}
+
+export function calculateDynamicMatchScore({
+  overlapCount = 0,
+  sharedGoalCount = 0,
+  debateMatches = 0,
+}) {
+  // Base 38 + overlap slots (max +18) + shared goals (max +12) + debate agreement (0, +10, +20, +28)
+  const slotPoints = Math.min(overlapCount, 3) * 6;
+  const goalPoints = Math.min(sharedGoalCount, 2) * 6;
+  const debateScale = [0, 10, 20, 28];
+  const debatePoints = debateScale[Math.max(0, Math.min(3, debateMatches))] ?? 0;
+
+  return Math.max(35, Math.min(96, 38 + slotPoints + goalPoints + debatePoints));
+}
 
 export const FTU_VENUES = [
   {
@@ -238,7 +306,7 @@ export const FTU_VENUES = [
     id: 'trachanh',
     name: 'Trà chanh Cổng sau',
     distance: 'Sát Nhà B · 2 phút đi bộ',
-    vibe: 'Thoáng mát, cực chill',
+    vibe: 'Thoáng mát, thoải mái',
   },
   {
     id: 'canteen',
@@ -252,6 +320,18 @@ export const CANCEL_REASONS = [
   'Giảng viên đột xuất báo kiểm tra giữa kỳ',
   'CLB triệu tập họp gấp chạy sự kiện',
   'Tắc đường phố Chùa Láng không kịp di chuyển',
+];
+
+export const SAFETY_CANCEL_REASONS = [
+  'Cảm thấy không thoải mái khi trao đổi trước giờ gặp',
+  'Đối phương có biểu hiện gây áp lực đòi thông tin cá nhân',
+  'Địa điểm hoặc khung giờ khiến mình cảm thấy chưa an tâm',
+];
+
+export const CHAT_REPORT_REASONS = [
+  'Ngôn từ thiếu tôn trọng hoặc gây khó chịu',
+  'Cố tình hỏi thông tin cá nhân ngoài phạm vi Lớp 2',
+  'Nghi ngờ tài khoản không đúng sinh viên FTU',
 ];
 
 export const MAKEUP_SLOTS_NEXT_WEEK = [
@@ -280,7 +360,7 @@ export const DEBATE_QUESTIONS = [
     optionB: {
       id: 'ca4',
       label: 'Ca 4 — về tối',
-      sub: 'Ngủ nướng là chân ái, chấp nhận tắc đường Chùa Láng',
+      sub: 'Ngủ thêm chút buổi sáng, chấp nhận tan học muộn',
     },
   },
   {
@@ -295,7 +375,7 @@ export const DEBATE_QUESTIONS = [
     optionB: {
       id: 'chualang',
       label: 'Ra phố Chùa Láng',
-      sub: 'Thiên đường bún đậu, trà sữa & quán quen sau giờ học',
+      sub: 'Nhiều lựa chọn ăn trưa và quán quen gần trường',
     },
   },
   {
@@ -305,54 +385,84 @@ export const DEBATE_QUESTIONS = [
     optionA: {
       id: 'slide',
       label: 'Làm slide 30 trang',
-      sub: 'Đóng cửa bật nhạc cày Canva xuyên đêm còn hơn cầm mic',
+      sub: 'Tự ngồi chỉnh slide ở nhà đỡ áp lực cầm mic',
     },
     optionB: {
       id: 'present',
       label: 'Thuyết trình 5 phút',
-      sub: 'Lên nói cho xong, khỏi căn chỉnh từng pixel',
+      sub: 'Lên trình bày gọn gàng, khỏi căn chỉnh từng trang',
     },
   },
 ];
 
-export const QUICK_ICEBREAKERS = [
-  {
-    id: 'ice-slide',
-    tag: 'Tranh luận Slide vs Mic',
-    text: 'Thấy bạn cũng chọn chạy slide thay vì thuyết trình, kể vụ thuyết trình nhớ đời đi!',
-  },
-  {
-    id: 'ice-food',
-    tag: 'Ẩm thực Chùa Láng',
-    text: 'Team Chùa Láng điểm danh! Quán ruột cứu đói sau Ca 2 của bạn là quán nào thế?',
-  },
-  {
-    id: 'ice-deadline',
-    tag: 'Sinh tồn Ca 1 / Ca 4',
-    text: 'Bí kíp sống sót qua tuần chạy deadline + họp CLB ở Ngoại thương của bạn là gì?',
-  },
-];
+export function buildIcebreakersFromDebate(debateAnswers = {}) {
+  const q1Choice = debateAnswers?.q1?.id;
+  const q2Choice = debateAnswers?.q2?.id;
+  const q3Choice = debateAnswers?.q3?.id;
+
+  return [
+    {
+      id: 'ice-slide',
+      tag: 'Tranh luận Slide vs Mic',
+      text:
+        q3Choice === 'present'
+          ? 'Thấy bạn chọn lên thuyết trình 5 phút cho gọn, có mẹo nào đỡ run trước lớp không?'
+          : 'Mình cũng hay nhận làm slide hơn là cầm mic, bạn có kỷ niệm làm bài tập nhóm nào nhớ đời không?',
+    },
+    {
+      id: 'ice-food',
+      tag: 'Ẩm thực quanh trường',
+      text:
+        q2Choice === 'canteen'
+          ? 'Team ăn nhanh ở căng-tin Nhà B đây, món nào ở đó bạn thấy ổn nhất?'
+          : 'Bạn hay ngồi ăn trưa hay uống cafe ở quán nào quanh ngõ Chùa Láng thế?',
+    },
+    {
+      id: 'ice-schedule',
+      tag: 'Nhịp học tín chỉ',
+      text:
+        q1Choice === 'ca1'
+          ? 'Phục mấy bạn dậy kịp Ca 1 7h sáng thật, bình thường bạn sắp xếp lịch học với CLB thế nào?'
+          : 'Mình cũng ngại học Ca 1 sớm lắm, tuần này lịch chạy deadline của bạn có căng không?',
+    },
+  ];
+}
 
 export const SMALL_TALK_PATTERNS = [
   'chao ban',
+  'chao b',
   'xin chao',
   'chao cau',
+  'chao',
   'hello',
+  'helo',
   'hi',
   'hey',
   'alo',
+  'ten gi',
+  'ten j',
+  'ten la gi',
+  'ten la j',
   'ban ten gi',
+  'ban ten j',
   'cau ten gi',
+  'cau ten j',
   'ten ban la gi',
-  'ban hoc nganh gi',
   'hoc nganh gi',
+  'hoc nganh j',
+  'ban hoc nganh gi',
+  'ban hoc nganh j',
+  'hoc khoa nao',
   'ban hoc khoa nao',
   'ban nam may',
-  'lam quen nhe',
-  'lam quen nha',
-  'ket ban nhe',
+  'hoc nam may',
+  'lam quen',
+  'ket ban',
   'ban o dau',
+  'o dau the',
   'an com chua',
   'khoe khong',
+  'khoe ko',
   'co nguoi yeu chua',
+  'co ny chua',
 ];

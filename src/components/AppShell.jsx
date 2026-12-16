@@ -11,7 +11,13 @@ const STEPS_META = [
   { id: 5, short: 'Kèo 18p' },
 ];
 
-export default function AppShell({ step, onReset, onBack, children }) {
+export default function AppShell({
+  step,
+  onReset,
+  onBack,
+  onGoToPreviousStep,
+  children,
+}) {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [step]);
@@ -36,7 +42,7 @@ export default function AppShell({ step, onReset, onBack, children }) {
             </div>
           </div>
 
-          {/* Center: Step 1 -> Step 5 Progress Indicator */}
+          {/* Center: Step 1 -> Step 5 Progress Indicator (Desktop >= 768px; strict anti-skip) */}
           <nav
             aria-label="Tiến trình 5 bước"
             className="hidden md:flex items-center gap-1 lg:gap-1.5 flex-1 justify-center"
@@ -44,15 +50,36 @@ export default function AppShell({ step, onReset, onBack, children }) {
             {STEPS_META.map((item, idx) => {
               const isCompleted = item.id < step;
               const isCurrent = item.id === step;
+              const isLockedFuture = item.id > step;
+
               return (
-                <div key={item.id} className="flex items-center gap-1 lg:gap-1.5 shrink-0">
-                  <div
+                <div
+                  key={item.id}
+                  className="flex items-center gap-1 lg:gap-1.5 shrink-0"
+                >
+                  <button
+                    type="button"
+                    disabled={!isCompleted}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    aria-disabled={isLockedFuture ? 'true' : undefined}
+                    title={
+                      isCompleted
+                        ? `Quay lại Bước ${item.id}: ${item.short}`
+                        : isLockedFuture
+                          ? 'Hoàn thành bước hiện tại để mở khóa bước tiếp theo'
+                          : `Đang ở Bước ${item.id}: ${item.short}`
+                    }
+                    onClick={() => {
+                      if (isCompleted && onGoToPreviousStep) {
+                        onGoToPreviousStep(item.id);
+                      }
+                    }}
                     className={`inline-flex items-center gap-1.5 px-2 lg:px-2.5 py-1 rounded-full text-[11px] lg:text-[11.5px] font-semibold whitespace-nowrap transition-all ${
                       isCurrent
-                        ? 'bg-[#9B1C2E] text-white shadow-sm shadow-[#9B1C2E]/25'
+                        ? 'bg-[#9B1C2E] text-white shadow-sm shadow-[#9B1C2E]/25 cursor-default'
                         : isCompleted
-                          ? 'bg-[#FDF2F4] text-[#9B1C2E] border border-[#F5CFD6]'
-                          : 'bg-white text-[#9CA3AF] border border-[#1F2937]/[0.07]'
+                          ? 'bg-[#FDF2F4] text-[#9B1C2E] border border-[#F5CFD6] hover:bg-[#FCE4E8] cursor-pointer'
+                          : 'bg-white text-[#9CA3AF] border border-[#1F2937]/[0.07] opacity-75 cursor-not-allowed'
                     }`}
                   >
                     <span
@@ -64,10 +91,14 @@ export default function AppShell({ step, onReset, onBack, children }) {
                             : 'bg-[#FAF8F6] text-[#9CA3AF]'
                       }`}
                     >
-                      {isCompleted ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : item.id}
+                      {isCompleted ? (
+                        <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      ) : (
+                        item.id
+                      )}
                     </span>
                     <span>{item.short}</span>
-                  </div>
+                  </button>
 
                   {idx < STEPS_META.length - 1 ? (
                     <div className="w-2.5 lg:w-4 h-[2px] rounded-full bg-[#1F2937]/[0.08] overflow-hidden shrink-0">
@@ -84,9 +115,9 @@ export default function AppShell({ step, onReset, onBack, children }) {
             })}
           </nav>
 
-          {/* Compact Step Pill on Mobile/Small Tablet */}
+          {/* Compact Step Pill on Mobile & Small Tablet (< 768px, specifically < 640px) */}
           <div className="flex md:hidden items-center shrink-0">
-            <span className="inline-flex items-center text-[10.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2 py-0.5 rounded-full whitespace-nowrap">
+            <span className="inline-flex items-center text-[11px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-0.5 rounded-full whitespace-nowrap">
               Bước {step}/{TOTAL_STEPS}
             </span>
           </div>

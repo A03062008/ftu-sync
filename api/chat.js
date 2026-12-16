@@ -118,7 +118,7 @@ export default async function handler(req, res) {
         },
         contents,
         generationConfig: {
-          temperature: 0.9,
+          temperature: 0.65,
           maxOutputTokens: 250,
           thinkingConfig: {
             thinkingBudget: 0,

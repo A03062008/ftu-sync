@@ -6,7 +6,7 @@ import Screen2Profile from './components/Screen2Profile';
 import Screen3BlindBoxes from './components/Screen3BlindBoxes';
 import Screen4Layer2Chat from './components/Screen4Layer2Chat';
 import Screen5Meetup from './components/Screen5Meetup';
-import { FTU_CLASSES } from './data/demoData';
+import { FTU_CLASSES, SAMPLE_SCHEDULE_SLOTS } from './data/demoData';
 
 const INITIAL_STATE = {
   step: 1,
@@ -28,8 +28,11 @@ export default function App() {
   const [selectedSlots, setSelectedSlots] = useState(INITIAL_STATE.selectedSlots);
   const [selectedBox, setSelectedBox] = useState(INITIAL_STATE.selectedBox);
   const [debateAnswers, setDebateAnswers] = useState(INITIAL_STATE.debateAnswers);
+  // Incremented on Reset Demo or switching Blind Boxes so chat/meetup state & pending requests cleanly unmount
+  const [sessionId, setSessionId] = useState(0);
 
   const handleResetDemo = () => {
+    setSessionId((prev) => prev + 1);
     setStep(INITIAL_STATE.step);
     setEmail(INITIAL_STATE.email);
     setShieldEnabled(INITIAL_STATE.shieldEnabled);
@@ -44,7 +47,16 @@ export default function App() {
     setStep((prev) => Math.max(1, prev - 1));
   };
 
+  // Allow navigating back only to already-completed steps (never skip ahead)
+  const handleGoToPreviousStep = (targetStep) => {
+    if (targetStep < step && targetStep >= 1) {
+      setStep(targetStep);
+    }
+  };
+
   const handleUnlockLayer2 = (box, answers) => {
+    // Switching boxes or re-unlocking always resets chat & meetup session state completely
+    setSessionId((prev) => prev + 1);
     setSelectedBox(box);
     setDebateAnswers(answers);
     setStep(4);
@@ -55,11 +67,12 @@ export default function App() {
       step={step}
       onReset={handleResetDemo}
       onBack={step > 1 ? handleBack : undefined}
+      onGoToPreviousStep={handleGoToPreviousStep}
     >
       <AnimatePresence mode="wait">
         {step === 1 && (
           <Screen1Onboarding
-            key="step-1"
+            key={`step-1-${sessionId}`}
             email={email}
             setEmail={setEmail}
             shieldEnabled={shieldEnabled}
@@ -72,7 +85,7 @@ export default function App() {
 
         {step === 2 && (
           <Screen2Profile
-            key="step-2"
+            key={`step-2-${sessionId}`}
             selectedTags={selectedTags}
             setSelectedTags={setSelectedTags}
             selectedSlots={selectedSlots}
@@ -83,26 +96,39 @@ export default function App() {
 
         {step === 3 && (
           <Screen3BlindBoxes
-            key="step-3"
+            key={`step-3-${sessionId}`}
             shieldEnabled={shieldEnabled}
             hiddenClass={hiddenClass}
+            selectedTags={selectedTags}
+            selectedSlots={selectedSlots}
+            onBackToSchedule={() => setStep(2)}
+            onApplySampleSchedule={() =>
+              setSelectedSlots([...SAMPLE_SCHEDULE_SLOTS])
+            }
             onUnlockLayer2={handleUnlockLayer2}
           />
         )}
 
         {step === 4 && (
           <Screen4Layer2Chat
-            key="step-4"
+            key={`step-4-${selectedBox?.id || 'none'}-${sessionId}`}
             selectedBox={selectedBox}
+            selectedSlots={selectedSlots}
             debateAnswers={debateAnswers}
             onProceedToMeetup={() => setStep(5)}
+            onReturnToBlindBoxes={() => {
+              setSessionId((prev) => prev + 1);
+              setSelectedBox(null);
+              setStep(3);
+            }}
           />
         )}
 
         {step === 5 && (
           <Screen5Meetup
-            key="step-5"
+            key={`step-5-${selectedBox?.id || 'none'}-${sessionId}`}
             selectedBox={selectedBox}
+            selectedSlots={selectedSlots}
             onReset={handleResetDemo}
           />
         )}

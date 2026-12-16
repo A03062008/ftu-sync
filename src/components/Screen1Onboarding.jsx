@@ -83,13 +83,16 @@ export default function Screen1Onboarding({
           <h1 className="text-[28px] sm:text-[34px] leading-tight font-extrabold tracking-tight text-[#1F2937]">
             FTU <span className="text-[#9B1C2E]">Blind-Sync</span>
           </h1>
-          <p className="mt-1 text-[14.5px] font-medium text-[#6B7280]">
+          <p className="mt-1.5 inline-flex items-center gap-1.5 text-[12.5px] sm:text-[13px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full">
+            <span>Chọn ca rảnh → Mở hộp mù → Gặp 18 phút</span>
+          </p>
+          <p className="mt-2 text-[14.5px] font-medium text-[#6B7280]">
             Kết nối có bảo chứng. Bắt chuyện không gượng gạo.
           </p>
         </div>
 
         <div className="hidden sm:flex items-center gap-2 text-[12px] font-medium text-[#6B7280] bg-white border border-[#1F2937]/[0.07] px-3.5 py-2 rounded-2xl shadow-[0_2px_10px_rgba(31,41,55,0.03)]">
-          <span className="w-2 h-2 rounded-full bg-emerald-500" />
+          <span className="w-2 h-2 rounded-full bg-[#15803D]" />
           <span>100% nội bộ sinh viên Đại học Ngoại thương</span>
         </div>
       </section>
@@ -100,21 +103,26 @@ export default function Screen1Onboarding({
         <div className="md:col-span-6 space-y-5">
           {/* Card 1: FTU Email Verification */}
           <section className="bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_2px_14px_rgba(31,41,55,0.04)] space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <label
                 htmlFor="ftu-email-input"
                 className="text-[14px] font-bold text-[#1F2937] flex items-center gap-2"
               >
-                <span className="w-8 h-8 rounded-xl bg-[#FDF2F4] text-[#9B1C2E] flex items-center justify-center">
+                <span className="w-8 h-8 rounded-xl bg-[#FDF2F4] text-[#9B1C2E] flex items-center justify-center shrink-0">
                   <Mail className="w-4 h-4" />
                 </span>
                 <span>Xác thực email sinh viên FTU</span>
               </label>
               {isEmailValid ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                  <CheckCircle2 className="w-3 h-3" />
-                  Hợp lệ
-                </span>
+                <div className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2.5 py-0.5 rounded-full">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Đã xác thực
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#6B7280] bg-[#FAF8F6] border border-[#1F2937]/10 px-2 py-0.5 rounded-full">
+                    Mô phỏng
+                  </span>
+                </div>
               ) : (
                 <span className="text-[11.5px] font-semibold text-[#6B7280] bg-[#FAF8F6] px-2.5 py-0.5 rounded-full border border-[#1F2937]/[0.06]">
                   @ftu.edu.vn
@@ -137,7 +145,7 @@ export default function Screen1Onboarding({
                 placeholder="ten.k65@ftu.edu.vn"
                 className={`w-full rounded-2xl px-4 py-3 pr-10 text-[14px] font-medium bg-[#FAF8F6] border transition-all outline-none placeholder:text-[#9CA3AF] ${
                   isEmailValid
-                    ? 'border-emerald-400 focus:border-emerald-500 focus:ring-3 focus:ring-emerald-500/15 bg-emerald-50/30'
+                    ? 'border-[#15803D]/50 focus:border-[#15803D] focus:ring-3 focus:ring-[#15803D]/15 bg-[#15803D]/[0.04]'
                     : showInvalidHint
                       ? 'border-rose-400 focus:border-[#9B1C2E] focus:ring-3 focus:ring-[#9B1C2E]/15'
                       : 'border-[#1F2937]/12 focus:border-[#9B1C2E] focus:ring-3 focus:ring-[#9B1C2E]/12'
@@ -145,7 +153,7 @@ export default function Screen1Onboarding({
               />
               <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
                 {isEmailValid ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                  <CheckCircle2 className="w-5 h-5 text-[#15803D]" />
                 ) : showInvalidHint ? (
                   <AlertCircle className="w-5 h-5 text-rose-500" />
                 ) : null}
@@ -159,10 +167,10 @@ export default function Screen1Onboarding({
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="text-[12px] font-medium text-emerald-700 flex items-center gap-1.5"
+                  className="text-[12px] font-medium text-[#15803D] flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Đã xác nhận đuôi @ftu.edu.vn — chào mừng bạn vào cộng đồng!</span>
+                  <span>Email @ftu.edu.vn hợp lệ — sẵn sàng thiết lập hồ sơ!</span>
                 </motion.p>
               ) : showInvalidHint ? (
                 <motion.p
@@ -191,20 +199,25 @@ export default function Screen1Onboarding({
           {/* Card 2: Social Vouching */}
           <section className="bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_2px_14px_rgba(31,41,55,0.04)] space-y-3.5">
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl bg-[#FDF2F4] text-[#9B1C2E] flex items-center justify-center shrink-0">
+              <div className="flex items-start gap-2.5">
+                <span className="w-8 h-8 rounded-xl bg-[#FDF2F4] text-[#9B1C2E] flex items-center justify-center shrink-0 mt-0.5">
                   <Users className="w-4 h-4" />
                 </span>
                 <div>
-                  <h2 className="text-[14px] font-bold text-[#1F2937]">
-                    Bảo lãnh bạn chung (Social Vouching)
-                  </h2>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <h2 className="text-[14px] font-bold text-[#1F2937]">
+                      Bảo lãnh bạn chung (Social Vouching)
+                    </h2>
+                    <span className="text-[10px] font-bold text-[#6B7280] bg-[#FAF8F6] border border-[#1F2937]/12 px-2 py-0.5 rounded-full">
+                      Mô phỏng
+                    </span>
+                  </div>
                   <p className="text-[11.5px] text-[#6B7280] mt-0.5">
-                    Cơ chế chống tài khoản ảo & quấy rối
+                    Minh họa cơ chế chống tài khoản ảo & quấy rối
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full shrink-0">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2.5 py-1 rounded-full shrink-0">
                 <BadgeCheck className="w-3.5 h-3.5" />
                 2/2 Uy tín
               </span>
@@ -214,7 +227,7 @@ export default function Screen1Onboarding({
               {VOUCHED_FRIENDS.map((friend) => (
                 <div
                   key={friend.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.05]"
+                  className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.05]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
@@ -236,11 +249,11 @@ export default function Screen1Onboarding({
                   </div>
 
                   <span
-                    title="Đã xác nhận uy tín"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 rounded-full shrink-0"
+                    title="Dữ liệu mô phỏng đã xác thực uy tín"
+                    className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Đã xác nhận</span>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
+                    <span>Đã xác thực · Mô phỏng</span>
                   </span>
                 </div>
               ))}
@@ -413,7 +426,7 @@ export default function Screen1Onboarding({
               </span>
               <span
                 className={`font-bold ${
-                  isEmailValid ? 'text-emerald-700' : 'text-[#9B1C2E]'
+                  isEmailValid ? 'text-[#15803D]' : 'text-[#9B1C2E]'
                 }`}
               >
                 {isEmailValid ? 'Sẵn sàng sang Bước 2' : 'Chờ xác thực email FTU'}
