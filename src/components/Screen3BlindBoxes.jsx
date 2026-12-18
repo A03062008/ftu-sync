@@ -81,12 +81,24 @@ export default function Screen3BlindBoxes({
     setIsFlipped(false);
   };
 
+  const safeQuestionIndex = Math.max(
+    0,
+    Math.min(questionIndex, DEBATE_QUESTIONS.length - 1)
+  );
+  const currentQuestion = DEBATE_QUESTIONS[safeQuestionIndex];
+
   const handleSelectOption = (questionId, optionObj) => {
+    // Prevent double-clicks or clicks on exiting question cards from overflowing questionIndex
+    if (!activeMatch || isFlipped) return;
+    if (questionId !== currentQuestion.id) return;
+    if (answers[questionId]) return;
+
     const nextAnswers = { ...answers, [questionId]: optionObj };
     setAnswers(nextAnswers);
 
-    if (questionIndex < DEBATE_QUESTIONS.length - 1) {
-      setQuestionIndex((prev) => prev + 1);
+    const nextIndex = safeQuestionIndex + 1;
+    if (nextIndex < DEBATE_QUESTIONS.length) {
+      setQuestionIndex(nextIndex);
     } else {
       setIsFlipped(true);
     }
@@ -121,8 +133,6 @@ export default function Screen3BlindBoxes({
     handleCloseModal();
     onUnlockLayer2(enrichedBox, chosenAnswers);
   };
-
-  const currentQuestion = DEBATE_QUESTIONS[questionIndex];
 
   return (
     <motion.div
@@ -449,7 +459,7 @@ export default function Screen3BlindBoxes({
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[11.5px] font-bold">
                       <span className="text-[#9B1C2E]">
-                        Câu {questionIndex + 1}/{DEBATE_QUESTIONS.length} ·{' '}
+                        Câu {safeQuestionIndex + 1}/{DEBATE_QUESTIONS.length} ·{' '}
                         {currentQuestion.topic}
                       </span>
                       <span className="text-[#6B7280]">
@@ -464,7 +474,7 @@ export default function Screen3BlindBoxes({
                         >
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
-                              idx <= questionIndex
+                              idx <= safeQuestionIndex
                                 ? 'w-full bg-[#9B1C2E]'
                                 : 'w-0'
                             }`}
@@ -494,12 +504,13 @@ export default function Screen3BlindBoxes({
                             <motion.button
                               key={opt.id}
                               type="button"
+                              disabled={isFlipped || Boolean(answers[currentQuestion.id])}
                               whileHover={{ scale: 1.015 }}
                               whileTap={{ scale: 0.97 }}
                               onClick={() =>
                                 handleSelectOption(currentQuestion.id, opt)
                               }
-                              className="text-left p-4 rounded-2xl bg-[#FAF8F6] hover:bg-[#FDF2F4] border border-[#1F2937]/[0.09] hover:border-[#9B1C2E] transition-all cursor-pointer space-y-1.5 group"
+                              className="text-left p-4 rounded-2xl bg-[#FAF8F6] hover:bg-[#FDF2F4] border border-[#1F2937]/[0.09] hover:border-[#9B1C2E] disabled:opacity-60 disabled:cursor-default transition-all cursor-pointer space-y-1.5 group"
                             >
                               <div className="flex items-center justify-between">
                                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#9B1C2E] bg-white px-2 py-0.5 rounded-md border border-[#F5CFD6]">

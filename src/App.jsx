@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import AppShell from './components/AppShell';
+import ErrorBoundary from './components/ErrorBoundary';
 import Screen1Onboarding from './components/Screen1Onboarding';
 import Screen2Profile from './components/Screen2Profile';
 import Screen3BlindBoxes from './components/Screen3BlindBoxes';
@@ -75,12 +76,13 @@ export default function App() {
   const activeBoxId = selectedBox?.id || 'box-01';
 
   return (
-    <AppShell
-      step={step}
-      onReset={handleResetDemo}
-      onBack={step > 1 ? handleBack : undefined}
-      onGoToPreviousStep={handleGoToPreviousStep}
-    >
+    <ErrorBoundary onRecover={handleResetDemo}>
+      <AppShell
+        step={step}
+        onReset={handleResetDemo}
+        onBack={step > 1 ? handleBack : undefined}
+        onGoToPreviousStep={handleGoToPreviousStep}
+      >
       <AnimatePresence mode="wait">
         {step === 1 && (
           <Screen1Onboarding
@@ -153,6 +155,7 @@ export default function App() {
           />
         )}
       </AnimatePresence>
-    </AppShell>
+      </AppShell>
+    </ErrorBoundary>
   );
 }
