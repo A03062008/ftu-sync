@@ -34,37 +34,37 @@ export const CURIOSITY_TAGS = [
     id: 'gym',
     label: 'Tập gym nhưng ngại đi 1 mình',
     icon: 'Dumbbell',
-    shortHint: 'Cần bạn kéo ra phòng tập',
+    shortHint: 'Tìm bạn đi tập cùng',
   },
   {
     id: 'excel',
     label: 'Mù tịt Excel/Tài chính',
     icon: 'FileSpreadsheet',
-    shortHint: 'Cứu nét hàm & báo cáo',
+    shortHint: 'Học hàm và báo cáo cơ bản',
   },
   {
     id: 'chinese',
     label: 'Mới tự học tiếng Trung',
     icon: 'Languages',
-    shortHint: 'Luyện phát âm & HSK 1-2',
+    shortHint: 'Luyện phát âm và HSK 1-2',
   },
   {
     id: 'case',
     label: 'Tìm đồng đội thi Case',
     icon: 'Briefcase',
-    shortHint: 'Brainstorm slide & giải đề',
+    shortHint: 'Lên ý tưởng và chuẩn bị slide',
   },
   {
     id: 'ielts',
     label: 'Luyện nói IELTS',
     icon: 'Mic',
-    shortHint: 'Speaking partner tự nhiên',
+    shortHint: 'Luyện nói tiếng Anh cùng nhau',
   },
   {
     id: 'philosophy',
     label: 'Săn đề cương Triết A+',
     icon: 'BookOpenCheck',
-    shortHint: 'Ôn thi qua môn không lo âu',
+    shortHint: 'Chia sẻ tài liệu ôn thi',
   },
 ];
 
@@ -330,7 +330,7 @@ export const SAFETY_CANCEL_REASONS = [
 
 export const CHAT_REPORT_REASONS = [
   'Ngôn từ thiếu tôn trọng hoặc gây khó chịu',
-  'Cố tình hỏi thông tin cá nhân ngoài phạm vi Lớp 2',
+  'Cố tình hỏi thông tin cá nhân khi đang ẩn danh',
   'Nghi ngờ tài khoản không đúng sinh viên FTU',
 ];
 
@@ -350,27 +350,27 @@ export const MAKEUP_SLOTS_NEXT_WEEK = [
 export const DEBATE_QUESTIONS = [
   {
     id: 'q1',
-    topic: 'Lịch học sinh tồn',
+    topic: 'Khung giờ học',
     question: 'Học Ca 1 7h sáng hay Ca 4 về tối?',
     optionA: {
       id: 'ca1',
       label: 'Ca 1 — 7h sáng',
-      sub: 'Dậy sớm tỉnh táo, chiều rảnh đi chạy CLB',
+      sub: 'Dậy sớm tỉnh táo, chiều rảnh tham gia CLB',
     },
     optionB: {
       id: 'ca4',
       label: 'Ca 4 — về tối',
-      sub: 'Ngủ thêm chút buổi sáng, chấp nhận tan học muộn',
+      sub: 'Ngủ thêm buổi sáng, tan học muộn hơn',
     },
   },
   {
     id: 'q2',
-    topic: 'Bản đồ ẩm thực FTU',
+    topic: 'Ăn uống quanh trường',
     question: 'Ăn cơm căng-tin hay ra Chùa Láng?',
     optionA: {
       id: 'canteen',
       label: 'Căng-tin Nhà B',
-      sub: 'Nhanh gọn trong 15 phút còn kịp lên giảng đường',
+      sub: 'Nhanh gọn trong 15 phút để kịp lên lớp',
     },
     optionB: {
       id: 'chualang',
@@ -380,17 +380,17 @@ export const DEBATE_QUESTIONS = [
   },
   {
     id: 'q3',
-    topic: 'Bài tập nhóm kinh điển',
+    topic: 'Làm việc nhóm',
     question: 'Thà làm slide 30 trang hay lên thuyết trình 5 phút?',
     optionA: {
       id: 'slide',
       label: 'Làm slide 30 trang',
-      sub: 'Tự ngồi chỉnh slide ở nhà đỡ áp lực cầm mic',
+      sub: 'Tự làm slide ở nhà đỡ áp lực trình bày trước lớp',
     },
     optionB: {
       id: 'present',
       label: 'Thuyết trình 5 phút',
-      sub: 'Lên trình bày gọn gàng, khỏi căn chỉnh từng trang',
+      sub: 'Trình bày gọn gàng, đỡ phải chỉnh nhiều trang',
     },
   },
 ];
@@ -403,27 +403,27 @@ export function buildIcebreakersFromDebate(debateAnswers = {}) {
   return [
     {
       id: 'ice-slide',
-      tag: 'Tranh luận Slide vs Mic',
+      tag: 'Làm việc nhóm',
       text:
         q3Choice === 'present'
-          ? 'Thấy bạn chọn lên thuyết trình 5 phút cho gọn, có mẹo nào đỡ run trước lớp không?'
-          : 'Mình cũng hay nhận làm slide hơn là cầm mic, bạn có kỷ niệm làm bài tập nhóm nào nhớ đời không?',
+          ? 'Thấy bạn chọn thuyết trình 5 phút cho gọn, bạn có mẹo nào đỡ run trước lớp không?'
+          : 'Mình cũng hay nhận làm slide hơn là thuyết trình, bạn có kỷ niệm làm bài tập nhóm nào đáng nhớ không?',
     },
     {
       id: 'ice-food',
-      tag: 'Ẩm thực quanh trường',
+      tag: 'Ăn uống quanh trường',
       text:
         q2Choice === 'canteen'
-          ? 'Team ăn nhanh ở căng-tin Nhà B đây, món nào ở đó bạn thấy ổn nhất?'
-          : 'Bạn hay ngồi ăn trưa hay uống cafe ở quán nào quanh ngõ Chùa Láng thế?',
+          ? 'Mình cũng hay ăn ở căng-tin Nhà B cho nhanh, món nào ở đó bạn thấy ổn nhất?'
+          : 'Bạn hay ăn trưa hoặc ngồi học ở quán nào quanh ngõ Chùa Láng thế?',
     },
     {
       id: 'ice-schedule',
-      tag: 'Nhịp học tín chỉ',
+      tag: 'Khung giờ học',
       text:
         q1Choice === 'ca1'
-          ? 'Phục mấy bạn dậy kịp Ca 1 7h sáng thật, bình thường bạn sắp xếp lịch học với CLB thế nào?'
-          : 'Mình cũng ngại học Ca 1 sớm lắm, tuần này lịch chạy deadline của bạn có căng không?',
+          ? 'Dậy kịp Ca 1 7h sáng cũng nể thật, bạn sắp xếp lịch học với hoạt động CLB thế nào?'
+          : 'Mình cũng ngại học Ca 1 sớm, tuần này lịch học với bài tập của bạn có nhiều không?',
     },
   ];
 }

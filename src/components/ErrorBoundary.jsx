@@ -32,10 +32,10 @@ export default class ErrorBoundary extends Component {
             </div>
             <div className="space-y-1.5">
               <h2 className="text-[18px] font-extrabold text-[#1F2937]">
-                Có sự cố hiển thị nhỏ vừa xảy ra
+                Đã xảy ra lỗi hiển thị
               </h2>
               <p className="text-[13px] text-[#6B7280] leading-relaxed">
-                Bạn bấm nút bên dưới để khôi phục ngay phiên trải nghiệm FTU Blind-Sync nhé.
+                Chọn nút bên dưới để quay lại trang chính.
               </p>
             </div>
             <button

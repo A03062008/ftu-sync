@@ -169,10 +169,10 @@ export default function Screen5Meetup({
               <div>
                 <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full mb-2">
                   <Hourglass className="w-3.5 h-3.5" />
-                  Bước 5 · Khớp lịch 1 chạm, Đồng hồ cát 18 phút & Ký quỹ
+                  Bước 5 · Trò chuyện 18 phút
                 </span>
                 <h1 className="text-[22px] sm:text-[27px] font-extrabold text-[#1F2937] tracking-tight">
-                  Chốt kèo 18 phút cùng{' '}
+                  Đặt lịch gặp 18 phút cùng{' '}
                   <span className="text-[#9B1C2E]">{box.anonName}</span>
                 </h1>
               </div>
@@ -204,10 +204,10 @@ export default function Screen5Meetup({
                     <div>
                       <h2 className="text-[15.5px] font-extrabold text-[#1F2937] flex items-center gap-2">
                         <CalendarClock className="w-4.5 h-4.5 text-[#9B1C2E] shrink-0" />
-                        <span>Các khung giờ trống trùng nhau (tối đa 3)</span>
+                        <span>Khung giờ trống trùng nhau (tối đa 3)</span>
                       </h2>
                       <p className="text-[12px] text-[#6B7280] mt-0.5">
-                        Sinh trực tiếp từ lịch bạn chọn ở Bước 2 & lịch trống của {box.anonName}
+                        Dựa trên lịch trống bạn đã chọn và lịch của {box.anonName}.
                       </p>
                     </div>
                     <span className="text-[11px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-0.5 rounded-full shrink-0">
@@ -239,8 +239,8 @@ export default function Screen5Meetup({
                               }`}
                             >
                               {idx === 0
-                                ? `Khớp sớm nhất · ${slot.caLabel}`
-                                : `Khung dự phòng · ${slot.caLabel}`}
+                                ? `Khung sớm nhất · ${slot.caLabel}`
+                                : `Khung khác · ${slot.caLabel}`}
                             </span>
                             <p
                               className={`text-[13.5px] sm:text-[14px] font-extrabold leading-snug ${
@@ -273,10 +273,10 @@ export default function Screen5Meetup({
                   <div>
                     <h2 className="text-[15.5px] font-extrabold text-[#1F2937] flex items-center gap-2">
                       <MapPin className="w-4.5 h-4.5 text-[#9B1C2E]" />
-                      <span>Chọn địa điểm quanh FTU</span>
+                      <span>Địa điểm gặp quanh FTU</span>
                     </h2>
                     <p className="text-[12px] text-[#6B7280] mt-0.5">
-                      Không gian công cộng sáng sủa, an toàn ngay khu Chùa Láng
+                      Không gian công cộng, thuận tiện di chuyển giữa các ca học.
                     </p>
                   </div>
 
@@ -327,13 +327,13 @@ export default function Screen5Meetup({
                     <div>
                       <span className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wider text-[#9B1C2E]">
                         <BellRing className="w-3 h-3" />
-                        Cơ chế Đồng hồ cát 18 phút
+                        Quy tắc thời gian
                       </span>
                       <h2 className="text-[15.5px] font-extrabold text-[#1F2937] mt-0.5">
-                        Quy tắc Hard-Stop 18 phút
+                        Giới hạn 18 phút
                       </h2>
                       <p className="text-[13px] text-[#4B5563] leading-relaxed mt-1">
-                        Hết giờ có chuông báo hợp pháp để về học tiếp — không bao giờ sợ ngồi gượng.
+                        Hết 18 phút, ứng dụng sẽ báo giờ để hai bạn chủ động quay lại lớp học, tránh cảm giác ngại khi kết thúc.
                       </p>
                     </div>
                   </div>
@@ -359,10 +359,10 @@ export default function Screen5Meetup({
                       </div>
                       <div>
                         <h2 className="text-[15.5px] font-extrabold text-[#1F2937]">
-                          Ký quỹ chống bùng kèo (Escrow 25.000đ)
+                          Đặt cọc giữ lịch (Voucher 25.000đ)
                         </h2>
                         <p className="text-[12.5px] text-[#6B7280] leading-relaxed mt-1">
-                          Mỗi bên treo 1 voucher đồ uống 25k. Nếu đến đúng hẹn, mỗi người tự dùng mã của mình; nếu bận đột xuất hủy sát giờ, voucher tự động gửi tặng người chờ.
+                          Mỗi người giữ trước một voucher đồ uống 25.000đ. Khi đến đúng hẹn, mỗi bên dùng mã của mình. Nếu hủy sát giờ, voucher sẽ được chuyển cho người chờ.
                         </p>
                       </div>
                     </div>
@@ -371,7 +371,7 @@ export default function Screen5Meetup({
                       type="button"
                       role="switch"
                       aria-checked={escrowEnabled}
-                      aria-label="Bật hoặc tắt Ký quỹ chống bùng kèo 25.000đ"
+                      aria-label="Bật hoặc tắt đặt cọc giữ lịch bằng voucher 25.000đ"
                       onClick={() => setEscrowEnabled(!escrowEnabled)}
                       className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors duration-200 cursor-pointer focus:outline-none focus:ring-3 focus:ring-[#9B1C2E]/25 ${
                         escrowEnabled ? 'bg-[#9B1C2E]' : 'bg-[#D1D5DB]'
@@ -399,19 +399,19 @@ export default function Screen5Meetup({
                       <div>
                         <p className="font-bold text-[#1F2937]">Ví của bạn</p>
                         <p className="text-[#6B7280]">
-                          {escrowEnabled ? 'Treo 1 voucher 25k' : 'Không ký quỹ'}
+                          {escrowEnabled ? 'Giữ voucher 25.000đ' : 'Không đặt cọc'}
                         </p>
                       </div>
                     </div>
 
                     <span className="self-start sm:self-center text-[11px] font-extrabold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-1 rounded-full whitespace-nowrap">
-                      ⇄ Đảm bảo 2 chiều
+                      Cam kết hai bên
                     </span>
 
                     <div className="sm:text-right">
                       <p className="font-bold text-[#1F2937]">{box.anonName}</p>
                       <p className="text-[#6B7280]">
-                        {escrowEnabled ? 'Treo 1 voucher 25k' : 'Không ký quỹ'}
+                        {escrowEnabled ? 'Giữ voucher 25.000đ' : 'Không đặt cọc'}
                       </p>
                     </div>
                   </div>
@@ -442,8 +442,8 @@ export default function Screen5Meetup({
                     <ShieldCheck className="w-5 h-5 shrink-0" />
                     <span>
                       {escrowEnabled
-                        ? 'Chốt kèo & Treo Voucher 25k'
-                        : 'Chốt kèo 18 phút ngay'}
+                        ? 'Xác nhận lịch & giữ voucher 25.000đ'
+                        : 'Xác nhận lịch gặp 18 phút'}
                     </span>
                   </motion.button>
                 </section>
@@ -467,16 +467,16 @@ export default function Screen5Meetup({
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>
                       {meetupOutcome === 'cancelled_late'
-                        ? 'Kèo đã hủy sát giờ · Đã chuyển Voucher 25k'
+                        ? 'Đã hủy sát giờ · Chuyển voucher 25.000đ'
                         : meetupOutcome === 'cancelled_unsafe'
-                          ? 'Kèo đã hủy an toàn · Hoàn 100% cọc 25k'
+                          ? 'Đã hủy vì lý do an toàn · Hoàn 100% cọc'
                           : meetupOutcome === 'completed_qr'
-                            ? 'Đã check-in gặp mặt đúng hẹn (+10 Uy tín)'
-                            : 'Trạng thái Kèo đã xác nhận'}
+                            ? 'Đã xác nhận gặp mặt (+10 điểm đúng hẹn)'
+                            : 'Đã xác nhận lịch gặp'}
                     </span>
                   </div>
                   <h1 className="text-[22px] sm:text-[26px] font-extrabold leading-tight">
-                    Hẹn gặp {box.anonName} tại {currentVenue.name}
+                    Lịch gặp {box.anonName} tại {currentVenue.name}
                   </h1>
                   <p className="text-[13px] text-white/90 font-medium flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="inline-flex items-center gap-1">
@@ -493,7 +493,7 @@ export default function Screen5Meetup({
                     className="inline-flex items-center gap-1.5 self-start sm:self-center px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[12px] font-bold transition-colors cursor-pointer shrink-0"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    <span>Đổi lịch / quán</span>
+                    <span>Đổi giờ / địa điểm</span>
                   </button>
                 ) : null}
               </div>
@@ -506,15 +506,15 @@ export default function Screen5Meetup({
                   </div>
                   <div>
                     <span className="text-[10.5px] font-bold uppercase tracking-wider text-white/80">
-                      Thẻ Mật hiệu gặp mặt · Nhận diện chưa cần lộ mặt
+                      Mã nhận diện tại điểm hẹn
                     </span>
                     <p className="text-[16px] sm:text-[17.5px] font-extrabold text-white leading-snug mt-0.5">
-                      Mật hiệu tại {currentSlot.campusSpot}: {box.anonName}
+                      {currentSlot.campusSpot} · Mã: {box.anonName}
                     </p>
                   </div>
                 </div>
                 <span className="inline-flex items-center self-start sm:self-center text-[11px] font-bold bg-white/15 border border-white/25 px-3 py-1 rounded-full whitespace-nowrap">
-                  Quán: {currentVenue.name}
+                  {currentVenue.name}
                 </span>
               </div>
             </section>
@@ -524,7 +524,7 @@ export default function Screen5Meetup({
               <section className="md:col-span-5 bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_3px_18px_rgba(31,41,55,0.04)] flex flex-col items-center justify-center text-center space-y-4">
                 <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full">
                   <Hourglass className="w-3.5 h-3.5" />
-                  Đồng hồ cát Hard-Stop
+                  Thời gian trò chuyện
                 </span>
 
                 <div className="relative w-40 h-40 flex items-center justify-center">
@@ -561,7 +561,7 @@ export default function Screen5Meetup({
                 </div>
 
                 <p className="text-[12.5px] text-[#6B7280] leading-relaxed max-w-xs">
-                  Khi đến nơi, quét QR để bắt đầu phiên trò chuyện 18 phút. Hết giờ có chuông báo hợp pháp để về học tiếp!
+                  Quét mã QR khi gặp nhau để bắt đầu 18 phút trò chuyện.
                 </p>
               </section>
 
@@ -570,15 +570,15 @@ export default function Screen5Meetup({
                   <div>
                     <h2 className="text-[16px] font-extrabold text-[#1F2937] flex items-center gap-2">
                       <Ticket className="w-4.5 h-4.5 text-[#9B1C2E]" />
-                      <span>Mã QR Voucher 25k của 2 người</span>
+                      <span>Voucher đồ uống 25.000đ</span>
                     </h2>
                     <p className="text-[12px] text-[#6B7280] mt-0.5">
-                      Áp dụng tại {currentVenue.name} · Mở khóa tự do khi check-in đúng hẹn
+                      Áp dụng tại {currentVenue.name} · Mở khóa khi xác nhận gặp mặt
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2.5 py-1 rounded-full shrink-0">
                     <Lock className="w-3 h-3" />
-                    Escrow an toàn
+                    Đang giữ cọc
                   </span>
                 </div>
 
@@ -586,7 +586,7 @@ export default function Screen5Meetup({
                   <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.07] p-3.5 flex items-center gap-3">
                     <StylizedQrSvg seed={3} accent="#9B1C2E" />
                     <div className="min-w-0 space-y-1">
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#9B1C2E] bg-[#FDF2F4] px-2 py-0.5 rounded-md">
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#9B1C2E] bg-[#FDF2F4] px-2 py-0.5 rounded-md whitespace-nowrap">
                         Voucher của bạn
                       </span>
                       <p className="text-[16px] font-extrabold text-[#1F2937]">
@@ -608,7 +608,7 @@ export default function Screen5Meetup({
                             ? '● Đã hoàn 100% về ví bạn'
                             : meetupOutcome === 'completed_qr'
                               ? '● Đã mở khóa sử dụng'
-                              : '● Đang treo ký quỹ'}
+                              : '● Đang giữ cọc'}
                       </p>
                     </div>
                   </div>
@@ -616,7 +616,7 @@ export default function Screen5Meetup({
                   <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.07] p-3.5 flex items-center gap-3">
                     <StylizedQrSvg seed={9} accent="#1F2937" />
                     <div className="min-w-0 space-y-1">
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#4B5563] bg-white border border-[#1F2937]/10 px-2 py-0.5 rounded-md">
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#4B5563] bg-white border border-[#1F2937]/10 px-2 py-0.5 rounded-md whitespace-nowrap">
                         Voucher {box.anonName}
                       </span>
                       <p className="text-[16px] font-extrabold text-[#1F2937]">
@@ -628,7 +628,7 @@ export default function Screen5Meetup({
                       <p className="text-[10.5px] font-semibold text-[#15803D]">
                         {meetupOutcome === 'completed_qr'
                           ? '● Đã mở khóa sử dụng'
-                          : '● Đã ký quỹ đối ứng'}
+                          : '● Đã xác nhận đối ứng'}
                       </p>
                     </div>
                   </div>
@@ -637,7 +637,7 @@ export default function Screen5Meetup({
                 <div className="rounded-2xl bg-[#FDF2F4]/70 border border-[#F5CFD6] px-3.5 py-2.5 text-[12px] text-[#9B1C2E] font-medium flex items-center gap-2">
                   <Sparkles className="w-4 h-4 shrink-0" />
                   <span>
-                    Đến đúng hẹn → quét QR check-in, kết thúc 18 phút nếu cả 2 cùng đồng ý giữ liên lạc sẽ mở Danh thiếp thật Lớp 3.
+                    Sau khi quét QR và kết thúc 18 phút, cả hai có thể chọn chia sẻ thông tin liên hệ.
                   </span>
                 </div>
               </section>
@@ -652,10 +652,10 @@ export default function Screen5Meetup({
                   </span>
                   <div>
                     <h3 className="text-[14.5px] font-extrabold text-[#1F2937]">
-                      Bảng điều khiển Demo Showcase
+                      Mô phỏng tình huống sau khi đặt lịch
                     </h3>
                     <p className="text-[11.5px] text-[#6B7280]">
-                      3 kịch bản kết thúc loại trừ lẫn nhau để trình diễn trước giảng viên
+                      Chọn một tình huống để xem cách hệ thống xử lý.
                     </p>
                   </div>
                 </div>
@@ -668,11 +668,11 @@ export default function Screen5Meetup({
                       className="inline-flex items-center gap-1 text-[11px] font-bold text-[#9B1C2E] bg-[#FDF2F4] hover:bg-[#FCE4E8] border border-[#F5CFD6] px-2.5 py-1 rounded-full cursor-pointer transition-colors"
                     >
                       <RotateCcw className="w-3 h-3" />
-                      <span>Thử kịch bản khác</span>
+                      <span>Thử tình huống khác</span>
                     </button>
                   ) : (
                     <span className="inline-flex items-center text-[10.5px] font-bold uppercase tracking-wider text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-1 rounded-full">
-                      Presenter Mode
+                      Chế độ mô phỏng
                     </span>
                   )}
                 </div>
@@ -694,8 +694,8 @@ export default function Screen5Meetup({
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>
                     {meetupOutcome === 'cancelled_late'
-                      ? 'Đã hủy sát giờ (Đã chuyển 25k)'
-                      : 'Giả lập sự cố: Bận đột xuất / Hủy kèo sát giờ'}
+                      ? 'Đã hủy sát giờ (Chuyển 25k)'
+                      : 'Hủy sát giờ (Chuyển voucher 25k)'}
                   </span>
                 </motion.button>
 
@@ -715,7 +715,7 @@ export default function Screen5Meetup({
                   <span>
                     {meetupOutcome === 'cancelled_unsafe'
                       ? 'Đã hủy an toàn (Hoàn 100% cọc)'
-                      : 'Hủy vì thấy không an toàn (Hoàn 100% cọc)'}
+                      : 'Hủy vì không an toàn (Hoàn 100% cọc)'}
                   </span>
                 </motion.button>
 
@@ -734,8 +734,8 @@ export default function Screen5Meetup({
                   <QrCode className="w-4 h-4 shrink-0" />
                   <span>
                     {meetupOutcome === 'completed_qr'
-                      ? 'Đã check-in QR (Xem lại Lớp 3)'
-                      : 'Giả lập gặp mặt: Quét mã QR Check-in'}
+                      ? 'Đã quét QR (Xem lại danh thiếp)'
+                      : 'Quét mã QR xác nhận gặp mặt'}
                   </span>
                 </motion.button>
               </div>

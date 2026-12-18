@@ -6,9 +6,9 @@ import { TOTAL_STEPS } from '../data/demoData';
 const STEPS_META = [
   { id: 1, short: 'Xác thực' },
   { id: 2, short: 'Hồ sơ' },
-  { id: 3, short: 'Hộp mù' },
-  { id: 4, short: 'Giải mật' },
-  { id: 5, short: 'Kèo 18p' },
+  { id: 3, short: 'Ghép cặp' },
+  { id: 4, short: 'Mở danh tính' },
+  { id: 5, short: 'Trò chuyện' },
 ];
 
 export default function AppShell({
@@ -37,15 +37,15 @@ export default function AppShell({
                 FTU <span className="text-[#9B1C2E]">Blind-Sync</span>
               </div>
               <div className="hidden sm:block text-[10.5px] font-medium text-[#6B7280] mt-0.5 whitespace-nowrap">
-                Kết nối có bảo chứng
+                Kết nối ẩn danh dành cho sinh viên FTU
               </div>
             </div>
           </div>
 
-          {/* Center: Step 1 -> Step 5 Progress Indicator (Desktop >= 768px; strict anti-skip) */}
+          {/* Center: Step 1 -> Step 5 Progress Indicator (Desktop >= 1024px; strict anti-skip) */}
           <nav
             aria-label="Tiến trình 5 bước"
-            className="hidden md:flex items-center gap-1 lg:gap-1.5 flex-1 justify-center"
+            className="hidden lg:flex items-center gap-1.5 flex-1 justify-center"
           >
             {STEPS_META.map((item, idx) => {
               const isCompleted = item.id < step;
@@ -66,8 +66,8 @@ export default function AppShell({
                       isCompleted
                         ? `Quay lại Bước ${item.id}: ${item.short}`
                         : isLockedFuture
-                          ? 'Hoàn thành bước hiện tại để mở khóa bước tiếp theo'
-                          : `Đang ở Bước ${item.id}: ${item.short}`
+                          ? 'Hoàn thành bước hiện tại để tiếp tục'
+                          : `Bước ${item.id}: ${item.short}`
                     }
                     onClick={() => {
                       if (isCompleted && onGoToPreviousStep) {
@@ -115,8 +115,8 @@ export default function AppShell({
             })}
           </nav>
 
-          {/* Compact Step Pill on Mobile & Small Tablet (< 768px, specifically < 640px) */}
-          <div className="flex md:hidden items-center shrink-0">
+          {/* Compact Step Pill on Mobile & Narrow Tablet (< 1024px) */}
+          <div className="flex lg:hidden items-center shrink-0">
             <span className="inline-flex items-center text-[11px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-0.5 rounded-full whitespace-nowrap">
               Bước {step}/{TOTAL_STEPS}
             </span>
@@ -131,13 +131,13 @@ export default function AppShell({
               className="inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-[12px] font-semibold text-[#6B7280] hover:text-[#9B1C2E] bg-white hover:bg-[#FDF2F4] border border-[#1F2937]/10 hover:border-[#F5CFD6] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full transition-all active:scale-95 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.03)] whitespace-nowrap"
             >
               <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-              <span>Reset Demo</span>
+              <span>Đặt lại demo</span>
             </button>
           </div>
         </div>
 
         {/* Mobile/Tablet sleek linear progress bar under header */}
-        <div className="md:hidden h-1 w-full bg-[#1F2937]/[0.06]">
+        <div className="lg:hidden h-1 w-full bg-[#1F2937]/[0.06]">
           <motion.div
             initial={false}
             animate={{ width: `${(step / TOTAL_STEPS) * 100}%` }}

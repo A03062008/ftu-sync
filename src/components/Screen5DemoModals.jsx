@@ -143,12 +143,12 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
                 </div>
                 <div>
                   <span className="text-[10.5px] font-bold uppercase tracking-wider text-amber-800">
-                    Demo xử lý sự cố · Ký quỹ 25k
+                    Mô phỏng hủy sát giờ · Voucher 25.000đ
                   </span>
                   <h3 className="text-[16.5px] font-extrabold text-[#1F2937] leading-snug">
                     {step === 'reason'
-                      ? 'Xác nhận lý do bận đột xuất'
-                      : 'Đã chuyển Voucher 25.000đ xin lỗi!'}
+                      ? 'Xác nhận lý do hủy lịch'
+                      : 'Đã chuyển voucher 25.000đ cho đối phương'}
                   </h3>
                 </div>
               </div>
@@ -166,11 +166,11 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
             {step === 'reason' ? (
               <div className="space-y-4">
                 <p className="text-[13px] text-[#6B7280] leading-relaxed">
-                  Chọn lý do bận sát giờ để hệ thống kích hoạt cơ chế{' '}
+                  Chọn lý do bận đột xuất. Hệ thống sẽ{' '}
                   <strong className="text-[#1F2937]">
-                    tự động chuyển voucher 25.000đ
+                    chuyển voucher 25.000đ
                   </strong>{' '}
-                  sang ví của {box.anonName} một cách lịch sự, không gây khó xử:
+                  sang ví của {box.anonName} kèm lời nhắn xin lỗi.
                 </p>
 
                 <div className="space-y-2">
@@ -208,7 +208,7 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
                   className="w-full py-3.5 px-5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-md shadow-amber-600/25 transition-all active:scale-99 cursor-pointer"
                 >
                   <Ticket className="w-4 h-4" />
-                  <span>Xác nhận hủy kèo & Gửi tặng Voucher 25k</span>
+                  <span>Xác nhận hủy & chuyển voucher 25.000đ</span>
                 </button>
               </div>
             ) : (
@@ -260,17 +260,17 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
                 <div className="rounded-2xl bg-[#FDF2F4] border border-[#F5CFD6] p-4 space-y-1.5">
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#9B1C2E]">
                     <HeartHandshake className="w-3.5 h-3.5" />
-                    <span>Tấm thiệp xin lỗi đã gửi tới {box.anonName}</span>
+                    <span>Lời nhắn gửi tới {box.anonName}</span>
                   </div>
                   <p className="text-[13px] font-semibold text-[#1F2937] leading-relaxed">
-                    &ldquo;Xin lỗi vì deadline ập đến bất ngờ! Mời bạn ly nước 25k uống cho đỡ cay nhé, chọn lại 1 trong 2 khung giờ bù dưới đây nha!&rdquo;
+                    &ldquo;Xin lỗi vì mình có việc đột xuất nên không kịp đến. Mình gửi tặng bạn voucher 25.000đ, bạn xem giúp mình hai khung giờ tuần sau bên dưới nhé.&rdquo;
                   </p>
                 </div>
 
                 <div className="space-y-2">
                   <div className="text-[12px] font-bold text-[#1F2937] flex items-center gap-1.5">
                     <CalendarClock className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                    <span>Chọn sẵn 1 trong 2 khung giờ trống tuần sau để hẹn bù:</span>
+                    <span>Gợi ý khung giờ trống tuần sau để hẹn lại</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -311,7 +311,7 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
                       >
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span>
-                          Đã gửi đề xuất lịch bù tuần sau — giữ trọn thiện cảm, không hề áy náy!
+                          Đã gửi đề xuất lịch hẹn mới cho tuần sau.
                         </span>
                       </motion.p>
                     ) : null}
@@ -323,7 +323,7 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
                   onClick={onClose}
                   className="w-full py-3 px-4 rounded-2xl bg-[#FAF8F6] hover:bg-[#FDF2F4] border border-[#1F2937]/12 text-[#1F2937] hover:text-[#9B1C2E] font-bold text-[13.5px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <span>Đóng & Quay lại màn hình Kèo</span>
+                  <span>Đóng và quay lại</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -384,11 +384,11 @@ export function UnsafeCancelModal({
                 </div>
                 <div>
                   <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#9B1C2E]">
-                    Bảo vệ an toàn · Hoàn 100% cọc
+                    An toàn · Hoàn 100% cọc
                   </span>
                   <h3 className="text-[16.5px] font-extrabold text-[#1F2937] leading-snug">
                     {confirmed
-                      ? 'Đã hủy kèo an toàn & hoàn 100% cọc 25k'
+                      ? 'Đã hủy lịch hẹn và hoàn 100% cọc'
                       : 'Hủy vì thấy không an toàn'}
                   </h3>
                 </div>
@@ -406,11 +406,11 @@ export function UnsafeCancelModal({
             {!confirmed ? (
               <div className="space-y-4">
                 <p className="text-[13px] text-[#6B7280] leading-relaxed">
-                  An toàn của sinh viên luôn là ưu tiên hàng đầu. Nếu bạn thấy chưa an tâm, kèo sẽ được hủy ngay và{' '}
+                  Nếu bạn cảm thấy chưa an tâm, lịch hẹn sẽ được hủy ngay và{' '}
                   <strong className="text-[#15803D]">
                     hoàn 100% voucher 25.000đ về ví của bạn
                   </strong>{' '}
-                  không trừ điểm uy tín.
+                  mà không ảnh hưởng đến điểm tin cậy.
                 </p>
 
                 <div className="space-y-2">
@@ -448,7 +448,7 @@ export function UnsafeCancelModal({
                   className="w-full py-3.5 px-5 rounded-2xl bg-[#9B1C2E] hover:bg-[#7E1423] text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-md shadow-[#9B1C2E]/25 cursor-pointer transition-colors"
                 >
                   <ShieldAlert className="w-4 h-4" />
-                  <span>Xác nhận hủy an toàn (Hoàn 100% cọc 25k)</span>
+                  <span>Xác nhận hủy (Hoàn 100% cọc 25.000đ)</span>
                 </button>
               </div>
             ) : (
@@ -459,7 +459,7 @@ export function UnsafeCancelModal({
                     <span>Đã hoàn 25.000đ về ví của bạn</span>
                   </div>
                   <p className="text-[12.5px] text-[#1F2937] leading-relaxed">
-                    Kèo gặp mặt với {box.anonName} đã bị hủy ngay lập tức và ẩn thông tin của bạn khỏi đối phương. Lý do ghi nhận: &ldquo;{selectedReason}&rdquo;.
+                    Buổi gặp với {box.anonName} đã được hủy và hồ sơ của bạn đã ẩn khỏi đối phương. Lý do ghi nhận: &ldquo;{selectedReason}&rdquo;.
                   </p>
                 </div>
 
@@ -467,10 +467,10 @@ export function UnsafeCancelModal({
                 <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="text-[12.5px]">
                     <p className="font-bold text-[#1F2937]">
-                      Cần gửi báo cáo tới đội ngũ an toàn FTU?
+                      Gửi báo cáo vi phạm?
                     </p>
                     <p className="text-[#6B7280] text-[11.5px] mt-0.5">
-                      Tài khoản vi phạm sẽ bị cảnh báo cùng bạn chung bảo lãnh.
+                      Hồ sơ bị báo cáo sẽ được rà soát độ tin cậy.
                     </p>
                   </div>
                   <button
@@ -502,7 +502,7 @@ export function UnsafeCancelModal({
                   onClick={onClose}
                   className="w-full py-3 px-4 rounded-2xl bg-[#FAF8F6] hover:bg-[#FDF2F4] border border-[#1F2937]/12 text-[#1F2937] hover:text-[#9B1C2E] font-bold text-[13.5px] cursor-pointer transition-colors"
                 >
-                  Đóng & Quay lại màn hình Kèo
+                  Đóng và quay lại
                 </button>
               </div>
             )}
@@ -601,10 +601,10 @@ export function QrUnlockLayer3Modal({
 
                   <div className="space-y-1">
                     <h3 className="text-[18px] font-extrabold text-[#1F2937]">
-                      Đang quét mã QR Check-in gặp mặt...
+                      Đang quét mã QR xác nhận gặp mặt...
                     </h3>
                     <p className="text-[13px] text-[#6B7280]">
-                      Xác nhận đúng hẹn & mở khóa voucher 25.000đ cho cả hai
+                      Xác nhận đúng hẹn và mở khóa voucher 25.000đ cho cả hai.
                     </p>
                   </div>
                 </motion.div>
@@ -623,23 +623,23 @@ export function QrUnlockLayer3Modal({
                   <div className="space-y-1.5">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#15803D]/10 border border-[#15803D]/25 text-[#15803D] text-[11.5px] font-bold">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Check-in thành công · Kết thúc kèo 18 phút</span>
+                      <span>Kết thúc 18 phút trò chuyện</span>
                     </span>
                     <h3 className="text-[20px] font-extrabold text-[#1F2937] leading-snug pt-1">
                       Hai bạn có muốn giữ liên lạc và hẹn lần sau?
                     </h3>
                     <p className="text-[12.5px] text-[#6B7280] leading-relaxed">
-                      Chuông Hard-Stop 18 phút đã reo. Chỉ khi <strong>cả hai bên cùng bấm đồng ý</strong>, hệ thống mới mở khóa <strong>Danh thiếp thật Lớp 3</strong> (Tên thật, Facebook & Instagram).
+                      Chỉ khi <strong>cả hai cùng đồng ý</strong>, thông tin liên hệ cá nhân (tên thật, Facebook và Instagram) mới được hiển thị.
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#15803D] text-white text-[12px] font-bold">
                       <Award className="w-3.5 h-3.5" />
-                      +10 Điểm uy tín Đúng hẹn
+                      +10 điểm đúng hẹn
                     </span>
                     <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FAF8F6] border border-[#1F2937]/10 text-[#1F2937] text-[11.5px] font-semibold">
-                      Voucher 25k đã mở khóa tự do
+                      Voucher 25.000đ đã mở khóa
                     </span>
                   </div>
 
@@ -650,7 +650,7 @@ export function QrUnlockLayer3Modal({
                       className="w-full py-3.5 px-4 rounded-2xl bg-[#15803D] hover:bg-[#166534] text-white font-extrabold text-[14px] flex items-center justify-center gap-2 shadow-md shadow-[#15803D]/25 cursor-pointer transition-colors"
                     >
                       <UserCheck className="w-4.5 h-4.5 shrink-0" />
-                      <span>Đồng ý giữ liên lạc & Mở Danh thiếp Lớp 3</span>
+                      <span>Đồng ý giữ liên lạc & xem danh thiếp</span>
                     </button>
 
                     <button
@@ -658,7 +658,7 @@ export function QrUnlockLayer3Modal({
                       onClick={() => setPhase('polite_end')}
                       className="w-full py-2.5 px-4 rounded-2xl bg-[#FAF8F6] hover:bg-[#FDF2F4] border border-[#1F2937]/10 text-[#4B5563] hover:text-[#9B1C2E] font-bold text-[13px] cursor-pointer transition-colors"
                     >
-                      Kết thúc văn minh tại đây (Giữ kín danh thiếp)
+                      Kết thúc tại đây (Giữ kín thông tin)
                     </button>
                   </div>
                 </motion.div>
@@ -674,10 +674,10 @@ export function QrUnlockLayer3Modal({
                   </div>
                   <div className="space-y-1.5">
                     <h3 className="text-[19px] font-extrabold text-[#1F2937]">
-                      Kết thúc kèo 18 phút văn minh
+                      Đã kết thúc buổi trò chuyện
                     </h3>
                     <p className="text-[13px] text-[#6B7280] leading-relaxed">
-                      Cả hai đều nhận <strong>+10 Điểm uy tín Đúng hẹn</strong> và tự do dùng voucher 25k. Thông tin cá nhân Lớp 3 vẫn được giữ kín để đôi bên thoải mái tuyệt đối.
+                      Cả hai đều nhận <strong>+10 điểm đúng hẹn</strong> và sử dụng voucher 25.000đ bình thường. Thông tin cá nhân của hai bạn vẫn được giữ kín.
                     </p>
                   </div>
                   <button
@@ -726,7 +726,7 @@ export function QrUnlockLayer3Modal({
                   {/* Mutual Consent Unlocked Badge */}
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#15803D]/10 border border-[#15803D]/25 text-[#15803D] text-[11.5px] font-bold">
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Cả 2 bên cùng đồng ý · Danh thiếp thật Lớp 3</span>
+                    <span>Cả hai đồng ý giữ liên lạc · Thông tin cá nhân</span>
                   </div>
 
                   <div className="flex justify-center">
@@ -751,7 +751,7 @@ export function QrUnlockLayer3Modal({
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#15803D] text-white text-[12.5px] font-extrabold shadow-sm">
                       <Award className="w-4 h-4" />
-                      <span>+10 Điểm uy tín Đúng hẹn</span>
+                      <span>+10 điểm đúng hẹn</span>
                     </span>
                   </div>
 
@@ -834,7 +834,7 @@ export function QrUnlockLayer3Modal({
                         className="flex-1 py-2.5 px-3 rounded-xl bg-[#9B1C2E] hover:bg-[#7E1423] text-white font-bold text-[12.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Reset Demo</span>
+                        <span>Đặt lại demo</span>
                       </button>
                     ) : null}
                   </div>

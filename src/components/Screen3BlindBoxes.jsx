@@ -179,11 +179,11 @@ export default function Screen3BlindBoxes({
 
             <div className="space-y-1.5 max-w-md">
               <h2 className="text-[20px] font-extrabold text-[#1F2937]">
-                Đang đối chiếu lịch trống & quét Hộp mù...
+                Đang tìm sinh viên trùng lịch trống...
               </h2>
               <p className="text-[13.5px] text-[#6B7280]">
-                Hệ thống đang tìm sinh viên FTU trùng ca rảnh với lịch bạn chọn
-                {shieldEnabled ? ` (đã ẩn lớp ${hiddenClass})` : ''}.
+                Đối chiếu các ca rảnh trong tuần
+                {shieldEnabled ? ` và áp dụng ẩn lớp ${hiddenClass}` : ''}.
               </p>
             </div>
 
@@ -214,7 +214,7 @@ export default function Screen3BlindBoxes({
                 Chưa có sinh viên nào trùng ca này
               </h1>
               <p className="text-[13.5px] text-[#6B7280] leading-relaxed">
-                Khung giờ bạn vừa chọn chưa trùng với các sinh viên FTU đang mở Hộp mù trong tuần (các bạn chủ yếu rảnh từ Thứ 2 đến Thứ 6). Bạn có thể quay lại chọn thêm ca hoặc áp dụng lịch mẫu ngay!
+                Khung giờ bạn chọn chưa trùng với hồ sơ nào trong tuần. Bạn có thể chọn thêm ca trống hoặc dùng lịch mẫu.
               </p>
             </div>
 
@@ -225,7 +225,7 @@ export default function Screen3BlindBoxes({
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#FAF8F6] hover:bg-[#FDF2F4] border border-[#1F2937]/12 text-[#1F2937] hover:text-[#9B1C2E] font-bold text-[13.5px] transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Quay lại sửa lịch</span>
+                <span>Sửa lịch trống</span>
               </button>
 
               <button
@@ -234,7 +234,7 @@ export default function Screen3BlindBoxes({
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#9B1C2E] hover:bg-[#7E1423] text-white font-bold text-[13.5px] shadow-[0_8px_20px_-6px_rgba(155,28,46,0.45)] transition-colors cursor-pointer"
               >
                 <Wand2 className="w-4 h-4" />
-                <span>Chọn lịch mẫu & quét lại</span>
+                <span>Dùng lịch mẫu</span>
               </button>
             </div>
           </motion.section>
@@ -254,13 +254,10 @@ export default function Screen3BlindBoxes({
                 </div>
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9B1C2E] mb-0.5">
-                    <span>Hộp mù Lớp 1 · Chưa lộ mặt & chưa chấm % khớp</span>
+                    <span>Bước 3 · Ghép cặp ẩn danh</span>
                   </div>
                   <h1 className="text-[17px] sm:text-[19px] font-extrabold text-[#1F2937] leading-snug">
-                    Tìm thấy {matchedBoxes.length} sinh viên FTU đang trống cùng ca với bạn{' '}
-                    <span className="text-[#9B1C2E]">
-                      (Đã ẩn người quen lớp hành chính)
-                    </span>
+                    Tìm thấy {matchedBoxes.length} sinh viên FTU trùng ca trống với bạn
                   </h1>
                 </div>
               </div>
@@ -268,7 +265,7 @@ export default function Screen3BlindBoxes({
               {shieldEnabled ? (
                 <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-3 py-1.5 rounded-full shrink-0 self-start sm:self-center">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>Đã ẩn {hiddenClass}</span>
+                  <span>Đã ẩn lớp {hiddenClass}</span>
                 </div>
               ) : null}
             </section>
@@ -305,7 +302,7 @@ export default function Screen3BlindBoxes({
 
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-extrabold bg-[#FDF2F4] text-[#9B1C2E] border border-[#F5CFD6] whitespace-nowrap shrink-0">
                           <CalendarClock className="w-3.5 h-3.5" />
-                          Trùng {box.overlappingSlots.length} ca trống
+                          Trùng {box.overlappingSlots.length} ca
                         </span>
                       </div>
 
@@ -315,7 +312,7 @@ export default function Screen3BlindBoxes({
                           <span>Đã xác thực @ftu.edu.vn</span>
                         </span>
                         <span className="text-[10px] font-semibold text-[#6B7280] bg-[#FAF8F6] border border-[#1F2937]/10 px-2 py-0.5 rounded-full">
-                          Mô phỏng
+                          Dữ liệu mẫu
                         </span>
                       </div>
                     </div>
@@ -324,7 +321,7 @@ export default function Screen3BlindBoxes({
                     <div>
                       <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#6B7280] uppercase tracking-wider">
                         <Lock className="w-3 h-3 text-[#9B1C2E]" />
-                        <span>Hộp {box.code} · Danh tính đang ẩn</span>
+                        <span>Hồ sơ {box.code} · Ẩn danh</span>
                       </div>
                       <h2 className="mt-1 text-[18px] font-extrabold text-[#1F2937] leading-snug group-hover:text-[#9B1C2E] transition-colors">
                         {box.codename}
@@ -335,7 +332,7 @@ export default function Screen3BlindBoxes({
                     <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.06] p-3 space-y-1.5">
                       <div className="text-[11px] font-bold text-[#6B7280] flex items-center gap-1.5">
                         <CalendarClock className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                        <span>Khung giờ trùng với lịch của bạn</span>
+                        <span>Ca trống trùng nhau</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {box.overlappingSlots.map((slot) => (
@@ -352,10 +349,10 @@ export default function Screen3BlindBoxes({
                     {/* Shared & Target Learning Goals */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-[11px] font-bold text-[#6B7280]">
-                        <span>Mục tiêu đang muốn học:</span>
+                        <span>Chủ đề quan tâm</span>
                         {box.sharedGoals.length > 0 ? (
                           <span className="text-[#15803D]">
-                            Trùng {box.sharedGoals.length} mục tiêu
+                            Chung {box.sharedGoals.length} chủ đề
                           </span>
                         ) : null}
                       </div>
@@ -382,7 +379,7 @@ export default function Screen3BlindBoxes({
                   {/* Card Footer Action */}
                   <div className="pt-2 border-t border-[#1F2937]/[0.06]">
                     <div className="w-full py-2.5 px-4 rounded-2xl bg-[#FDF2F4] group-hover:bg-[#9B1C2E] text-[#9B1C2E] group-hover:text-white font-bold text-[13px] flex items-center justify-center gap-1.5 transition-colors">
-                      <span>Chơi 3 câu đo độ hợp tần số</span>
+                      <span>Trả lời 3 câu hỏi nhanh</span>
                       <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                     </div>
                   </div>
@@ -437,10 +434,10 @@ export default function Screen3BlindBoxes({
                       <div>
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#9B1C2E] bg-[#FDF2F4] px-2 py-0.5 rounded-full">
                           <Zap className="w-3 h-3" />
-                          Mini-game Khớp tần số nhanh
+                          Câu hỏi nhanh
                         </span>
                         <h3 className="text-[15px] font-extrabold text-[#1F2937] mt-0.5">
-                          Hộp {activeMatch.code} · {activeMatch.codename}
+                          Hồ sơ {activeMatch.code} · {activeMatch.codename}
                         </h3>
                       </div>
                     </div>
@@ -461,9 +458,6 @@ export default function Screen3BlindBoxes({
                       <span className="text-[#9B1C2E]">
                         Câu {safeQuestionIndex + 1}/{DEBATE_QUESTIONS.length} ·{' '}
                         {currentQuestion.topic}
-                      </span>
-                      <span className="text-[#6B7280]">
-                        Chọn 1 phe để chấm độ hợp
                       </span>
                     </div>
                     <div className="grid grid-cols-3 gap-1.5">
@@ -514,7 +508,7 @@ export default function Screen3BlindBoxes({
                             >
                               <div className="flex items-center justify-between">
                                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#9B1C2E] bg-white px-2 py-0.5 rounded-md border border-[#F5CFD6]">
-                                  Phe {idx === 0 ? 'A' : 'B'}
+                                  Lựa chọn {idx === 0 ? 'A' : 'B'}
                                 </span>
                                 <ArrowRight className="w-4 h-4 text-[#9B1C2E] opacity-0 group-hover:opacity-100 transition-opacity" />
                               </div>
@@ -566,15 +560,11 @@ export default function Screen3BlindBoxes({
 
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F4] border border-[#F5CFD6] text-[#9B1C2E] text-[12px] font-bold">
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>
-                        {computedResult.score >= 70
-                          ? 'Cùng tần số Ngoại thương!'
-                          : 'Khá khác gu — nhưng vẫn có điểm chung!'}
-                      </span>
+                      <span>Kết quả tương thích</span>
                     </div>
 
                     <h3 className="text-[26px] font-extrabold text-[#1F2937] tracking-tight">
-                      Độ hợp tần số{' '}
+                      Độ phù hợp{' '}
                       <span className="text-[#9B1C2E]">
                         {computedResult.score}%
                       </span>
@@ -585,10 +575,10 @@ export default function Screen3BlindBoxes({
                         Trùng {activeMatch.overlappingSlots.length} ca
                       </span>
                       <span className="bg-white border border-[#1F2937]/10 px-2.5 py-0.5 rounded-full">
-                        Chung {activeMatch.sharedGoals.length} mục tiêu
+                        Chung {activeMatch.sharedGoals.length} chủ đề
                       </span>
                       <span className="bg-white border border-[#1F2937]/10 px-2.5 py-0.5 rounded-full">
-                        Hợp {computedResult.debateMatches}/3 câu tranh luận
+                        Đồng quan điểm {computedResult.debateMatches}/3 câu
                       </span>
                     </div>
 
@@ -599,7 +589,7 @@ export default function Screen3BlindBoxes({
                           .map((s) => s.compactLabel)
                           .join(' & ')}
                       </strong>{' '}
-                      cùng <strong className="text-[#1F2937]">{activeMatch.anonName}</strong>.
+                      với <strong className="text-[#1F2937]">{activeMatch.anonName}</strong>.
                     </p>
                   </div>
 
@@ -610,7 +600,7 @@ export default function Screen3BlindBoxes({
                     className="w-full py-3.5 px-5 rounded-2xl bg-[#9B1C2E] hover:bg-[#7E1423] text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_10px_24px_-6px_rgba(155,28,46,0.5)] cursor-pointer transition-colors"
                   >
                     <Unlock className="w-4 h-4" />
-                    <span>Mở khóa Lớp 2</span>
+                    <span>Mở danh tính cơ bản</span>
                     <ArrowRight className="w-4 h-4" />
                   </motion.button>
                 </div>

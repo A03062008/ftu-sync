@@ -200,25 +200,25 @@ function generatePersonaFallbackReply(
       ? primarySlot.compactLabel
       : 'ca trống ở trường';
     if (boxId === 'box-02') {
-      return `nói chuyện ổn phết ông, tụi mình trùng ${slotText} đấy, rảnh thì làm kèo 18p ở trường cho nhanh`;
+      return `nói chuyện ổn phết ông, tụi mình trùng ${slotText} đấy, rảnh thì hẹn gặp 18p ở trường cho nhanh`;
     }
     if (boxId === 'box-03') {
       return `thấy nói chuyện khá hợp nhịp, tụi mình trùng ${slotText}, hôm đó gặp nhanh 18 phút ở trường cũng tiện`;
     }
-    return `nói chuyện hợp vibe ghê, tụi mình trùng ${slotText} đó, chốt kèo 18p gặp nhau ở trường cho nhanh`;
+    return `nói chuyện hợp vibe ghê, tụi mình trùng ${slotText} đó, hẹn gặp 18p ở trường cho nhanh`;
   }
 
   // 8. Ongoing natural turns per persona (short, varied, no robotic Q-ending every time)
   const ongoingByBox = {
     'box-01': [
       'nghe cũng hợp lý đấy, tớ vừa xong việc ở ban chuyên môn nên đang rảnh',
-      'gặp 18p có chuông báo hết giờ nên đỡ ngại hẳn, khỏi sợ ngồi im nhìn nhau :))',
+      'gặp 18p có báo giờ nên đỡ ngại hẳn, khỏi sợ ngồi im nhìn nhau :))',
       'thế à, để hôm gặp ở trường rồi kể tiếp cho vui',
     ],
     'box-02': [
       'chuẩn luôn ông =))',
       'được đấy, gặp 18p gần trường nhanh gọn đỡ phải gõ phím mỏi tay',
-      'nghe ổn áp phết, có gì chốt kèo ở khung trên nha ông',
+      'nghe ổn áp phết, có gì chọn giờ ở khung trên nha ông',
     ],
     'box-03': [
       'nghe cũng hợp lý đó bạn',
@@ -255,8 +255,8 @@ export default function Screen4Layer2Chat({
 
   const primaryOverlapSlot = overlappingSlots[0];
   const dynamicMeetupPrompt = primaryOverlapSlot
-    ? `Hai bạn cùng trống ${primaryOverlapSlot.bannerLabel}! Thiết lập kèo 18 phút ngay?`
-    : 'Hai bạn đã khớp lịch trống tại trường! Thiết lập kèo 18 phút ngay?';
+    ? `Hai bạn cùng trống ${primaryOverlapSlot.bannerLabel}. Hẹn gặp nhanh 18 phút?`
+    : 'Hai bạn có khung giờ trống trùng nhau. Hẹn gặp nhanh 18 phút?';
 
   const icebreakers = useMemo(
     () => buildIcebreakersFromDebate(debateAnswers),
@@ -269,7 +269,7 @@ export default function Screen4Layer2Chat({
         {
           id: 'sys-welcome',
           sender: 'system',
-          text: `Lớp 2 đã mở khóa với ${box.anonName}! Chọn 1 thẻ gợi ý bên dưới hoặc nhắn tự do điều bạn quan tâm để bắt đầu cuộc trò chuyện.`,
+          text: `Bạn có thể chọn một gợi ý bên dưới hoặc nhắn trực tiếp để bắt đầu trò chuyện với ${box.anonName}.`,
         },
       ]
   );
@@ -290,7 +290,7 @@ export default function Screen4Layer2Chat({
   );
   const [reportSubmitted, setReportSubmitted] = useState(false);
 
-  const chatEndRef = useRef(null);
+  const chatStreamRef = useRef(null);
   const isMountedRef = useRef(true);
   const abortControllerRef = useRef(null);
   const activeRequestIdRef = useRef(0);
@@ -319,7 +319,10 @@ export default function Screen4Layer2Chat({
   }, []);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = chatStreamRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
   }, [messages, isTyping, peerReplyCount, pendingSmallTalk]);
 
   const fetchAiReplyWithFallback = async (
@@ -510,21 +513,21 @@ export default function Screen4Layer2Chat({
         <div>
           <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full mb-2">
             <MessageSquareHeart className="w-3.5 h-3.5" />
-            Bước 4 · Giải mật Lớp 2 & Chat "Cấm hỏi nhạt"
+            Bước 4 · Mở danh tính cơ bản
           </span>
           <h1 className="text-[22px] sm:text-[26px] font-extrabold text-[#1F2937] tracking-tight">
-            Đã mở khóa Lớp 2 cùng{' '}
+            Trò chuyện cùng{' '}
             <span className="text-[#9B1C2E]">{box.anonName}</span>
           </h1>
         </div>
         <p className="text-[12.5px] text-[#6B7280]">
           {typeof box.matchScore === 'number' ? (
             <>
-              Độ hợp tần số{' '}
+              Độ phù hợp{' '}
               <strong className="text-[#9B1C2E]">{box.matchScore}%</strong> ·{' '}
             </>
           ) : null}
-          Danh thiếp thật chỉ mở khi cả hai đồng ý sau kèo 18 phút
+          Thông tin liên hệ chỉ mở khi cả hai đồng ý sau buổi gặp
         </p>
       </div>
 
@@ -542,7 +545,7 @@ export default function Screen4Layer2Chat({
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2 py-0.5 rounded-full">
                 <BadgeCheck className="w-3 h-3 shrink-0" />
-                <span>Lớp 2 đã mở</span>
+                <span>Thông tin cơ bản</span>
               </div>
               <h2 className="text-[18px] font-extrabold text-[#1F2937] leading-tight mt-1">
                 {box.anonName}
@@ -570,7 +573,7 @@ export default function Screen4Layer2Chat({
             <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.05] p-3">
               <div className="text-[11px] font-bold text-[#6B7280] flex items-center gap-1.5 mb-0.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                <span>CLB đang tham gia</span>
+                <span>Câu lạc bộ</span>
               </div>
               <p className="text-[13px] font-bold text-[#1F2937] leading-snug">
                 {box.layer2.club}
@@ -581,10 +584,10 @@ export default function Screen4Layer2Chat({
               <div>
                 <div className="text-[11px] font-bold text-[#6B7280] flex items-center gap-1.5 mb-0.5">
                   <Users className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                  <span>Bảo chứng mạng lưới</span>
+                  <span>Bạn chung</span>
                 </div>
                 <p className="text-[13.5px] font-bold text-[#1F2937]">
-                  {box.layer2.mutualCount} bạn chung FTU
+                  {box.layer2.mutualCount} bạn chung tại FTU
                 </p>
               </div>
               <div className="flex -space-x-2 shrink-0">
@@ -603,7 +606,7 @@ export default function Screen4Layer2Chat({
             <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.05] p-3 space-y-2">
               <div className="text-[11px] font-bold text-[#6B7280] flex items-center gap-1.5">
                 <CalendarClock className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                <span>Ca trống thực sự trùng nhau ({overlappingSlots.length})</span>
+                <span>Ca trống trùng nhau ({overlappingSlots.length})</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {overlappingSlots.map((slot) => (
@@ -622,7 +625,7 @@ export default function Screen4Layer2Chat({
           <div className="rounded-2xl bg-[#FDF2F4]/70 border border-[#F5CFD6] p-3 flex items-start gap-2 text-[11.5px] text-[#9B1C2E] leading-relaxed">
             <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>
-              Tên thật, ảnh rõ nét và Facebook/Instagram được giữ kín cho đến khi cả hai đồng ý giữ liên lạc sau kèo 18 phút.
+              Tên thật, ảnh rõ nét và mạng xã hội được ẩn cho đến khi cả hai đồng ý giữ liên lạc sau buổi gặp 18 phút.
             </span>
           </div>
         </aside>
@@ -644,7 +647,7 @@ export default function Screen4Layer2Chat({
                   </h3>
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#15803D]">
                     <span className="w-2 h-2 rounded-full bg-[#15803D]" />
-                    Đang online
+                    Đang hoạt động
                   </span>
                 </div>
                 <p className="text-[11.5px] text-[#6B7280] truncate">
@@ -661,7 +664,7 @@ export default function Screen4Layer2Chat({
                   className="inline-flex items-center gap-1 text-[11px] sm:text-[11.5px] font-bold text-white bg-[#9B1C2E] hover:bg-[#7E1423] px-2.5 sm:px-3 py-1.5 rounded-full transition-colors cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <Coffee className="w-3.5 h-3.5" />
-                  <span>Chốt kèo 18p</span>
+                  <span>Hẹn gặp 18 phút</span>
                   <ArrowRight className="w-3 h-3" />
                 </button>
               ) : null}
@@ -684,7 +687,10 @@ export default function Screen4Layer2Chat({
           </div>
 
           {/* Chat Messages Stream */}
-          <div className="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-3.5 bg-[#FAF8F6]/55">
+          <div
+            ref={chatStreamRef}
+            className="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-3.5 bg-[#FAF8F6]/55"
+          >
             {messages.map((msg) => {
               if (msg.sender === 'system') {
                 return (
@@ -712,7 +718,7 @@ export default function Screen4Layer2Chat({
                       </div>
                       <div>
                         <span className="text-[10.5px] font-bold uppercase tracking-wider text-white/80">
-                          Gợi ý khớp ca trùng thực tế · Blind-Sync
+                          Gợi ý buổi gặp ngắn
                         </span>
                         <p className="text-[14.5px] sm:text-[15px] font-extrabold leading-snug mt-0.5">
                           {dynamicMeetupPrompt}
@@ -726,11 +732,11 @@ export default function Screen4Layer2Chat({
                         onClick={onProceedToMeetup}
                         className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-[#FAF8F6] text-[#9B1C2E] font-extrabold text-[13.5px] px-5 py-2.5 rounded-xl transition-all active:scale-98 cursor-pointer shadow-sm"
                       >
-                        <span>Thiết lập kèo 18 phút ngay</span>
+                        <span>Chọn giờ gặp 18 phút</span>
                         <ArrowRight className="w-4 h-4" />
                       </button>
                       <span className="text-[11.5px] text-white/85 font-medium">
-                        Hoặc cứ nhắn tiếp ở dưới thoải mái nhé!
+                        Hoặc tiếp tục trò chuyện thêm tại đây.
                       </span>
                     </div>
                   </motion.div>
@@ -805,8 +811,6 @@ export default function Screen4Layer2Chat({
                 </motion.div>
               ) : null}
             </AnimatePresence>
-
-            <div ref={chatEndRef} />
           </div>
 
           {/* Bottom Composer Area: Soft Anti-Small-Talk "Cứu bí mở lời" + 3 Quick Icebreakers + Input */}
@@ -825,8 +829,8 @@ export default function Screen4Layer2Chat({
                     <div className="flex items-start gap-2 text-[12px] text-amber-950">
                       <Lightbulb className="w-4 h-4 text-[#9B1C2E] shrink-0 mt-0.5" />
                       <p className="font-semibold leading-snug">
-                        <strong className="text-[#9B1C2E]">Cứu bí mở lời:</strong>{' '}
-                        Câu &ldquo;{pendingSmallTalk}&rdquo; hơi xã giao một chút — chọn thử 1 chủ đề từ Mini-game bên dưới để bắt chuyện tự nhiên hơn nhé!
+                        <strong className="text-[#9B1C2E]">Gợi ý mở đầu tự nhiên hơn:</strong>{' '}
+                        Câu &ldquo;{pendingSmallTalk}&rdquo; khá ngắn — bạn có thể chọn một chủ đề bên dưới để dễ bắt chuyện hơn.
                       </p>
                     </div>
                     <button
@@ -849,11 +853,11 @@ export default function Screen4Layer2Chat({
                       }
                       className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#1F2937] bg-white hover:bg-[#FAF8F6] border border-[#1F2937]/15 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
                     >
-                      <span>Vẫn gửi câu này</span>
+                      <span>Vẫn gửi tin này</span>
                       <ArrowRight className="w-3 h-3" />
                     </button>
                     <span className="text-[11px] text-amber-900/80 font-medium">
-                      hoặc bấm 1 thẻ gợi ý ngay dưới đây
+                      hoặc chọn một gợi ý bên dưới
                     </span>
                   </div>
                 </motion.div>
@@ -863,7 +867,7 @@ export default function Screen4Layer2Chat({
             {/* 3 Quick-Send Debate Icebreaker Buttons */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px] font-bold text-[#6B7280]">
-                <span>Gợi ý mở lời gắn với Mini-game Lớp 1 (chạm để gửi nhanh):</span>
+                <span>Gợi ý mở đầu từ câu hỏi trước</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {icebreakers.map((ice) => {
@@ -908,7 +912,7 @@ export default function Screen4Layer2Chat({
                   setInputValue(e.target.value);
                   if (pendingSmallTalk) setPendingSmallTalk('');
                 }}
-                placeholder='Thử gõ "chào bạn" để xem Cứu bí mở lời, hoặc nhắn tự do...'
+                placeholder="Nhập tin nhắn của bạn..."
                 className="flex-1 rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/12 focus:border-[#9B1C2E] focus:ring-3 focus:ring-[#9B1C2E]/12 px-4 py-2.5 text-[13.5px] font-medium text-[#1F2937] placeholder:text-[#9CA3AF] outline-none transition-all"
               />
               <button
@@ -949,12 +953,12 @@ export default function Screen4Layer2Chat({
                   </div>
                   <div>
                     <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#9B1C2E]">
-                      An toàn cộng đồng · Mô phỏng
+                      An toàn cộng đồng · Dữ liệu mẫu
                     </span>
                     <h3 className="text-[16px] font-extrabold text-[#1F2937]">
                       {reportSubmitted
-                        ? 'Đã chặn & ghi nhận báo cáo'
-                        : `Chặn / Báo cáo ${box.anonName}`}
+                        ? 'Đã chặn và ghi nhận báo cáo'
+                        : `Chặn hoặc báo cáo ${box.anonName}`}
                     </h3>
                   </div>
                 </div>
@@ -971,7 +975,7 @@ export default function Screen4Layer2Chat({
               {!reportSubmitted ? (
                 <div className="space-y-3.5">
                   <p className="text-[12.5px] text-[#6B7280] leading-relaxed">
-                    Nếu cuộc trò chuyện khiến bạn không thoải mái, bạn có thể dừng ngay lập tức. Tài khoản bị báo cáo sẽ bị xem xét lại điểm bảo lãnh bạn chung.
+                    Nếu cuộc trò chuyện khiến bạn không thoải mái, bạn có thể dừng ngay. Báo cáo sẽ được ghi nhận để rà soát độ tin cậy của tài khoản.
                   </p>
 
                   <div className="space-y-2">
@@ -1025,7 +1029,7 @@ export default function Screen4Layer2Chat({
                   <div className="rounded-2xl bg-[#15803D]/10 border border-[#15803D]/25 p-3.5 text-[12.5px] text-[#15803D] font-semibold flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>
-                      Đã ghi nhận báo cáo mô phỏng (Lý do: &ldquo;{selectedReportReason}&rdquo;). Cuộc trò chuyện với {box.anonName} đã được đánh dấu chặn an toàn.
+                      Đã ghi nhận báo cáo mẫu (Lý do: &ldquo;{selectedReportReason}&rdquo;). Cuộc trò chuyện với {box.anonName} đã bị chặn.
                     </span>
                   </div>
 
@@ -1046,7 +1050,7 @@ export default function Screen4Layer2Chat({
                         }}
                         className="flex-1 py-2.5 px-3 rounded-2xl bg-[#9B1C2E] text-white font-bold text-[13px] cursor-pointer"
                       >
-                        Chọn Hộp mù khác
+                        Chọn hồ sơ khác
                       </button>
                     ) : null}
                   </div>

@@ -52,7 +52,7 @@ export default function Screen2Profile({
 
     if (selectedTags.length >= MAX_TAGS) {
       setLimitNotice(
-        'Chỉ chọn tối đa 3 chủ đề thôi nhé — bỏ 1 thẻ nếu muốn đổi!'
+        'Bạn chỉ có thể chọn tối đa 3 chủ đề. Bỏ chọn một mục nếu muốn đổi.'
       );
       return;
     }
@@ -84,19 +84,19 @@ export default function Screen2Profile({
   const handleScanClick = () => {
     if (selectedTags.length === 0 && selectedSlots.length === 0) {
       setSubmitNotice(
-        'Chọn ít nhất 1 chủ đề muốn học và 1 ca trống để hệ thống ghép kèo nhé!'
+        'Chọn ít nhất 1 chủ đề và 1 ca trống để tiếp tục.'
       );
       return;
     }
     if (selectedTags.length === 0) {
       setSubmitNotice(
-        'Chọn ít nhất 1 thẻ trong mục "3 thứ bạn ĐANG MUỐN HỌC" nhé!'
+        'Chọn ít nhất 1 chủ đề bạn quan tâm để tiếp tục.'
       );
       return;
     }
     if (selectedSlots.length === 0) {
       setSubmitNotice(
-        'Chọn ít nhất 1 ca trống hoặc bấm "Chọn nhanh lịch mẫu" nhé!'
+        'Chọn ít nhất 1 ca trống hoặc chọn lịch mẫu để tiếp tục.'
       );
       return;
     }
@@ -114,19 +114,14 @@ export default function Screen2Profile({
       className="space-y-5"
     >
       {/* Page Title Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-        <div>
-          <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            Bước 2 · Hồ sơ Tò mò & Lịch trống tín chỉ
-          </span>
-          <h1 className="text-[24px] sm:text-[28px] font-extrabold text-[#1F2937] tracking-tight">
-            Cho hệ thống biết tần số của bạn
-          </h1>
-        </div>
-        <p className="text-[13px] text-[#6B7280] max-w-sm">
-          Không CV, không điểm GPA — chỉ chia sẻ điều bạn đang tò mò và những ca rảnh ở Chùa Láng.
-        </p>
+      <div>
+        <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full mb-2">
+          <Sparkles className="w-3.5 h-3.5" />
+          Bước 2 · Hồ sơ & Lịch trống
+        </span>
+        <h1 className="text-[24px] sm:text-[28px] font-extrabold text-[#1F2937] tracking-tight">
+          Thiết lập chủ đề và thời gian rảnh
+        </h1>
       </div>
 
       {/* 2-Column Desktop Bento Grid */}
@@ -137,13 +132,10 @@ export default function Screen2Profile({
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="text-[16.5px] font-extrabold text-[#1F2937] leading-snug">
-                  3 thứ bạn ĐANG MUỐN HỌC{' '}
-                  <span className="text-[#6B7280] font-semibold">
-                    (không khoe GPA)
-                  </span>
+                  Chủ đề bạn đang muốn tìm hiểu
                 </h2>
                 <p className="text-[12.5px] text-[#6B7280] mt-1">
-                  Chọn tối đa 3 chủ đề để buổi gặp đầu tiên luôn có câu chuyện thật.
+                  Chọn tối đa 3 chủ đề làm gợi ý cho cuộc trò chuyện.
                 </p>
               </div>
 
@@ -251,7 +243,7 @@ export default function Screen2Profile({
                   <span>Lịch trống trong tuần</span>
                 </h2>
                 <p className="text-[12.5px] text-[#6B7280] mt-0.5">
-                  Chạm nhanh các ca rảnh tín chỉ (Thứ 2 – Thứ 7)
+                  Chọn các ca bạn rảnh từ Thứ 2 đến Thứ 7.
                 </p>
               </div>
 
@@ -261,7 +253,7 @@ export default function Screen2Profile({
                 className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#9B1C2E] bg-[#FDF2F4] hover:bg-[#FCE4E8] border border-[#F5CFD6] px-3 py-1.5 rounded-xl transition-all active:scale-95 cursor-pointer shrink-0"
               >
                 <Wand2 className="w-3.5 h-3.5" />
-                <span>Chọn nhanh lịch mẫu</span>
+                <span>Chọn lịch mẫu</span>
               </button>
             </div>
 
@@ -337,8 +329,7 @@ export default function Screen2Profile({
                     Đã chọn{' '}
                     <strong className="text-[#9B1C2E] font-bold">
                       {selectedSlots.length} ca trống
-                    </strong>{' '}
-                    tại khu vực Chùa Láng
+                    </strong>
                   </>
                 ) : (
                   'Chưa chọn ca trống nào'
@@ -384,7 +375,7 @@ export default function Screen2Profile({
               }`}
             >
               <Radar className="w-4.5 h-4.5 shrink-0" />
-              <span>Quét Hộp mù cùng khung giờ trống</span>
+              <span>Tìm người trùng lịch</span>
             </motion.button>
           </div>
         </div>
