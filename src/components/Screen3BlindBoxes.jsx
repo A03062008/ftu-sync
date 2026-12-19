@@ -46,18 +46,13 @@ export default function Screen3BlindBoxes({
   hiddenClass,
   selectedTags = [],
   selectedSlots = [],
+  unlockedBox = null,
+  unlockedDebateAnswers = {},
+  onResumeLayer2,
   onBackToSchedule,
   onApplySampleSchedule,
   onUnlockLayer2,
 }) {
-  const [isScanning, setIsScanning] = useState(true);
-  const [scanNonce, setScanNonce] = useState(0);
-  const [selectedMatchIndex, setSelectedMatchIndex] = useState(0);
-  const [activeMatch, setActiveMatch] = useState(null);
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const [isFlipped, setIsFlipped] = useState(false);
-
   // Filter & enrich Blind Boxes strictly by user's actual selectedSlots from Screen 2
   const matchedBoxes = useMemo(() => {
     return BLIND_BOXES.map((box) => {
@@ -71,12 +66,35 @@ export default function Screen3BlindBoxes({
     }).filter((item) => item.overlappingSlots.length > 0);
   }, [selectedSlots, selectedTags]);
 
+  // Detect if user is returning from Step 4 with an already-unlocked match present in current results
+  const initialUnlockedIndex = unlockedBox
+    ? matchedBoxes.findIndex((b) => b.id === unlockedBox.id)
+    : -1;
+  const isReturningWithUnlocked = initialUnlockedIndex >= 0;
+
+  // Skip redundant scan animation when returning from Step 4 to an already-unlocked match
+  const [isScanning, setIsScanning] = useState(!isReturningWithUnlocked);
+  const [scanNonce, setScanNonce] = useState(0);
+  const [selectedMatchIndex, setSelectedMatchIndex] = useState(
+    isReturningWithUnlocked ? initialUnlockedIndex : 0
+  );
+  const [activeMatch, setActiveMatch] = useState(null);
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [isFlipped, setIsFlipped] = useState(false);
+
   // Keep selected spotlight index safely within bounds whenever matches change
   const safeMatchIndex =
     matchedBoxes.length > 0
       ? Math.min(selectedMatchIndex, matchedBoxes.length - 1)
       : 0;
   const currentSpotlight = matchedBoxes[safeMatchIndex] || null;
+  const isCurrentSpotlightUnlocked = Boolean(
+    currentSpotlight &&
+      unlockedBox &&
+      currentSpotlight.id === unlockedBox.id &&
+      Object.keys(unlockedDebateAnswers || {}).length >= DEBATE_QUESTIONS.length
+  );
 
   useEffect(() => {
     if (selectedMatchIndex >= matchedBoxes.length && matchedBoxes.length > 0) {
@@ -84,14 +102,19 @@ export default function Screen3BlindBoxes({
     }
   }, [matchedBoxes.length, selectedMatchIndex]);
 
-  // 900ms deliberate signal scan transition whenever entering Screen 3 or refreshing schedule
+  // 900ms deliberate signal scan transition on fresh entry or schedule refresh
+  // (skipped on initial mount when navigating back from Step 4 with an unlocked match)
   useEffect(() => {
+    if (scanNonce === 0 && isReturningWithUnlocked) {
+      setIsScanning(false);
+      return;
+    }
     setIsScanning(true);
     const timer = setTimeout(() => {
       setIsScanning(false);
     }, 900);
     return () => clearTimeout(timer);
-  }, [scanNonce]);
+  }, [scanNonce, isReturningWithUnlocked]);
 
   const handleUseSampleSchedule = () => {
     setSelectedMatchIndex(0);
@@ -188,72 +211,65 @@ export default function Screen3BlindBoxes({
         className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[560px] h-[560px] rounded-full bg-[#F47461]/14 blur-3xl -z-10"
       />
 
-      <AnimatePresence mode="wait">
-        {isScanning ? (
-          /* STAGE 1: Subtle Atmospheric Signal Scanning State (900ms) */
-          <motion.section
-            key="scanning"
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.98 }}
-            transition={{ duration: 0.2 }}
-            className="flex flex-col items-center justify-center text-center min-h-[430px] sm:min-h-[480px] px-4 space-y-6"
-          >
-            <div className="relative w-32 h-32 flex items-center justify-center">
-              <motion.div
-                animate={{ scale: [1, 1.85], opacity: [0.45, 0] }}
-                transition={{ duration: 1.15, repeat: Infinity, ease: 'easeOut' }}
-                className="absolute inset-0 rounded-full border border-[#F47461]/70 bg-[#F47461]/12"
+      {isScanning ? (
+        /* STAGE 1: Subtle Atmospheric Signal Scanning State (900ms) */
+        <motion.section
+          key="scanning"
+          initial={{ opacity: 0, scale: 0.985 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.16 }}
+          className="flex flex-col items-center justify-center text-center min-h-[430px] sm:min-h-[480px] px-4 space-y-6"
+        >
+          <div className="relative w-32 h-32 flex items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full border border-[#F47461]/70 bg-[#F47461]/12 motion-safe:animate-ping"
+              style={{ animationDuration: '1.25s' }}
+            />
+            <span
+              aria-hidden="true"
+              className="absolute inset-3 rounded-full border border-[#B9A5EF]/70 bg-[#B9A5EF]/12 motion-safe:animate-ping"
+              style={{ animationDuration: '1.25s', animationDelay: '0.35s' }}
+            />
+            <div className="relative z-10 w-20 h-20 rounded-full bg-white/14 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shadow-[0_12px_32px_rgba(45,8,20,0.45)]">
+              <Radar
+                className="w-9 h-9 text-[#F47461] motion-safe:animate-spin"
+                style={{ animationDuration: '2.2s' }}
               />
-              <motion.div
-                animate={{ scale: [1, 1.5], opacity: [0.55, 0] }}
-                transition={{
-                  duration: 1.15,
-                  repeat: Infinity,
-                  ease: 'easeOut',
-                  delay: 0.35,
-                }}
-                className="absolute inset-3 rounded-full border border-[#B9A5EF]/70 bg-[#B9A5EF]/12"
-              />
-              <div className="relative z-10 w-20 h-20 rounded-full bg-white/14 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shadow-[0_12px_32px_rgba(45,8,20,0.45)]">
-                <Radar
-                  className="w-9 h-9 text-[#F47461] animate-spin"
-                  style={{ animationDuration: '2.2s' }}
-                />
-              </div>
             </div>
+          </div>
 
-            <div className="space-y-2 max-w-md">
-              <p className="text-eyebrow text-[#F47461]">
-                Đang dò tín hiệu quanh FTU
-              </p>
-              <h1 className="font-display text-[24px] sm:text-[28px] font-extrabold text-white tracking-tight">
-                Đang tìm người trùng nhịp với bạn...
-              </h1>
-              <p className="text-[13.5px] text-white/80 leading-relaxed">
-                Đối chiếu các ca rảnh trong tuần
-                {shieldEnabled ? ` và áp dụng ẩn lớp ${hiddenClass}` : ''}.
-              </p>
-            </div>
+          <div className="space-y-2 max-w-md">
+            <p className="text-eyebrow text-[#F47461]">
+              Đang dò tín hiệu quanh FTU
+            </p>
+            <h1 className="font-display text-[24px] sm:text-[28px] font-extrabold text-white tracking-tight">
+              Đang tìm người trùng nhịp với bạn...
+            </h1>
+            <p className="text-[13.5px] text-white/80 leading-relaxed">
+              Đối chiếu các ca rảnh trong tuần
+              {shieldEnabled ? ` và áp dụng ẩn lớp ${hiddenClass}` : ''}.
+            </p>
+          </div>
 
-            <div className="w-60 h-1.5 rounded-full bg-white/18 overflow-hidden">
-              <motion.div
-                initial={{ width: '0%' }}
-                animate={{ width: '100%' }}
-                transition={{ duration: 0.85, ease: 'easeInOut' }}
-                className="h-full rounded-full bg-[#F47461]"
-              />
-            </div>
-          </motion.section>
-        ) : matchedBoxes.length === 0 ? (
-          /* STATE A: ZERO MATCHES — Friendly Empty State (Zero fabricated matches) */
-          <motion.section
-            key="empty-matches"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28 }}
-            className="pt-6 sm:pt-10"
-          >
+          <div className="w-60 h-1.5 rounded-full bg-white/18 overflow-hidden">
+            <motion.div
+              initial={{ width: '0%' }}
+              animate={{ width: '100%' }}
+              transition={{ duration: 0.85, ease: 'easeInOut' }}
+              className="h-full rounded-full bg-[#F47461]"
+            />
+          </div>
+        </motion.section>
+      ) : matchedBoxes.length === 0 ? (
+        /* STATE A: ZERO MATCHES — Friendly Empty State (Zero fabricated matches) */
+        <motion.section
+          key="empty-matches"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18 }}
+          className="pt-6 sm:pt-10"
+        >
             <Card
               variant="spotlight"
               padding="lg"
@@ -437,17 +453,15 @@ export default function Screen3BlindBoxes({
                 </motion.div>
               ) : null}
 
-              {/* Centered Spotlight Card */}
-              <AnimatePresence mode="wait">
-                {currentSpotlight ? (
-                  <motion.div
-                    key={currentSpotlight.id}
-                    initial={{ opacity: 0, y: 14, scale: 0.985 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -10, scale: 0.985 }}
-                    transition={{ duration: 0.24, ease: 'easeOut' }}
-                    className="relative z-20 max-w-[500px] w-full mx-auto"
-                  >
+              {/* Centered Spotlight Card (instant non-blocking switch with subtle upward micro-glide) */}
+              {currentSpotlight ? (
+                <motion.div
+                  key={currentSpotlight.id}
+                  initial={{ opacity: 0.75, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.14, ease: 'easeOut' }}
+                  className="relative z-20 max-w-[500px] w-full mx-auto"
+                >
                     <Card
                       variant="spotlight"
                       padding="none"
@@ -510,15 +524,10 @@ export default function Screen3BlindBoxes({
                         )}
                       </div>
 
-                      {/* Staggered Signal Rows (Strictly Lavender / Coral-Soft / Warm Paper — Zero Cobalt Blue) */}
+                      {/* Signal Rows (Strictly Lavender / Coral-Soft / Warm Paper — Zero Cobalt Blue) */}
                       <div className="mt-3.5 space-y-2.5">
                         {/* Row 1: Shared Interests or Target Learning Goals (Lavender surface + dark ink text) */}
-                        <motion.div
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.22, delay: 0.08 }}
-                          className="rounded-[16px] bg-[#EFEAFD] border border-[#DCD2FA] px-3.5 py-3 flex items-center gap-3"
-                        >
+                        <div className="rounded-[16px] bg-[#EFEAFD] border border-[#DCD2FA] px-3.5 py-3 flex items-center gap-3">
                           <div className="w-9 h-9 rounded-full bg-[#B9A5EF] text-[#24212D] flex items-center justify-center shrink-0">
                             {currentSpotlight.sharedGoals.length > 0 ? (
                               <Sparkles className="w-4 h-4 stroke-[2.2]" />
@@ -540,15 +549,10 @@ export default function Screen3BlindBoxes({
                                 : 'Gợi ý sẵn chủ đề để mở lời tự nhiên'}
                             </p>
                           </div>
-                        </motion.div>
+                        </div>
 
                         {/* Row 2: Shared Availability Slots (Soft Coral surface + Deep Ink icon on Coral) */}
-                        <motion.div
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.22, delay: 0.14 }}
-                          className="rounded-[16px] bg-[#FFF1EE] border border-[#FBD3CC] px-3.5 py-3 flex items-center gap-3"
-                        >
+                        <div className="rounded-[16px] bg-[#FFF1EE] border border-[#FBD3CC] px-3.5 py-3 flex items-center gap-3">
                           <div className="w-9 h-9 rounded-full bg-[#F47461] text-[#24212D] flex items-center justify-center shrink-0">
                             <Clock className="w-4 h-4 stroke-[2.2]" />
                           </div>
@@ -563,16 +567,11 @@ export default function Screen3BlindBoxes({
                                 .join(' · ')}
                             </p>
                           </div>
-                        </motion.div>
+                        </div>
 
                         {/* Row 3: Mutual FTU Connections (Only shown if actually present on matched profile) */}
                         {currentSpotlight.layer2?.mutualCount > 0 ? (
-                          <motion.div
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.22, delay: 0.2 }}
-                            className="rounded-[16px] bg-[#FBF8F4] border border-[#E8E0D9] px-3.5 py-3 flex items-center gap-3"
-                          >
+                          <div className="rounded-[16px] bg-[#FBF8F4] border border-[#E8E0D9] px-3.5 py-3 flex items-center gap-3">
                             <div className="w-9 h-9 rounded-full bg-[#24212D] text-white flex items-center justify-center shrink-0">
                               <Users className="w-4 h-4 stroke-[2.2]" />
                             </div>
@@ -585,33 +584,64 @@ export default function Screen3BlindBoxes({
                                 {formatMutualSummary(currentSpotlight.layer2)}
                               </p>
                             </div>
-                          </motion.div>
+                          </div>
                         ) : null}
                       </div>
 
-                      {/* Prominent Primary CTA -> Opens preserved 3-question Mini-game + 3D Flip Modal */}
-                      <motion.div
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.24, delay: 0.24 }}
-                        className="mt-5"
-                      >
-                        <Button
-                          variant="primary"
-                          size="lg"
-                          radius="lg"
-                          fullWidth
-                          onClick={() => handleOpenBox(currentSpotlight)}
-                          className="font-display font-extrabold text-[15.5px]"
-                        >
-                          <span>Khám phá người này</span>
-                          <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4]" />
-                        </Button>
-                      </motion.div>
+                      {/* Prominent Primary CTA -> Resume Step 4 if already unlocked, else open 3-question Mini-game */}
+                      <div className="mt-5 space-y-2.5">
+                        {isCurrentSpotlightUnlocked && onResumeLayer2 ? (
+                          <>
+                            <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-[14px] bg-[#ECFDF3] border border-[#BBF7D0] text-[12px]">
+                              <span className="inline-flex items-center gap-1.5 font-semibold text-[#15803D]">
+                                <Unlock className="w-3.5 h-3.5 shrink-0" />
+                                <span>
+                                  Đã mở khóa · Điểm đồng điệu{' '}
+                                  {unlockedBox.matchScore}%
+                                </span>
+                              </span>
+                              <span className="text-[#5C5668] text-[11px]">
+                                Mini-game đã xong
+                              </span>
+                            </div>
+
+                            <Button
+                              variant="primary"
+                              size="lg"
+                              radius="lg"
+                              fullWidth
+                              onClick={onResumeLayer2}
+                              className="font-display font-extrabold text-[15.5px]"
+                            >
+                              <span>Tiếp tục trò chuyện</span>
+                              <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4]" />
+                            </Button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleOpenBox(currentSpotlight)}
+                              className="w-full min-h-[40px] px-4 py-2 rounded-[12px] text-center text-[13px] font-semibold text-[#5C5668] hover:text-[#921B3D] hover:bg-[#FBF0F3] transition-colors cursor-pointer"
+                            >
+                              Chơi lại mini-game 3 câu hỏi
+                            </button>
+                          </>
+                        ) : (
+                          <Button
+                            variant="primary"
+                            size="lg"
+                            radius="lg"
+                            fullWidth
+                            onClick={() => handleOpenBox(currentSpotlight)}
+                            className="font-display font-extrabold text-[15.5px]"
+                          >
+                            <span>Khám phá người này</span>
+                            <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4]" />
+                          </Button>
+                        )}
+                      </div>
                     </Card>
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
+                </motion.div>
+              ) : null}
 
               {/* Mobile & Tablet Stacked Trust Badges (< lg — Zero overlap) */}
               <div className="flex lg:hidden flex-wrap items-center justify-center gap-2 mt-5">
@@ -638,7 +668,6 @@ export default function Screen3BlindBoxes({
             </div>
           </motion.div>
         )}
-      </AnimatePresence>
 
       {/* Preserved Modal Mini-game: 3 Quick Questions + Dynamic 3D Flip Reveal */}
       <AnimatePresence>
@@ -813,16 +842,21 @@ export default function Screen3BlindBoxes({
                     <div className="flex justify-center">
                       <Badge variant="burgundy" size="md">
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>Kết quả tương thích</span>
+                        <span>Kết quả mini-game</span>
                       </Badge>
                     </div>
 
-                    <h3 className="font-display text-[28px] font-extrabold text-[#24212D] tracking-tight">
-                      Độ phù hợp{' '}
-                      <span className="text-[#921B3D]">
-                        {computedResult.score}%
-                      </span>
-                    </h3>
+                    <div className="space-y-1">
+                      <h3 className="font-display text-[26px] sm:text-[28px] font-extrabold text-[#24212D] tracking-tight">
+                        Điểm đồng điệu{' '}
+                        <span className="text-[#921B3D]">
+                          {computedResult.score}%
+                        </span>
+                      </h3>
+                      <p className="text-[12px] font-medium text-[#6E6878]">
+                        Dựa trên câu trả lời mini-game.
+                      </p>
+                    </div>
 
                     <div className="flex flex-wrap items-center justify-center gap-1.5">
                       <Badge variant="sample" size="sm">

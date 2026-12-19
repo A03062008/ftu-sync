@@ -2,14 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CalendarClock,
-  MapPin,
+  CalendarCheck,
+  Coffee,
+  Sun,
+  Store,
   Hourglass,
-  ShieldCheck,
   ShieldAlert,
   Ticket,
   Check,
   Sparkles,
-  BellRing,
   Lock,
   AlertTriangle,
   QrCode,
@@ -25,14 +26,42 @@ import {
   formatSlotKey,
   getOverlappingSlots,
 } from '../data/demoData';
-import BlurredAvatar from './BlurredAvatar';
+import {
+  Badge,
+  BrandLogo,
+  Button,
+  Card,
+  NodeConstellation,
+  SignalPair,
+  WavyUnderline,
+  BRAND_SLOGAN,
+} from './ui';
 import {
   CancelVoucherModal,
   QrUnlockLayer3Modal,
   UnsafeCancelModal,
 } from './Screen5DemoModals';
 
-function StylizedQrSvg({ seed = 0, accent = '#9B1C2E' }) {
+// Venue card pastel styling aligned with Page 5 (all dark Deep Ink text for WCAG AA)
+const VENUE_STYLES = {
+  highlands: {
+    Icon: Coffee,
+    bg: 'bg-white border-[#E8E0D9]',
+    iconClass: 'text-[#921B3D]',
+  },
+  trachanh: {
+    Icon: Sun,
+    bg: 'bg-[#EFEAFD] border-[#DCD2FA]',
+    iconClass: 'text-[#24212D]',
+  },
+  canteen: {
+    Icon: Store,
+    bg: 'bg-[#FFF1EE] border-[#FBD3CC]',
+    iconClass: 'text-[#921B3D]',
+  },
+};
+
+function StylizedQrSvg({ seed = 0, accent = '#921B3D' }) {
   const cells = [];
   for (let r = 0; r < 7; r += 1) {
     for (let c = 0; c < 7; c += 1) {
@@ -48,7 +77,7 @@ function StylizedQrSvg({ seed = 0, accent = '#9B1C2E' }) {
   return (
     <svg
       viewBox="0 0 70 70"
-      className="w-20 h-20 rounded-xl bg-white p-1.5 border border-[#1F2937]/10 shrink-0"
+      className="w-20 h-20 rounded-[14px] bg-white p-1.5 border border-[#E8E0D9] shrink-0"
       aria-hidden="true"
     >
       {cells.map((cell) => (
@@ -59,7 +88,7 @@ function StylizedQrSvg({ seed = 0, accent = '#9B1C2E' }) {
           width="8"
           height="8"
           rx="2"
-          fill={cell.isCorner ? accent : '#1F2937'}
+          fill={cell.isCorner ? accent : '#24212D'}
         />
       ))}
     </svg>
@@ -75,6 +104,8 @@ function formatTime(totalSeconds) {
 export default function Screen5Meetup({
   selectedBox,
   selectedSlots = [],
+  initialDraft = null,
+  onDraftChange,
   onReset,
 }) {
   const box = selectedBox || BLIND_BOXES[0];
@@ -89,12 +120,41 @@ export default function Screen5Meetup({
     return (box.availableSlots || ['T4-2']).map(formatSlotKey).slice(0, 3);
   }, [selectedSlots, box]);
 
-  const [selectedSlotId, setSelectedSlotId] = useState(
-    () => meetupSlots[0]?.id || 'T4-2'
+  const [selectedSlotId, setSelectedSlotId] = useState(() => {
+    if (
+      initialDraft?.selectedSlotId &&
+      meetupSlots.some((s) => s.id === initialDraft.selectedSlotId)
+    ) {
+      return initialDraft.selectedSlotId;
+    }
+    return meetupSlots[0]?.id || 'T4-2';
+  });
+  const [selectedVenueId, setSelectedVenueId] = useState(() => {
+    if (
+      initialDraft?.selectedVenueId &&
+      FTU_VENUES.some((v) => v.id === initialDraft.selectedVenueId)
+    ) {
+      return initialDraft.selectedVenueId;
+    }
+    return FTU_VENUES[0].id;
+  });
+  const [escrowEnabled, setEscrowEnabled] = useState(() =>
+    typeof initialDraft?.escrowEnabled === 'boolean'
+      ? initialDraft.escrowEnabled
+      : true
   );
-  const [selectedVenueId, setSelectedVenueId] = useState(FTU_VENUES[0].id);
-  const [escrowEnabled, setEscrowEnabled] = useState(true);
   const [phase, setPhase] = useState('setup'); // 'setup' | 'confirmed'
+
+  // Persist per-box Step 5 draft selections across Step 5 <-> Step 4 navigation
+  useEffect(() => {
+    if (onDraftChange) {
+      onDraftChange(box.id, {
+        selectedSlotId,
+        selectedVenueId,
+        escrowEnabled,
+      });
+    }
+  }, [box.id, selectedSlotId, selectedVenueId, escrowEnabled, onDraftChange]);
 
   // Mutually exclusive finalized outcome: null | 'cancelled_late' | 'cancelled_unsafe' | 'completed_qr'
   const [meetupOutcome, setMeetupOutcome] = useState(null);
@@ -151,7 +211,7 @@ export default function Screen5Meetup({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.25 }}
+      transition={{ duration: 0.24 }}
       className="space-y-6"
     >
       <AnimatePresence mode="wait">
@@ -162,57 +222,34 @@ export default function Screen5Meetup({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
-            className="space-y-5"
+            className="space-y-6"
           >
-            {/* Header Strip */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full mb-2">
-                  <Hourglass className="w-3.5 h-3.5" />
-                  Bước 5 · Trò chuyện 18 phút
-                </span>
-                <h1 className="text-[22px] sm:text-[27px] font-extrabold text-[#1F2937] tracking-tight">
-                  Đặt lịch gặp 18 phút cùng{' '}
-                  <span className="text-[#9B1C2E]">{box.anonName}</span>
-                </h1>
-              </div>
+            {/* Editorial Headline */}
+            <header className="space-y-1.5">
+              <p className="text-eyebrow text-[#921B3D]">
+                Bước 5 · Hẹn gặp 18 phút
+              </p>
+              <h1 className="text-hero text-[28px] sm:text-[34px] text-[#24212D]">
+                Hẹn gặp {box.anonName}{' '}
+                <WavyUnderline color="#F47461" className="text-[#921B3D]">
+                  nhé.
+                </WavyUnderline>
+              </h1>
+            </header>
 
-              <div className="inline-flex items-center gap-2.5 bg-white border border-[#1F2937]/[0.07] rounded-2xl px-3.5 py-2 shadow-[0_2px_10px_rgba(31,41,55,0.03)] self-start sm:self-auto">
-                <BlurredAvatar
-                  gradient={box.avatarGradient}
-                  code={box.code}
-                  size="sm"
-                />
-                <div className="text-[12px] leading-tight">
-                  <p className="font-extrabold text-[#1F2937]">
-                    {box.anonName}
-                    {typeof box.matchScore === 'number'
-                      ? ` · ${box.matchScore}%`
-                      : ''}
-                  </p>
-                  <p className="text-[#6B7280] font-medium">{box.layer2.major}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* 2-Column Desktop Bento Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-              {/* LEFT COLUMN: Part A — Dynamic Overlapping Free Slots (max 3) + Venues */}
-              <div className="md:col-span-6 space-y-5">
-                <section className="bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_2px_14px_rgba(31,41,55,0.04)] space-y-3.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h2 className="text-[15.5px] font-extrabold text-[#1F2937] flex items-center gap-2">
-                        <CalendarClock className="w-4.5 h-4.5 text-[#9B1C2E] shrink-0" />
-                        <span>Khung giờ trống trùng nhau (tối đa 3)</span>
-                      </h2>
-                      <p className="text-[12px] text-[#6B7280] mt-0.5">
-                        Dựa trên lịch trống bạn đã chọn và lịch của {box.anonName}.
-                      </p>
-                    </div>
-                    <span className="text-[11px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-0.5 rounded-full shrink-0">
+            {/* 2-Column Layout: Left Selection Flow (7 cols) + Right Lavender Connection Ticket (5 cols) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* LEFT COLUMN: Dynamic Overlapping Slots + Campus Venues + 18-Min Rule */}
+              <div className="lg:col-span-7 space-y-5">
+                {/* Part A: Overlapping Free Slots (max 3) */}
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-display text-[16.5px] font-extrabold text-[#24212D]">
+                      Khung giờ trống trùng nhau
+                    </h2>
+                    <Badge variant="burgundy" size="sm">
                       {meetupSlots.length} ca trùng
-                    </span>
+                    </Badge>
                   </div>
 
                   <div className="space-y-2.5">
@@ -222,20 +259,19 @@ export default function Screen5Meetup({
                         <motion.button
                           key={slot.id}
                           type="button"
-                          whileTap={{ scale: 0.985 }}
+                          whileTap={{ scale: 0.99 }}
                           onClick={() => setSelectedSlotId(slot.id)}
-                          className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                          aria-pressed={isSelected}
+                          className={`w-full text-left px-5 py-4 rounded-[20px] border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                             isSelected
-                              ? 'bg-[#9B1C2E] text-white border-[#9B1C2E] shadow-[0_10px_22px_-6px_rgba(155,28,46,0.45)]'
-                              : 'bg-[#FAF8F6] hover:bg-[#FDF2F4]/60 text-[#1F2937] border-[#9B1C2E]/20 hover:border-[#9B1C2E]/50'
+                              ? 'bg-[#921B3D] text-white border-[#921B3D] shadow-[var(--shadow-cta-burgundy)]'
+                              : 'bg-white hover:bg-[#FBF0F3]/60 text-[#24212D] border-[#E8E0D9] hover:border-[#921B3D]/45 shadow-[var(--shadow-card)]'
                           }`}
                         >
                           <div className="space-y-1 min-w-0">
                             <span
-                              className={`inline-block text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                                isSelected
-                                  ? 'bg-white/18 text-white'
-                                  : 'bg-[#FDF2F4] text-[#9B1C2E] border border-[#F5CFD6]'
+                              className={`block text-eyebrow ${
+                                isSelected ? 'text-white/80' : 'text-[#921B3D]'
                               }`}
                             >
                               {idx === 0
@@ -243,23 +279,30 @@ export default function Screen5Meetup({
                                 : `Khung khác · ${slot.caLabel}`}
                             </span>
                             <p
-                              className={`text-[13.5px] sm:text-[14px] font-extrabold leading-snug ${
-                                isSelected ? 'text-white' : 'text-[#1F2937]'
+                              className={`font-display text-[19px] sm:text-[21px] font-extrabold leading-tight tracking-[-0.015em] ${
+                                isSelected ? 'text-white' : 'text-[#24212D]'
                               }`}
                             >
-                              {slot.fullLabel}
+                              {slot.day} · {slot.time}
+                            </p>
+                            <p
+                              className={`text-[12px] font-medium ${
+                                isSelected ? 'text-white/85' : 'text-[#5C5668]'
+                              }`}
+                            >
+                              Điểm hẹn nhận diện: {slot.campusSpot}
                             </p>
                           </div>
 
                           <span
-                            className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                            className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 transition-all ${
                               isSelected
-                                ? 'bg-white text-[#9B1C2E] border-white'
-                                : 'bg-white border-[#9B1C2E]/30'
+                                ? 'bg-white text-[#921B3D] border-white'
+                                : 'bg-[#FBF8F4] border-[#D6CBC0]'
                             }`}
                           >
                             {isSelected ? (
-                              <Check className="w-3.5 h-3.5 stroke-[3]" />
+                              <Check className="w-4 h-4 stroke-[3]" />
                             ) : null}
                           </span>
                         </motion.button>
@@ -268,46 +311,56 @@ export default function Screen5Meetup({
                   </div>
                 </section>
 
-                {/* FTU Campus Venue Selector */}
-                <section className="bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_2px_14px_rgba(31,41,55,0.04)] space-y-3.5">
-                  <div>
-                    <h2 className="text-[15.5px] font-extrabold text-[#1F2937] flex items-center gap-2">
-                      <MapPin className="w-4.5 h-4.5 text-[#9B1C2E]" />
-                      <span>Địa điểm gặp quanh FTU</span>
-                    </h2>
-                    <p className="text-[12px] text-[#6B7280] mt-0.5">
-                      Không gian công cộng, thuận tiện di chuyển giữa các ca học.
-                    </p>
-                  </div>
+                {/* Part B: Campus Venue Selector (3 Pastel/Tinted Cards) */}
+                <section className="space-y-3">
+                  <h2 className="font-display text-[16.5px] font-extrabold text-[#24212D]">
+                    Địa điểm gặp quanh FTU
+                  </h2>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {FTU_VENUES.map((venue) => {
                       const isSelected = venue.id === selectedVenueId;
+                      const style =
+                        VENUE_STYLES[venue.id] || VENUE_STYLES.highlands;
+                      const VenueIcon = style.Icon;
+
                       return (
                         <button
                           key={venue.id}
                           type="button"
                           onClick={() => setSelectedVenueId(venue.id)}
-                          className={`text-left p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                          aria-pressed={isSelected}
+                          className={`text-left p-4 rounded-[20px] border transition-all cursor-pointer flex flex-col justify-between min-h-[138px] ${
+                            style.bg
+                          } ${
                             isSelected
-                              ? 'bg-[#FDF2F4] border-[#9B1C2E] text-[#9B1C2E] shadow-xs'
-                              : 'bg-[#FAF8F6] hover:bg-[#FDF2F4]/50 border-[#1F2937]/[0.08] text-[#1F2937]'
+                              ? 'border-[#921B3D] ring-2 ring-[#921B3D]/20 shadow-[var(--shadow-card-hover)] -translate-y-0.5'
+                              : 'hover:border-[#921B3D]/45 hover:-translate-y-0.5'
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-1">
-                            <p className="text-[13px] font-extrabold leading-snug">
+                          <div className="flex items-start justify-between gap-2">
+                            <VenueIcon
+                              className={`w-5 h-5 shrink-0 ${style.iconClass}`}
+                            />
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all shrink-0 ${
+                                isSelected
+                                  ? 'bg-[#921B3D] border-[#921B3D] text-white'
+                                  : 'border-[#24212D]/20 bg-white/60'
+                              }`}
+                            >
+                              {isSelected ? (
+                                <Check className="w-3 h-3 stroke-[3]" />
+                              ) : null}
+                            </span>
+                          </div>
+
+                          <div className="mt-4 space-y-1">
+                            <p className="font-display text-[14.5px] font-extrabold text-[#24212D] leading-snug">
                               {venue.name}
                             </p>
-                            {isSelected ? (
-                              <CheckCircle2 className="w-4 h-4 text-[#9B1C2E] shrink-0" />
-                            ) : null}
-                          </div>
-                          <div>
-                            <p className="text-[11px] font-semibold text-[#6B7280]">
-                              {venue.distance}
-                            </p>
-                            <p className="text-[10.5px] text-[#6B7280]">
-                              {venue.vibe}
+                            <p className="text-[11.5px] text-[#5C5668] leading-snug">
+                              {venue.distance} · {venue.vibe}
                             </p>
                           </div>
                         </button>
@@ -315,54 +368,153 @@ export default function Screen5Meetup({
                     })}
                   </div>
                 </section>
+
+                {/* Part C: 18-Minute Hourglass Rule (Dashed Warm Paper Card) */}
+                <Card
+                  variant="dashed"
+                  padding="sm"
+                  radius="lg"
+                  className="flex items-start gap-3.5"
+                >
+                  <div className="w-10 h-10 rounded-[12px] bg-[#24212D] text-white flex items-center justify-center shrink-0">
+                    <Hourglass className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <h3 className="font-display text-[14.5px] font-extrabold text-[#24212D]">
+                      Giới hạn 18 phút
+                    </h3>
+                    <p className="text-[12.5px] text-[#5C5668] leading-relaxed">
+                      Hết 18 phút, ứng dụng sẽ báo giờ để hai bạn chủ động quay
+                      lại lớp học, tránh cảm giác ngại khi kết thúc.
+                    </p>
+                  </div>
+                </Card>
               </div>
 
-              {/* RIGHT COLUMN: Part B — 18-Min Hourglass Rule + 25k Escrow + Confirm CTA */}
-              <div className="md:col-span-6 space-y-5">
-                <section className="bg-gradient-to-br from-white via-[#FFFDFD] to-[#FDF2F4] rounded-3xl p-5 border border-[#9B1C2E]/25 shadow-[0_6px_22px_rgba(155,28,46,0.07)] space-y-3">
-                  <div className="flex items-start gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-[#9B1C2E] text-white flex items-center justify-center shrink-0 shadow-sm shadow-[#9B1C2E]/30">
-                      <Hourglass className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <span className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wider text-[#9B1C2E]">
-                        <BellRing className="w-3 h-3" />
-                        Quy tắc thời gian
+              {/* RIGHT COLUMN: Collectible Lavender 18-Minute Connection Ticket + Primary CTA + Optional Voucher Toggle */}
+              <div className="lg:col-span-5 space-y-4">
+                <Card variant="ticket" padding="none" className="relative">
+                  {/* Top Lavender Ticket Header Band (Deep Ink text strictly enforced) */}
+                  <div className="relative overflow-hidden bg-[#B9A5EF]/75 px-5 pt-5 pb-6 text-[#24212D]">
+                    <NodeConstellation
+                      tone="paper"
+                      className="absolute -top-6 -right-4 w-36 h-36 opacity-55"
+                    />
+
+                    <div className="relative z-10 flex items-center justify-between gap-2 mb-4">
+                      <span className="text-eyebrow text-[#24212D]/85">
+                        Lời hẹn 18 phút
                       </span>
-                      <h2 className="text-[15.5px] font-extrabold text-[#1F2937] mt-0.5">
-                        Giới hạn 18 phút
-                      </h2>
-                      <p className="text-[13px] text-[#4B5563] leading-relaxed mt-1">
-                        Hết 18 phút, ứng dụng sẽ báo giờ để hai bạn chủ động quay lại lớp học, tránh cảm giác ngại khi kết thúc.
-                      </p>
+                      <Badge variant="ink" size="sm">
+                        Sẵn sàng xác nhận
+                      </Badge>
+                    </div>
+
+                    <div className="relative z-10 flex items-center gap-3.5">
+                      <SignalPair
+                        leftLabel="Bạn"
+                        rightLabel={box.code}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-display text-[20px] font-extrabold text-[#24212D] leading-tight">
+                          Bạn × {box.anonName}
+                        </p>
+                        <p className="text-[12px] font-medium text-[#24212D]/80 truncate mt-0.5">
+                          {box.layer2?.major}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </section>
 
-                <section
-                  className={`rounded-3xl p-5 border transition-all ${
-                    escrowEnabled
-                      ? 'bg-white border-[#9B1C2E]/35 shadow-[0_6px_22px_rgba(155,28,46,0.08)]'
-                      : 'bg-white border-[#1F2937]/[0.08] shadow-[0_2px_14px_rgba(31,41,55,0.04)]'
-                  } space-y-4`}
+                  {/* Perforated Ticket Seam with Circular Side Notches */}
+                  <div className="relative h-0">
+                    <div
+                      aria-hidden="true"
+                      className="border-t-2 border-dashed border-[#E8E0D9]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-2.5 -top-2.5 w-5 h-5 rounded-full bg-[#F7F2EC] border border-[#E8E0D9]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-2.5 -top-2.5 w-5 h-5 rounded-full bg-[#F7F2EC] border border-[#E8E0D9]"
+                    />
+                  </div>
+
+                  {/* Crisp White Ticket Details Body */}
+                  <div className="p-5 space-y-3.5 bg-white">
+                    <div>
+                      <span className="text-eyebrow text-[#6E6878]">
+                        Thời gian
+                      </span>
+                      <p className="font-display text-[20px] font-extrabold text-[#24212D] mt-0.5 leading-snug">
+                        {currentSlot.day} · {currentSlot.time}
+                      </p>
+                    </div>
+
+                    <div>
+                      <span className="text-eyebrow text-[#6E6878]">
+                        Địa điểm trò chuyện
+                      </span>
+                      <p className="font-display text-[17px] font-extrabold text-[#24212D] mt-0.5 leading-snug">
+                        {currentVenue.name}
+                      </p>
+                      <p className="text-[12.5px] text-[#5C5668] mt-0.5">
+                        {currentVenue.distance} · {currentVenue.vibe}
+                      </p>
+                    </div>
+
+                    <div className="rounded-[12px] bg-[#FBF8F4] border border-[#E8E0D9] px-3.5 py-2.5">
+                      <span className="text-eyebrow text-[#921B3D]">
+                        Điểm hẹn nhận diện
+                      </span>
+                      <p className="font-display text-[13.5px] font-bold text-[#24212D] mt-0.5">
+                        {currentSlot.campusSpot}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#E8E0D9] flex items-center justify-between gap-2 text-[11.5px] text-[#6E6878]">
+                      <span className="font-display font-bold text-[#24212D]">
+                        FTU <span className="text-[#921B3D]">Sync</span>
+                      </span>
+                      <span className="truncate">{BRAND_SLOGAN}</span>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Primary Burgundy Ticket Confirmation CTA */}
+                <Button
+                  variant="primary"
+                  size="lg"
+                  radius="lg"
+                  fullWidth
+                  onClick={handleConfirmMeetup}
+                  className="font-display font-extrabold text-[15.5px]"
+                >
+                  <CalendarCheck className="w-5 h-5 shrink-0" />
+                  <span>Xác nhận lịch hẹn</span>
+                </Button>
+
+                {/* Optional Commitment Card & Toggle (Clear, readable voucher terms — non-checkout) */}
+                <Card
+                  variant="paper"
+                  padding="sm"
+                  radius="lg"
+                  className="space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
-                          escrowEnabled
-                            ? 'bg-[#FDF2F4] text-[#9B1C2E] border border-[#F5CFD6]'
-                            : 'bg-[#FAF8F6] text-[#6B7280] border border-[#1F2937]/10'
-                        }`}
-                      >
-                        <Ticket className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h2 className="text-[15.5px] font-extrabold text-[#1F2937]">
-                          Đặt cọc giữ lịch (Voucher 25.000đ)
-                        </h2>
-                        <p className="text-[12.5px] text-[#6B7280] leading-relaxed mt-1">
-                          Mỗi người giữ trước một voucher đồ uống 25.000đ. Khi đến đúng hẹn, mỗi bên dùng mã của mình. Nếu hủy sát giờ, voucher sẽ được chuyển cho người chờ.
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span className="w-8 h-8 rounded-[10px] bg-[#FBF0F3] text-[#921B3D] border border-[#EFD2DB] flex items-center justify-center shrink-0 mt-0.5">
+                        <Ticket className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-display text-[14px] font-extrabold text-[#24212D] leading-snug">
+                          Cam kết giữ lịch · Voucher 25.000đ
+                        </p>
+                        <p className="text-[12px] font-medium text-[#6E6878] mt-0.5">
+                          Tùy chọn giúp hai bên đến đúng hẹn
                         </p>
                       </div>
                     </div>
@@ -371,10 +523,10 @@ export default function Screen5Meetup({
                       type="button"
                       role="switch"
                       aria-checked={escrowEnabled}
-                      aria-label="Bật hoặc tắt đặt cọc giữ lịch bằng voucher 25.000đ"
+                      aria-label="Bật hoặc tắt cam kết giữ lịch bằng voucher 25.000đ"
                       onClick={() => setEscrowEnabled(!escrowEnabled)}
-                      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors duration-200 cursor-pointer focus:outline-none focus:ring-3 focus:ring-[#9B1C2E]/25 ${
-                        escrowEnabled ? 'bg-[#9B1C2E]' : 'bg-[#D1D5DB]'
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D]/40 ${
+                        escrowEnabled ? 'bg-[#921B3D]' : 'bg-[#D6CBC0]'
                       }`}
                     >
                       <motion.span
@@ -391,270 +543,382 @@ export default function Screen5Meetup({
                     </button>
                   </div>
 
-                  <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.06] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[12px]">
-                    <div className="flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-xl bg-white border border-[#1F2937]/10 flex items-center justify-center text-[#9B1C2E] shrink-0">
-                        <Lock className="w-3.5 h-3.5" />
-                      </span>
-                      <div>
-                        <p className="font-bold text-[#1F2937]">Ví của bạn</p>
-                        <p className="text-[#6B7280]">
-                          {escrowEnabled ? 'Giữ voucher 25.000đ' : 'Không đặt cọc'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <span className="self-start sm:self-center text-[11px] font-extrabold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-1 rounded-full whitespace-nowrap">
-                      Cam kết hai bên
-                    </span>
-
-                    <div className="sm:text-right">
-                      <p className="font-bold text-[#1F2937]">{box.anonName}</p>
-                      <p className="text-[#6B7280]">
-                        {escrowEnabled ? 'Giữ voucher 25.000đ' : 'Không đặt cọc'}
-                      </p>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_2px_14px_rgba(31,41,55,0.04)] space-y-3.5">
-                  <div className="space-y-1 text-[12.5px]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#6B7280] font-medium">Khung giờ đã chọn</span>
-                      <span className="font-bold text-[#1F2937] text-right">
-                        {currentSlot.day} · {currentSlot.time}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#6B7280] font-medium">Địa điểm gặp mặt</span>
-                      <span className="font-bold text-[#9B1C2E] text-right">
+                  <ul className="space-y-1.5 text-[12.5px] text-[#5C5668] leading-relaxed pt-1">
+                    <li>
+                      <strong className="text-[#24212D]">Cam kết:</strong> Mỗi
+                      bên giữ trước 1 voucher đồ uống{' '}
+                      <strong className="text-[#921B3D]">25.000đ</strong> tại{' '}
+                      <strong className="text-[#24212D]">
                         {currentVenue.name}
-                      </span>
-                    </div>
-                  </div>
+                      </strong>
+                      .
+                    </li>
+                    <li>
+                      <strong className="text-[#24212D]">Đến đúng hẹn:</strong>{' '}
+                      Quét QR mở khóa — mỗi người tự dùng voucher của mình tại
+                      quán.
+                    </li>
+                    <li>
+                      <strong className="text-[#24212D]">
+                        Hủy sát giờ / An toàn:
+                      </strong>{' '}
+                      Hủy sát giờ tự động chuyển voucher cho người chờ; hủy vì
+                      không an toàn được hoàn 100%.
+                    </li>
+                  </ul>
 
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.99 }}
-                    onClick={handleConfirmMeetup}
-                    className="w-full py-4 px-5 rounded-2xl bg-[#9B1C2E] hover:bg-[#7E1423] text-white font-extrabold text-[15px] flex items-center justify-center gap-2 shadow-[0_10px_24px_-6px_rgba(155,28,46,0.5)] cursor-pointer transition-all"
-                  >
-                    <ShieldCheck className="w-5 h-5 shrink-0" />
-                    <span>
+                  <div className="flex items-center justify-between text-[12.5px] font-semibold pt-2.5 border-t border-[#E8E0D9]">
+                    <span className="text-[#6E6878]">Trạng thái voucher</span>
+                    <span
+                      className={
+                        escrowEnabled ? 'text-[#921B3D]' : 'text-[#5C5668]'
+                      }
+                    >
                       {escrowEnabled
-                        ? 'Xác nhận lịch & giữ voucher 25.000đ'
-                        : 'Xác nhận lịch gặp 18 phút'}
+                        ? 'Giữ voucher 25.000đ hai bên'
+                        : 'Không giữ voucher'}
                     </span>
-                  </motion.button>
-                </section>
+                  </div>
+                </Card>
               </div>
             </div>
           </motion.div>
         ) : (
+          /* PHASE 2: CONFIRMED 18-MINUTE CONNECTION TICKET PASS */
           <motion.div
             key="meetup-confirmed"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.24 }}
             className="space-y-5"
           >
-            {/* Confirmed Status Banner + Prominent Burgundy Meetup Passphrase Card */}
-            <section className="bg-gradient-to-r from-[#9B1C2E] to-[#B8253A] text-white rounded-3xl p-5 sm:p-6 shadow-[0_14px_30px_-10px_rgba(155,28,46,0.45)] space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/18 text-white text-[11.5px] font-bold">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>
-                      {meetupOutcome === 'cancelled_late'
-                        ? 'Đã hủy sát giờ · Chuyển voucher 25.000đ'
-                        : meetupOutcome === 'cancelled_unsafe'
-                          ? 'Đã hủy vì lý do an toàn · Hoàn 100% cọc'
-                          : meetupOutcome === 'completed_qr'
-                            ? 'Đã xác nhận gặp mặt (+10 điểm đúng hẹn)'
-                            : 'Đã xác nhận lịch gặp'}
-                    </span>
-                  </div>
-                  <h1 className="text-[22px] sm:text-[26px] font-extrabold leading-tight">
-                    Lịch gặp {box.anonName} tại {currentVenue.name}
-                  </h1>
-                  <p className="text-[13px] text-white/90 font-medium flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarClock className="w-3.5 h-3.5" />
-                      {currentSlot.fullLabel}
-                    </span>
-                  </p>
-                </div>
+            {/* Confirmed Lavender Connection Ticket + Burgundy Recognition Code Bar */}
+            <Card variant="ticket" padding="none">
+              <div className="relative overflow-hidden bg-[#B9A5EF]/75 px-5 sm:px-6 pt-5 pb-6 text-[#24212D] space-y-4">
+                <NodeConstellation
+                  tone="paper"
+                  className="absolute -top-6 -right-4 w-44 h-44 opacity-50"
+                />
 
-                {!isLocked ? (
-                  <button
-                    type="button"
-                    onClick={() => setPhase('setup')}
-                    className="inline-flex items-center gap-1.5 self-start sm:self-center px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[12px] font-bold transition-colors cursor-pointer shrink-0"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>Đổi giờ / địa điểm</span>
-                  </button>
-                ) : null}
-              </div>
-
-              {/* Thẻ Mật hiệu gặp mặt (Recognize each other in public without revealing face) */}
-              <div className="rounded-2xl bg-black/20 border border-white/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start sm:items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white text-[#9B1C2E] flex items-center justify-center shrink-0 shadow-sm">
-                    <KeyRound className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-white/80">
-                      Mã nhận diện tại điểm hẹn
-                    </span>
-                    <p className="text-[16px] sm:text-[17.5px] font-extrabold text-white leading-snug mt-0.5">
-                      {currentSlot.campusSpot} · Mã: {box.anonName}
-                    </p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center self-start sm:self-center text-[11px] font-bold bg-white/15 border border-white/25 px-3 py-1 rounded-full whitespace-nowrap">
-                  {currentVenue.name}
-                </span>
-              </div>
-            </section>
-
-            {/* 2-Column Confirmed Dashboard: Countdown + 2 Voucher QR Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-              <section className="md:col-span-5 bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_3px_18px_rgba(31,41,55,0.04)] flex flex-col items-center justify-center text-center space-y-4">
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full">
-                  <Hourglass className="w-3.5 h-3.5" />
-                  Thời gian trò chuyện
-                </span>
-
-                <div className="relative w-40 h-40 flex items-center justify-center">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 132 132">
-                    <circle
-                      cx="66"
-                      cy="66"
-                      r="58"
-                      fill="none"
-                      stroke="#F3F0EC"
-                      strokeWidth="9"
-                    />
-                    <circle
-                      cx="66"
-                      cy="66"
-                      r="58"
-                      fill="none"
-                      stroke={meetupOutcome ? '#9CA3AF' : '#9B1C2E'}
-                      strokeWidth="9"
-                      strokeLinecap="round"
-                      strokeDasharray={circumference}
-                      strokeDashoffset={strokeDashoffset}
-                      className="transition-all duration-700"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
-                    <span className="text-[28px] font-extrabold text-[#1F2937] tabular-nums tracking-tight leading-none">
-                      {formatTime(secondsLeft)}
-                    </span>
-                    <span className="text-[10px] font-bold text-[#9B1C2E] uppercase tracking-wider mt-1.5">
-                      {meetupOutcome ? 'Đã kết thúc' : 'Đếm ngược'}
-                    </span>
-                  </div>
-                </div>
-
-                <p className="text-[12.5px] text-[#6B7280] leading-relaxed max-w-xs">
-                  Quét mã QR khi gặp nhau để bắt đầu 18 phút trò chuyện.
-                </p>
-              </section>
-
-              <section className="md:col-span-7 bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_3px_18px_rgba(31,41,55,0.04)] flex flex-col justify-between space-y-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="text-[16px] font-extrabold text-[#1F2937] flex items-center gap-2">
-                      <Ticket className="w-4.5 h-4.5 text-[#9B1C2E]" />
-                      <span>Voucher đồ uống 25.000đ</span>
-                    </h2>
-                    <p className="text-[12px] text-[#6B7280] mt-0.5">
-                      Áp dụng tại {currentVenue.name} · Mở khóa khi xác nhận gặp mặt
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2.5 py-1 rounded-full shrink-0">
-                    <Lock className="w-3 h-3" />
-                    Đang giữ cọc
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.07] p-3.5 flex items-center gap-3">
-                    <StylizedQrSvg seed={3} accent="#9B1C2E" />
-                    <div className="min-w-0 space-y-1">
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#9B1C2E] bg-[#FDF2F4] px-2 py-0.5 rounded-md whitespace-nowrap">
-                        Voucher của bạn
-                      </span>
-                      <p className="text-[16px] font-extrabold text-[#1F2937]">
-                        25.000đ
-                      </p>
-                      <p className="text-[11px] font-mono text-[#6B7280] truncate">
-                        #FTU-V25-KIET
-                      </p>
-                      <p
-                        className={`text-[10.5px] font-semibold ${
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={
                           meetupOutcome === 'cancelled_late'
-                            ? 'text-amber-700'
-                            : 'text-[#15803D]'
-                        }`}
+                            ? 'warning'
+                            : meetupOutcome === 'cancelled_unsafe'
+                              ? 'danger'
+                              : 'verified'
+                        }
+                        size="md"
                       >
-                        {meetupOutcome === 'cancelled_late'
-                          ? '● Đã chuyển sang đối phương'
-                          : meetupOutcome === 'cancelled_unsafe'
-                            ? '● Đã hoàn 100% về ví bạn'
-                            : meetupOutcome === 'completed_qr'
-                              ? '● Đã mở khóa sử dụng'
-                              : '● Đang giữ cọc'}
-                      </p>
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {meetupOutcome === 'cancelled_late'
+                            ? 'Đã hủy sát giờ · Chuyển voucher 25.000đ'
+                            : meetupOutcome === 'cancelled_unsafe'
+                              ? 'Đã hủy vì lý do an toàn · Hoàn 100% cọc'
+                              : meetupOutcome === 'completed_qr'
+                                ? 'Đã xác nhận gặp mặt (+10 điểm đúng hẹn)'
+                                : 'Vé kết nối 18 phút đã xác nhận'}
+                        </span>
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center gap-3.5 pt-1">
+                      <SignalPair
+                        leftLabel="Bạn"
+                        rightLabel={box.code}
+                        size="sm"
+                      />
+                      <div>
+                        <h1 className="font-display text-[22px] sm:text-[26px] font-extrabold text-[#24212D] leading-tight">
+                          Bạn × {box.anonName}
+                        </h1>
+                        <p className="text-[13px] font-semibold text-[#24212D]/85 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="inline-flex items-center gap-1.5">
+                            <CalendarClock className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {currentSlot.day} · {currentSlot.time}
+                            </span>
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>Địa điểm: {currentVenue.name}</span>
+                        </p>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.07] p-3.5 flex items-center gap-3">
-                    <StylizedQrSvg seed={9} accent="#1F2937" />
-                    <div className="min-w-0 space-y-1">
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#4B5563] bg-white border border-[#1F2937]/10 px-2 py-0.5 rounded-md whitespace-nowrap">
-                        Voucher {box.anonName}
+                  {!isLocked ? (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      radius="pill"
+                      onClick={() => setPhase('setup')}
+                      className="self-start shrink-0 bg-white/90"
+                    >
+                      <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                      <span>Đổi giờ / địa điểm</span>
+                    </Button>
+                  ) : null}
+                </div>
+
+                {/* Prominent Burgundy Recognition Code & Meeting Point Bar (Clearly distinguishes Landmark vs. Venue) */}
+                <div className="relative z-10 rounded-[18px] bg-[#921B3D] text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[var(--shadow-cta-burgundy)]">
+                  <div className="flex items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-[12px] bg-[#F47461] text-[#24212D] flex items-center justify-center shrink-0">
+                      <KeyRound className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-eyebrow text-white/80">
+                        Điểm hẹn nhận diện &amp; mã gặp mặt
                       </span>
-                      <p className="text-[16px] font-extrabold text-[#1F2937]">
-                        25.000đ
-                      </p>
-                      <p className="text-[11px] font-mono text-[#6B7280] truncate">
-                        #FTU-V25-{box.code.replace('#', '')}
-                      </p>
-                      <p className="text-[10.5px] font-semibold text-[#15803D]">
-                        {meetupOutcome === 'completed_qr'
-                          ? '● Đã mở khóa sử dụng'
-                          : '● Đã xác nhận đối ứng'}
+                      <p className="font-display text-[15.5px] sm:text-[17.5px] font-extrabold text-white leading-snug mt-0.5">
+                        Điểm hẹn: {currentSlot.campusSpot} · Mã: {box.anonName}
                       </p>
                     </div>
                   </div>
+                  <Badge
+                    variant="glass"
+                    size="sm"
+                    className="self-start sm:self-center shrink-0"
+                  >
+                    Địa điểm: {currentVenue.name}
+                  </Badge>
                 </div>
+              </div>
 
-                <div className="rounded-2xl bg-[#FDF2F4]/70 border border-[#F5CFD6] px-3.5 py-2.5 text-[12px] text-[#9B1C2E] font-medium flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 shrink-0" />
-                  <span>
-                    Sau khi quét QR và kết thúc 18 phút, cả hai có thể chọn chia sẻ thông tin liên hệ.
-                  </span>
+              {/* Perforated Seam */}
+              <div className="relative h-0">
+                <div
+                  aria-hidden="true"
+                  className="border-t-2 border-dashed border-[#E8E0D9]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-2.5 -top-2.5 w-5 h-5 rounded-full bg-[#F7F2EC] border border-[#E8E0D9]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-2.5 -top-2.5 w-5 h-5 rounded-full bg-[#F7F2EC] border border-[#E8E0D9]"
+                />
+              </div>
+
+              {/* Confirmed Ticket Body: 18-Min Countdown + QR Voucher / Check-in Pass */}
+              <div className="p-5 sm:p-6 bg-white">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                  {/* Left: 18-Minute Countdown Ring */}
+                  <div className="lg:col-span-5 rounded-[20px] bg-[#FBF8F4] border border-[#E8E0D9] p-5 flex flex-col items-center justify-center text-center space-y-4">
+                    <Badge variant="burgundy" size="sm">
+                      <Hourglass className="w-3.5 h-3.5" />
+                      <span>Thời gian trò chuyện</span>
+                    </Badge>
+
+                    <div className="relative w-40 h-40 flex items-center justify-center">
+                      <svg
+                        className="w-full h-full -rotate-90"
+                        viewBox="0 0 132 132"
+                      >
+                        <circle
+                          cx="66"
+                          cy="66"
+                          r="58"
+                          fill="none"
+                          stroke="#E8E0D9"
+                          strokeWidth="9"
+                        />
+                        <circle
+                          cx="66"
+                          cy="66"
+                          r="58"
+                          fill="none"
+                          stroke={meetupOutcome ? '#6E6878' : '#921B3D'}
+                          strokeWidth="9"
+                          strokeLinecap="round"
+                          strokeDasharray={circumference}
+                          strokeDashoffset={strokeDashoffset}
+                          className="transition-all duration-700"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
+                        <span className="font-display text-[30px] font-extrabold text-[#24212D] tabular-nums tracking-tight leading-none">
+                          {formatTime(secondsLeft)}
+                        </span>
+                        <span className="text-eyebrow text-[#921B3D] mt-1.5">
+                          {meetupOutcome === 'completed_qr'
+                            ? 'Đã hoàn tất'
+                            : meetupOutcome
+                              ? 'Đã hủy lịch'
+                              : 'Đang diễn ra'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="text-[12.5px] text-[#5C5668] leading-relaxed max-w-xs">
+                      {meetupOutcome === 'completed_qr'
+                        ? 'Buổi gặp 18 phút đã hoàn tất xác nhận bằng mã QR.'
+                        : meetupOutcome
+                          ? 'Lịch hẹn đã hủy và đồng hồ 18 phút đã tạm dừng.'
+                          : 'Đồng hồ 18 phút đang đếm ngược trực tiếp. Quét mã QR bên dưới khi hoàn tất gặp mặt để mở bước giữ liên lạc.'}
+                    </p>
+                  </div>
+
+                  {/* Right: Dual Voucher QR Pass (if escrowEnabled) or Check-in QR Pass */}
+                  <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h2 className="font-display text-[17px] font-extrabold text-[#24212D] flex items-center gap-2">
+                          <Ticket className="w-4.5 h-4.5 text-[#921B3D]" />
+                          <span>
+                            {escrowEnabled
+                              ? 'Voucher đồ uống 25.000đ'
+                              : 'Mã QR xác nhận gặp mặt'}
+                          </span>
+                        </h2>
+                        <p className="text-[12.5px] text-[#6E6878] mt-0.5">
+                          {escrowEnabled
+                            ? `Áp dụng tại ${currentVenue.name} · Mở khóa khi xác nhận gặp mặt`
+                            : `Áp dụng tại ${currentVenue.name} · Chế độ không đặt cọc voucher`}
+                        </p>
+                      </div>
+
+                      <Badge
+                        variant={escrowEnabled ? 'verified' : 'sample'}
+                        size="sm"
+                      >
+                        <Lock className="w-3 h-3" />
+                        <span>
+                          {escrowEnabled ? 'Đang giữ voucher' : 'Không đặt cọc'}
+                        </span>
+                      </Badge>
+                    </div>
+
+                    {escrowEnabled ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="rounded-[18px] bg-[#FBF8F4] border border-[#E8E0D9] p-3.5 flex items-center gap-3">
+                          <StylizedQrSvg seed={3} accent="#921B3D" />
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="inline-block text-eyebrow text-[#921B3D] bg-[#FBF0F3] px-2 py-0.5 rounded-md">
+                                Voucher của bạn
+                              </span>
+                              <span className="text-[10.5px] font-semibold text-[#6E6878] bg-white border border-[#E8E0D9] px-1.5 py-0.5 rounded-md">
+                                Mã mẫu
+                              </span>
+                            </div>
+                            <p className="font-display text-[17px] font-extrabold text-[#24212D]">
+                              25.000đ
+                            </p>
+                            <p className="text-[11px] font-mono text-[#6E6878] truncate">
+                              #FTU-V25-U01
+                            </p>
+                            <p
+                              className={`text-[12px] font-semibold ${
+                                meetupOutcome === 'cancelled_late'
+                                  ? 'text-[#9A4207]'
+                                  : 'text-[#15803D]'
+                              }`}
+                            >
+                              {meetupOutcome === 'cancelled_late'
+                                ? '● Đã chuyển sang đối phương'
+                                : meetupOutcome === 'cancelled_unsafe'
+                                  ? '● Đã hoàn 100% về ví bạn'
+                                  : meetupOutcome === 'completed_qr'
+                                    ? '● Đã mở khóa sử dụng'
+                                    : '● Đang giữ cam kết'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="rounded-[18px] bg-[#FBF8F4] border border-[#E8E0D9] p-3.5 flex items-center gap-3">
+                          <StylizedQrSvg seed={9} accent="#24212D" />
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="inline-block text-eyebrow text-[#5C5668] bg-white border border-[#E8E0D9] px-2 py-0.5 rounded-md">
+                                Voucher {box.anonName}
+                              </span>
+                              <span className="text-[10.5px] font-semibold text-[#6E6878] bg-white border border-[#E8E0D9] px-1.5 py-0.5 rounded-md">
+                                Mã mẫu
+                              </span>
+                            </div>
+                            <p className="font-display text-[17px] font-extrabold text-[#24212D]">
+                              25.000đ
+                            </p>
+                            <p className="text-[11px] font-mono text-[#6E6878] truncate">
+                              #FTU-V25-{box.code.replace('#', '')}
+                            </p>
+                            <p className="text-[12px] font-semibold text-[#15803D]">
+                              {meetupOutcome === 'completed_qr'
+                                ? '● Đã mở khóa sử dụng'
+                                : '● Đã xác nhận đối ứng'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-[18px] bg-[#FBF8F4] border border-[#E8E0D9] p-4 flex items-center gap-4">
+                        <StylizedQrSvg seed={5} accent="#921B3D" />
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Badge variant="lavender" size="sm">
+                              Mã Check-in 18 phút
+                            </Badge>
+                            <Badge variant="sample" size="sm">
+                              Mã mẫu
+                            </Badge>
+                          </div>
+                          <p className="font-display text-[15px] font-extrabold text-[#24212D]">
+                            #FTU-SYNC-{box.code.replace('#', '')}
+                          </p>
+                          <p className="text-[12.5px] text-[#5C5668] leading-relaxed">
+                            Bạn chọn không giữ voucher 25.000đ. Dùng mã QR này
+                            khi gặp nhau để xác nhận buổi trò chuyện 18 phút.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {escrowEnabled ? (
+                      <div className="rounded-[16px] bg-[#FBF8F4] border border-[#E8E0D9] px-4 py-3 text-[12.5px] text-[#5C5668] leading-relaxed">
+                        <strong className="text-[#24212D]">
+                          Điều kiện voucher 25.000đ:
+                        </strong>{' '}
+                        Đến đúng hẹn mở khóa dùng tại{' '}
+                        <strong className="text-[#24212D]">
+                          {currentVenue.name}
+                        </strong>
+                        ; hủy sát giờ chuyển sang người chờ; hủy vì không an
+                        toàn hoàn 100%.
+                      </div>
+                    ) : null}
+
+                    {/* Lavender Mutual-Consent Note (Dark Deep Ink text) */}
+                    <div className="rounded-[16px] bg-[#EFEAFD] border border-[#DCD2FA] px-4 py-3 text-[12.5px] text-[#24212D] font-medium flex items-center gap-2.5">
+                      <Sparkles className="w-4 h-4 text-[#921B3D] shrink-0" />
+                      <span>
+                        Sau khi quét QR và kết thúc 18 phút, cả hai có thể chọn
+                        chia sẻ thông tin liên hệ.
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </section>
-            </div>
+              </div>
+            </Card>
 
             {/* DEMO SHOWCASE CONTROL BOX (3 Mutually Exclusive Outcomes) */}
-            <section className="rounded-3xl border-2 border-dashed border-[#9B1C2E]/35 bg-white/85 p-5 space-y-4">
+            <Card variant="dashed" padding="md" className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-[#FDF2F4] text-[#9B1C2E] flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-9 h-9 rounded-[12px] bg-[#FBF0F3] text-[#921B3D] border border-[#EFD2DB] flex items-center justify-center shrink-0">
                     <SlidersHorizontal className="w-4 h-4" />
                   </span>
                   <div>
-                    <h3 className="text-[14.5px] font-extrabold text-[#1F2937]">
+                    <h3 className="font-display text-[15px] font-extrabold text-[#24212D]">
                       Mô phỏng tình huống sau khi đặt lịch
                     </h3>
-                    <p className="text-[11.5px] text-[#6B7280]">
+                    <p className="text-[12px] text-[#6E6878]">
                       Chọn một tình huống để xem cách hệ thống xử lý.
                     </p>
                   </div>
@@ -662,33 +926,33 @@ export default function Screen5Meetup({
 
                 <div className="flex items-center gap-2 self-start sm:self-center">
                   {isLocked ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="soft"
+                      size="xs"
+                      radius="pill"
                       onClick={() => setMeetupOutcome(null)}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#9B1C2E] bg-[#FDF2F4] hover:bg-[#FCE4E8] border border-[#F5CFD6] px-2.5 py-1 rounded-full cursor-pointer transition-colors"
                     >
-                      <RotateCcw className="w-3 h-3" />
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                       <span>Thử tình huống khác</span>
-                    </button>
+                    </Button>
                   ) : (
-                    <span className="inline-flex items-center text-[10.5px] font-bold uppercase tracking-wider text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-1 rounded-full">
+                    <Badge variant="burgundy" size="sm">
                       Chế độ mô phỏng
-                    </span>
+                    </Badge>
                   )}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {/* 1. Orange Button: Late Cancel -> Forfeit 25k Voucher */}
-                <motion.button
+                {/* 1. Late Cancel -> Forfeit 25k Voucher */}
+                <button
                   type="button"
-                  whileTap={isLocked ? undefined : { scale: 0.985 }}
                   disabled={isLocked && meetupOutcome !== 'cancelled_late'}
                   onClick={() => setIsCancelModalOpen(true)}
-                  className={`w-full py-3.5 px-4 rounded-2xl font-extrabold text-[13px] flex items-center justify-center gap-2 transition-all text-center ${
+                  className={`w-full min-h-[46px] py-3 px-4 rounded-[14px] font-bold text-[13px] flex items-center justify-center gap-2 transition-all text-center ${
                     isLocked && meetupOutcome !== 'cancelled_late'
-                      ? 'bg-amber-200 text-amber-800/60 cursor-not-allowed opacity-55'
-                      : 'bg-amber-600 hover:bg-amber-700 text-white shadow-[0_8px_20px_-6px_rgba(217,119,6,0.45)] cursor-pointer'
+                      ? 'bg-[#FEF3C7] text-[#9A4207]/50 cursor-not-allowed opacity-55'
+                      : 'bg-[#9A4207] hover:bg-[#7F3606] text-white shadow-sm cursor-pointer active:scale-[0.985]'
                   }`}
                 >
                   <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -697,18 +961,17 @@ export default function Screen5Meetup({
                       ? 'Đã hủy sát giờ (Chuyển 25k)'
                       : 'Hủy sát giờ (Chuyển voucher 25k)'}
                   </span>
-                </motion.button>
+                </button>
 
-                {/* 2. Red Safety Button: Cancel Due to Feeling Unsafe (100% Refund + Report) */}
-                <motion.button
+                {/* 2. Safety Cancel -> 100% Refund + Report */}
+                <button
                   type="button"
-                  whileTap={isLocked ? undefined : { scale: 0.985 }}
                   disabled={isLocked && meetupOutcome !== 'cancelled_unsafe'}
                   onClick={() => setIsUnsafeModalOpen(true)}
-                  className={`w-full py-3.5 px-4 rounded-2xl font-extrabold text-[13px] flex items-center justify-center gap-2 transition-all text-center ${
+                  className={`w-full min-h-[46px] py-3 px-4 rounded-[14px] font-bold text-[13px] flex items-center justify-center gap-2 transition-all text-center ${
                     isLocked && meetupOutcome !== 'cancelled_unsafe'
-                      ? 'bg-rose-100 text-rose-800/50 cursor-not-allowed opacity-55'
-                      : 'bg-[#9B1C2E] hover:bg-[#7E1423] text-white shadow-[0_8px_20px_-6px_rgba(155,28,46,0.45)] cursor-pointer'
+                      ? 'bg-[#FFF1F2] text-[#BE123C]/50 cursor-not-allowed opacity-55'
+                      : 'bg-[#921B3D] hover:bg-[#7A1532] text-white shadow-sm cursor-pointer active:scale-[0.985]'
                   }`}
                 >
                   <ShieldAlert className="w-4 h-4 shrink-0" />
@@ -717,18 +980,17 @@ export default function Screen5Meetup({
                       ? 'Đã hủy an toàn (Hoàn 100% cọc)'
                       : 'Hủy vì không an toàn (Hoàn 100% cọc)'}
                   </span>
-                </motion.button>
+                </button>
 
-                {/* 3. High-Contrast Green (#15803D) Button: Meet & Scan QR Check-in */}
-                <motion.button
+                {/* 3. High-Contrast Green (#15803D): Meet & Scan QR Check-in */}
+                <button
                   type="button"
-                  whileTap={isLocked ? undefined : { scale: 0.985 }}
                   disabled={isLocked && meetupOutcome !== 'completed_qr'}
                   onClick={() => setIsQrUnlockOpen(true)}
-                  className={`w-full py-3.5 px-4 rounded-2xl font-extrabold text-[13px] flex items-center justify-center gap-2 transition-all text-center ${
+                  className={`w-full min-h-[46px] py-3 px-4 rounded-[14px] font-bold text-[13px] flex items-center justify-center gap-2 transition-all text-center ${
                     isLocked && meetupOutcome !== 'completed_qr'
-                      ? 'bg-green-100 text-[#15803D]/50 cursor-not-allowed opacity-55'
-                      : 'bg-[#15803D] hover:bg-[#166534] text-white shadow-[0_8px_20px_-6px_rgba(21,128,61,0.45)] cursor-pointer'
+                      ? 'bg-[#ECFDF3] text-[#15803D]/50 cursor-not-allowed opacity-55'
+                      : 'bg-[#15803D] hover:bg-[#166534] text-white shadow-sm cursor-pointer active:scale-[0.985]'
                   }`}
                 >
                   <QrCode className="w-4 h-4 shrink-0" />
@@ -737,14 +999,30 @@ export default function Screen5Meetup({
                       ? 'Đã quét QR (Xem lại danh thiếp)'
                       : 'Quét mã QR xác nhận gặp mặt'}
                   </span>
-                </motion.button>
+                </button>
               </div>
-            </section>
+            </Card>
+
+            {/* Compact FTU Sync Brand Signature */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1 text-[12px] text-[#6E6878]">
+              <BrandLogo
+                variant="compact"
+                surface="paper"
+                showWordmark
+                showTagline={false}
+                className="scale-[0.82]"
+              />
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-block w-1 h-1 rounded-full bg-[#D6CBC0]"
+              />
+              <span>{BRAND_SLOGAN}</span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Interactive Demo Modals */}
+      {/* Preserved Interactive Demo Modals */}
       <CancelVoucherModal
         isOpen={isCancelModalOpen}
         onClose={() => setIsCancelModalOpen(false)}

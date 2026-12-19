@@ -1,22 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  BadgeCheck,
-  GraduationCap,
-  Users,
-  Sparkles,
-  CalendarClock,
   Lock,
   ShieldAlert,
   Send,
   Coffee,
   ArrowRight,
-  MessageSquareHeart,
   Check,
+  CheckCheck,
   Flag,
   X,
   CheckCircle2,
   Lightbulb,
+  BarChart3,
+  ChevronDown,
+  Loader2,
+  CalendarClock,
 } from 'lucide-react';
 import {
   BLIND_BOXES,
@@ -26,10 +25,37 @@ import {
   formatSlotKey,
   getOverlappingSlots,
 } from '../data/demoData';
-import BlurredAvatar from './BlurredAvatar';
+import { Badge, Button, Card, NodeConstellation, SignalPair } from './ui';
 
 const CHAT_API_TIMEOUT_MS = 6000;
 const MIN_FALLBACK_TYPING_MS = 650;
+
+// Accessible palette for mutual connection initial circles (all WCAG AA+)
+const MUTUAL_AVATAR_STYLES = [
+  'bg-[#F47461] text-[#24212D]',
+  'bg-[#B9A5EF] text-[#24212D]',
+  'bg-[#921B3D] text-white',
+  'bg-[#24212D] text-white',
+];
+
+// Pastel surface tints for conversation starter chips (dark ink text strictly enforced)
+const STARTER_TINTS = [
+  'bg-[#EFEAFD] border-[#DCD2FA] hover:border-[#B9A5EF] text-[#24212D]',
+  'bg-[#FFF1EE] border-[#FBD3CC] hover:border-[#F47461] text-[#24212D]',
+  'bg-[#FBF8F4] border-[#E8E0D9] hover:border-[#921B3D]/45 text-[#24212D]',
+];
+
+function formatNowTime() {
+  try {
+    return new Date().toLocaleTimeString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+  } catch {
+    return '';
+  }
+}
 
 function normalizeVietnamese(input) {
   return input
@@ -143,9 +169,18 @@ function generatePersonaFallbackReply(
     return 'ôi xui thật, trượt clb nào thế. đợt trước tớ cũng tạch vòng đơn một lần cay nguyên tuần :))';
   }
 
-  if (norm.includes('kho vai') || norm.includes('kho lam') || norm.includes('ngop') || norm.includes('met')) {
-    if (boxId === 'box-02') return 'môn nào đấy, đừng bảo kinh tế lượng hay xác suất nha 💀';
-    if (boxId === 'box-03') return 'hồi đầu nhìn công thức hơi choáng thật, nhưng cày đề các năm trước là qua ổn thôi';
+  if (
+    norm.includes('kho vai') ||
+    norm.includes('kho lam') ||
+    norm.includes('ngop') ||
+    norm.includes('met')
+  ) {
+    if (boxId === 'box-02') {
+      return 'môn nào đấy, đừng bảo kinh tế lượng hay xác suất nha 💀';
+    }
+    if (boxId === 'box-03') {
+      return 'hồi đầu nhìn công thức hơi choáng thật, nhưng cày đề các năm trước là qua ổn thôi';
+    }
     return 'nghe đã thấy đau đầu rồi, tuần này tớ cũng ngập slide với bài giữa kỳ luôn';
   }
 
@@ -159,25 +194,44 @@ function generatePersonaFallbackReply(
     norm.includes('tft')
   ) {
     if (boxId === 'box-02') return 'chs luôn =)) ông chơi gì đấy';
-    if (boxId === 'box-03') return 'mình ít chơi game nặng lắm, thi thoảng làm ván cờ nhân phẩm giải trí thôi';
+    if (boxId === 'box-03') {
+      return 'mình ít chơi game nặng lắm, thi thoảng làm ván cờ nhân phẩm giải trí thôi';
+    }
     return 'tớ đang vướng ít slide CLB, xong việc tối làm vài trận giải trí thì đc :))';
   }
 
-  if (norm.includes('di an') || norm.includes('quan') || norm.includes('chua lang') || norm.includes('cang tin')) {
-    if (boxId === 'box-02') return 'được đấy ông, quanh ngõ Chùa Láng nhiều quán quen lắm, cứ trùng ca là đi đc';
-    if (boxId === 'box-03') return 'tầm này đang kẹt tiết chút, để khớp ca trống ở trường rồi đi cho tiện';
+  if (
+    norm.includes('di an') ||
+    norm.includes('quan') ||
+    norm.includes('chua lang') ||
+    norm.includes('cang tin')
+  ) {
+    if (boxId === 'box-02') {
+      return 'được đấy ông, quanh ngõ Chùa Láng nhiều quán quen lắm, cứ trùng ca là đi đc';
+    }
+    if (boxId === 'box-03') {
+      return 'tầm này đang kẹt tiết chút, để khớp ca trống ở trường rồi đi cho tiện';
+    }
     return 'hay dạt ra mấy quán cafe ngõ Chùa Láng thôi, thư viện tầm này hết chỗ nhanh lắm';
   }
 
   if (norm.includes('slide') || norm.includes('thuyet trinh')) {
-    if (boxId === 'box-02') return 'tôi thà lên nói 5 phút cho xong chứ ngồi căn slide 30 trang chắc gục sớm =))';
-    if (boxId === 'box-03') return 'mình cũng hay nhận phần nội dung với slide, lên lớp đỡ phải cầm mic lâu';
+    if (boxId === 'box-02') {
+      return 'tôi thà lên nói 5 phút cho xong chứ ngồi căn slide 30 trang chắc gục sớm =))';
+    }
+    if (boxId === 'box-03') {
+      return 'mình cũng hay nhận phần nội dung với slide, lên lớp đỡ phải cầm mic lâu';
+    }
     return 'kỳ trước tớ cũng cày slide sát giờ nộp, lên lớp chiếu bị nhảy font cả nhóm nhìn nhau cười trừ :))';
   }
 
   if (norm.includes('gym') || norm.includes('tap')) {
-    if (boxId === 'box-02') return 'chịu =)) tôi đóng thẻ xong cũng bỏ mấy buổi r, có người kéo đi cùng chắc đỡ lười hơn';
-    if (boxId === 'box-03') return 'mình cũng muốn tập đều mà cứ tới mùa thi lại nghỉ ngang :))';
+    if (boxId === 'box-02') {
+      return 'chịu =)) tôi đóng thẻ xong cũng bỏ mấy buổi r, có người kéo đi cùng chắc đỡ lười hơn';
+    }
+    if (boxId === 'box-03') {
+      return 'mình cũng muốn tập đều mà cứ tới mùa thi lại nghỉ ngang :))';
+    }
     return 'tớ cũng hay lười đi tập một mình, có bạn rủ chắc siêng hơn hẳn';
   }
 
@@ -189,9 +243,16 @@ function generatePersonaFallbackReply(
       .map((m) => m.text)
       .join(' ')
   );
-  if (replyIndex >= 2 && (earlierText.includes('truot') || earlierText.includes('clb'))) {
-    if (boxId === 'box-01') return 'mà vụ clb lúc nãy cậu đừng lăn tăn quá nha, kỳ sau còn nhiều đợt tuyển lắm';
-    if (boxId === 'box-03') return 'với vụ clb lúc nãy cứ thoải mái nha, năm nhất còn nhiều cơ hội mà';
+  if (
+    replyIndex >= 2 &&
+    (earlierText.includes('truot') || earlierText.includes('clb'))
+  ) {
+    if (boxId === 'box-01') {
+      return 'mà vụ clb lúc nãy cậu đừng lăn tăn quá nha, kỳ sau còn nhiều đợt tuyển lắm';
+    }
+    if (boxId === 'box-03') {
+      return 'với vụ clb lúc nãy cứ thoải mái nha, năm nhất còn nhiều cơ hội mà';
+    }
   }
 
   // 7. Second reply naturally connects to synced overlapping slot (short Messenger style)
@@ -208,7 +269,7 @@ function generatePersonaFallbackReply(
     return `nói chuyện hợp vibe ghê, tụi mình trùng ${slotText} đó, hẹn gặp 18p ở trường cho nhanh`;
   }
 
-  // 8. Ongoing natural turns per persona (short, varied, no robotic Q-ending every time)
+  // 8. Ongoing natural turns per persona (short, varied)
   const ongoingByBox = {
     'box-01': [
       'nghe cũng hợp lý đấy, tớ vừa xong việc ở ban chuyên môn nên đang rảnh',
@@ -229,6 +290,31 @@ function generatePersonaFallbackReply(
 
   const pool = ongoingByBox[boxId] || ongoingByBox['box-01'];
   return pool[replyIndex % pool.length];
+}
+
+function AnonymousSeal({ code, size = 'md' }) {
+  const sizes = {
+    xs: 'w-7 h-7 text-[10px]',
+    sm: 'w-10 h-10 text-[12px]',
+    md: 'w-14 h-14 text-[15px]',
+  };
+  return (
+    <div
+      className={`${sizes[size] || sizes.md} relative rounded-full overflow-hidden shrink-0 flex items-center justify-center border-2 border-white shadow-sm`}
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-br from-[#B9A5EF] via-[#F47461]/70 to-[#921B3D]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-white/30 backdrop-blur-[1px]"
+      />
+      <span className="relative z-10 font-display font-extrabold text-[#24212D] leading-none tracking-tight">
+        {code}
+      </span>
+    </div>
+  );
 }
 
 export default function Screen4Layer2Chat({
@@ -263,15 +349,9 @@ export default function Screen4Layer2Chat({
     [debateAnswers]
   );
 
+  // Preserve existing session messages while filtering out legacy system banner from exchange count
   const [messages, setMessages] = useState(
-    () =>
-      initialSession?.messages || [
-        {
-          id: 'sys-welcome',
-          sender: 'system',
-          text: `Bạn có thể chọn một gợi ý bên dưới hoặc nhắn trực tiếp để bắt đầu trò chuyện với ${box.anonName}.`,
-        },
-      ]
+    () => initialSession?.messages || []
   );
   const [inputValue, setInputValue] = useState('');
   const [pendingSmallTalk, setPendingSmallTalk] = useState('');
@@ -282,6 +362,7 @@ export default function Screen4Layer2Chat({
   const [usedIcebreakers, setUsedIcebreakers] = useState(
     () => initialSession?.usedIcebreakers || []
   );
+  const [mobileProfileOpen, setMobileProfileOpen] = useState(false);
 
   // Block / Report simulated safety modal
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -291,9 +372,33 @@ export default function Screen4Layer2Chat({
   const [reportSubmitted, setReportSubmitted] = useState(false);
 
   const chatStreamRef = useRef(null);
+  const composerRef = useRef(null);
   const isMountedRef = useRef(true);
   const abortControllerRef = useRef(null);
   const activeRequestIdRef = useRef(0);
+
+  const exchangedMessages = useMemo(
+    () => messages.filter((m) => m.sender !== 'system'),
+    [messages]
+  );
+  const hasExchangedMessages = exchangedMessages.length > 0;
+
+  const unusedIcebreakers = useMemo(
+    () => icebreakers.filter((ice) => !usedIcebreakers.includes(ice.id)),
+    [icebreakers, usedIcebreakers]
+  );
+
+  // Real shared signals count for Deep Ink sidebar card
+  const sharedGoalsList = Array.isArray(box.sharedGoals) ? box.sharedGoals : [];
+  const mutualCount = box.layer2?.mutualCount || 0;
+  const mutualInitials = Array.isArray(box.layer2?.mutualInitials)
+    ? box.layer2.mutualInitials
+    : [];
+  const extraMutualCount = Math.max(0, mutualCount - mutualInitials.length);
+  const signalCount =
+    (sharedGoalsList.length > 0 || box.learningGoals?.length > 0 ? 1 : 0) +
+    (overlappingSlots.length > 0 ? 1 : 0) +
+    (mutualCount > 0 ? 1 : 0);
 
   // Persist isolated per-box chat session back to App state
   useEffect(() => {
@@ -318,12 +423,21 @@ export default function Screen4Layer2Chat({
     };
   }, []);
 
+  // Auto-scroll internal chat container to latest message
   useEffect(() => {
     const el = chatStreamRef.current;
     if (el) {
       el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
     }
   }, [messages, isTyping, peerReplyCount, pendingSmallTalk]);
+
+  // Auto-resize multi-line composer textarea cleanly
+  useEffect(() => {
+    const ta = composerRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(ta.scrollHeight, 112)}px`;
+  }, [inputValue]);
 
   const fetchAiReplyWithFallback = async (
     historyWithNewMsg,
@@ -392,7 +506,6 @@ export default function Screen4Layer2Chat({
       clearTimeout(timeoutId);
     }
 
-    // Abort check before waiting fallback beat
     if (!isMountedRef.current || activeRequestIdRef.current !== requestId) {
       return null;
     }
@@ -424,7 +537,7 @@ export default function Screen4Layer2Chat({
     const trimmed = rawText.trim();
     if (!trimmed || isTyping) return;
 
-    // Softened Anti-Small-Talk Filter: suggest icebreakers + allow "Vẫn gửi câu này"
+    // Softened Anti-Small-Talk Filter: suggest icebreakers + allow "Vẫn gửi tin này"
     if (!icebreakerId && !bypassSmallTalk && isSmallTalkMessage(trimmed)) {
       setPendingSmallTalk(trimmed);
       return;
@@ -439,6 +552,7 @@ export default function Screen4Layer2Chat({
       id: `user-${Date.now()}`,
       sender: 'user',
       text: trimmed,
+      timestamp: formatNowTime(),
     };
 
     const nextHistory = [...messages, userMsg];
@@ -475,6 +589,7 @@ export default function Screen4Layer2Chat({
           id: `peer-${Date.now()}`,
           sender: 'peer',
           text: replyText,
+          timestamp: formatNowTime(),
         },
       ];
 
@@ -495,384 +610,531 @@ export default function Screen4Layer2Chat({
     sendUserMessage(inputValue);
   };
 
+  const handleComposerKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent?.isComposing) {
+      e.preventDefault();
+      sendUserMessage(inputValue);
+    }
+  };
+
   const handleConfirmReport = () => {
     setReportSubmitted(true);
   };
 
+  // Shared Connection Profile + Deep Ink Signals content (rendered in Desktop sidebar & Mobile drawer)
+  const connectionSidebarContent = (
+    <div className="space-y-4">
+      {/* Card 1: Warm White Anonymous Profile Card */}
+      <Card variant="paper" padding="md" className="space-y-4">
+        <div className="flex items-center gap-3.5">
+          <AnonymousSeal code={box.code} size="md" />
+          <div className="min-w-0">
+            <h2 className="font-display text-[20px] font-extrabold text-[#24212D] leading-tight">
+              {box.anonName}
+            </h2>
+            <p className="text-[12.5px] font-medium text-[#6E6878] mt-0.5 truncate">
+              {box.codename}
+            </p>
+          </div>
+        </div>
+
+        <div className="h-px bg-[#E8E0D9]" />
+
+        <dl className="space-y-2.5 text-[13px]">
+          <div className="flex items-start justify-between gap-3">
+            <dt className="text-[#6E6878] font-medium shrink-0">
+              Ngành &amp; khóa
+            </dt>
+            <dd className="font-semibold text-[#24212D] text-right leading-snug">
+              {box.layer2?.major}
+            </dd>
+          </div>
+
+          {box.layer2?.club ? (
+            <div className="flex items-start justify-between gap-3">
+              <dt className="text-[#6E6878] font-medium shrink-0">
+                Câu lạc bộ
+              </dt>
+              <dd className="font-semibold text-[#24212D] text-right leading-snug">
+                {box.layer2.club}
+              </dd>
+            </div>
+          ) : null}
+
+          {mutualCount > 0 ? (
+            <div className="flex items-center justify-between gap-3 pt-0.5">
+              <dt className="text-[#6E6878] font-medium shrink-0">Bạn chung</dt>
+              <dd className="flex items-center gap-1.5">
+                <div className="flex -space-x-1.5">
+                  {mutualInitials.map((ini, idx) => (
+                    <span
+                      key={`${ini}-${idx}`}
+                      className={`w-7 h-7 rounded-full border-2 border-white font-display text-[10px] font-extrabold flex items-center justify-center shadow-xs ${
+                        MUTUAL_AVATAR_STYLES[idx % MUTUAL_AVATAR_STYLES.length]
+                      }`}
+                    >
+                      {ini}
+                    </span>
+                  ))}
+                </div>
+                {extraMutualCount > 0 ? (
+                  <span className="text-[12px] font-bold text-[#5C5668]">
+                    +{extraMutualCount}
+                  </span>
+                ) : null}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      </Card>
+
+      {/* Card 2: Deep Ink Shared Signals Feature Card */}
+      <Card variant="ink" padding="md" className="overflow-hidden space-y-4">
+        <NodeConstellation
+          tone="ink"
+          className="absolute -bottom-8 -right-6 w-36 h-36 opacity-70"
+        />
+
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <h3 className="font-display text-[15.5px] font-extrabold text-white">
+            {signalCount} điểm chung được tìm thấy
+          </h3>
+          <BarChart3 className="w-4 h-4 text-[#F47461] shrink-0" />
+        </div>
+
+        <div className="relative z-10 space-y-3.5 text-[12.5px]">
+          {/* Shared or Target Interests */}
+          <div className="space-y-0.5">
+            <p className="font-display font-bold text-white leading-snug">
+              {sharedGoalsList.length > 0
+                ? `Cùng quan tâm: ${sharedGoalsList.join(' · ')}`
+                : `Chủ đề quan tâm: ${(box.learningGoals || []).join(' · ')}`}
+            </p>
+            <p className="text-white/75 leading-relaxed">
+              {sharedGoalsList.length > 0
+                ? 'Cả hai đều chọn chủ đề này, nên bạn có sẵn chuyện để mở lời.'
+                : 'Gợi ý chủ đề sẵn để bắt đầu cuộc trò chuyện tự nhiên.'}
+            </p>
+          </div>
+
+          {/* Shared Availability */}
+          <div className="space-y-0.5">
+            <p className="font-display font-bold text-white leading-snug">
+              {overlappingSlots.length} khung giờ trùng nhau
+            </p>
+            <p className="text-white/75 leading-relaxed">
+              {overlappingSlots.map((s) => s.shortLabel).join(' · ')}, đủ cho
+              một buổi gặp 18 phút.
+            </p>
+          </div>
+
+          {/* Mutual FTU Connections */}
+          {mutualCount > 0 ? (
+            <div className="space-y-0.5">
+              <p className="font-display font-bold text-white leading-snug">
+                {mutualCount} bạn chung tại FTU
+              </p>
+              <p className="text-white/75 leading-relaxed">
+                Có người quen chung nên cả hai đều dễ yên tâm hơn.
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </Card>
+
+      {/* Privacy & Anonymity Reassurance */}
+      <div className="flex items-start gap-2 px-1 text-[12px] text-[#6E6878] leading-relaxed">
+        <Lock className="w-3.5 h-3.5 text-[#921B3D] shrink-0 mt-0.5" />
+        <p>
+          Tên thật, ảnh rõ nét và mạng xã hội được ẩn cho đến khi cả hai đồng ý
+          giữ liên lạc sau buổi gặp.
+        </p>
+      </div>
+    </div>
+  );
+
   return (
     <motion.div
       key={`screen-4-${box.id}`}
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.25 }}
-      className="space-y-5"
+      transition={{ duration: 0.24 }}
+      className="space-y-4"
     >
-      {/* Top Context Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full mb-2">
-            <MessageSquareHeart className="w-3.5 h-3.5" />
-            Bước 4 · Mở danh tính cơ bản
-          </span>
-          <h1 className="text-[22px] sm:text-[26px] font-extrabold text-[#1F2937] tracking-tight">
-            Trò chuyện cùng{' '}
-            <span className="text-[#9B1C2E]">{box.anonName}</span>
-          </h1>
-        </div>
-        <p className="text-[12.5px] text-[#6B7280]">
-          {typeof box.matchScore === 'number' ? (
-            <>
-              Độ phù hợp{' '}
-              <strong className="text-[#9B1C2E]">{box.matchScore}%</strong> ·{' '}
-            </>
-          ) : null}
-          Thông tin liên hệ chỉ mở khi cả hai đồng ý sau buổi gặp
-        </p>
-      </div>
-
-      {/* 2-Column Desktop Workspace: Left 1/3 (4 cols), Right 2/3 (8 cols) */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-        {/* LEFT COLUMN (1/3): Layer 2 Progressive Disclosure Card */}
-        <aside className="md:col-span-4 bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_3px_18px_rgba(31,41,55,0.04)] space-y-4">
-          {/* Profile Header */}
-          <div className="flex items-center gap-3.5">
-            <BlurredAvatar
-              gradient={box.avatarGradient}
-              code={box.code}
-              size="md"
-            />
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2 py-0.5 rounded-full">
-                <BadgeCheck className="w-3 h-3 shrink-0" />
-                <span>Thông tin cơ bản</span>
-              </div>
-              <h2 className="text-[18px] font-extrabold text-[#1F2937] leading-tight mt-1">
-                {box.anonName}
-              </h2>
-              <p className="text-[12px] font-medium text-[#6B7280] truncate">
-                {box.codename}
-              </p>
-            </div>
-          </div>
-
-          <div className="h-px bg-[#1F2937]/[0.07]" />
-
-          {/* Progressive Info List */}
-          <div className="space-y-3">
-            <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.05] p-3">
-              <div className="text-[11px] font-bold text-[#6B7280] flex items-center gap-1.5 mb-0.5">
-                <GraduationCap className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                <span>Ngành học & Khóa</span>
-              </div>
-              <p className="text-[13.5px] font-bold text-[#1F2937]">
-                {box.layer2.major}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.05] p-3">
-              <div className="text-[11px] font-bold text-[#6B7280] flex items-center gap-1.5 mb-0.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                <span>Câu lạc bộ</span>
-              </div>
-              <p className="text-[13px] font-bold text-[#1F2937] leading-snug">
-                {box.layer2.club}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.05] p-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-[11px] font-bold text-[#6B7280] flex items-center gap-1.5 mb-0.5">
-                  <Users className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                  <span>Bạn chung</span>
-                </div>
-                <p className="text-[13.5px] font-bold text-[#1F2937]">
-                  {box.layer2.mutualCount} bạn chung tại FTU
-                </p>
-              </div>
-              <div className="flex -space-x-2 shrink-0">
-                {box.layer2.mutualInitials.map((ini, idx) => (
-                  <span
-                    key={`${ini}-${idx}`}
-                    className="w-7 h-7 rounded-full bg-white border-2 border-[#FAF8F6] text-[10px] font-extrabold text-[#9B1C2E] flex items-center justify-center shadow-xs"
-                  >
-                    {ini}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Real Synced Overlapping Slots */}
-            <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.05] p-3 space-y-2">
-              <div className="text-[11px] font-bold text-[#6B7280] flex items-center gap-1.5">
-                <CalendarClock className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                <span>Ca trống trùng nhau ({overlappingSlots.length})</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {overlappingSlots.map((slot) => (
-                  <span
-                    key={slot.id}
-                    className="text-[11.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2.5 py-1 rounded-xl"
-                  >
-                    {slot.shortLabel}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Privacy Lock Notice */}
-          <div className="rounded-2xl bg-[#FDF2F4]/70 border border-[#F5CFD6] p-3 flex items-start gap-2 text-[11.5px] text-[#9B1C2E] leading-relaxed">
-            <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            <span>
-              Tên thật, ảnh rõ nét và mạng xã hội được ẩn cho đến khi cả hai đồng ý giữ liên lạc sau buổi gặp 18 phút.
-            </span>
-          </div>
-        </aside>
-
-        {/* RIGHT COLUMN (2/3): Interactive Anti-Small-Talk Chat */}
-        <section className="md:col-span-8 bg-white rounded-3xl border border-[#1F2937]/[0.07] shadow-[0_3px_18px_rgba(31,41,55,0.04)] flex flex-col overflow-hidden h-[580px] md:h-[620px]">
-          {/* Chat Header */}
-          <div className="px-4 sm:px-5 py-3.5 border-b border-[#1F2937]/[0.07] bg-white flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <BlurredAvatar
-                gradient={box.avatarGradient}
-                code={box.code}
-                size="sm"
-              />
+      {/* Mobile & Tablet (< lg): Compact Collapsible Connection Summary (Prioritizes Conversation) */}
+      <div className="lg:hidden">
+        <Card variant="paper" padding="none" className="overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setMobileProfileOpen((prev) => !prev)}
+            aria-expanded={mobileProfileOpen}
+            className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#FBF8F4] transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <AnonymousSeal code={box.code} size="sm" />
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-[14.5px] font-extrabold text-[#1F2937]">
+                  <span className="font-display text-[15px] font-extrabold text-[#24212D]">
                     {box.anonName}
-                  </h3>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#15803D]">
-                    <span className="w-2 h-2 rounded-full bg-[#15803D]" />
-                    Đang hoạt động
                   </span>
+                  <Badge variant="burgundy" size="sm">
+                    {overlappingSlots.length} ca trùng
+                  </Badge>
                 </div>
-                <p className="text-[11.5px] text-[#6B7280] truncate">
-                  {box.layer2.major}
+                <p className="text-[12px] text-[#6E6878] truncate mt-0.5">
+                  {box.layer2?.major}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {peerReplyCount >= 2 ? (
-                <button
-                  type="button"
-                  onClick={onProceedToMeetup}
-                  className="inline-flex items-center gap-1 text-[11px] sm:text-[11.5px] font-bold text-white bg-[#9B1C2E] hover:bg-[#7E1423] px-2.5 sm:px-3 py-1.5 rounded-full transition-colors cursor-pointer shadow-xs whitespace-nowrap"
-                >
-                  <Coffee className="w-3.5 h-3.5" />
-                  <span>Hẹn gặp 18 phút</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              ) : null}
+            <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#921B3D] shrink-0">
+              <span>{mobileProfileOpen ? 'Thu gọn' : 'Hồ sơ'}</span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  mobileProfileOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </span>
+          </button>
 
-              {/* Small Block / Report Button */}
-              <button
-                type="button"
+          <AnimatePresence initial={false}>
+            {mobileProfileOpen ? (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden border-t border-[#E8E0D9] p-4 bg-[#F7F2EC]/60"
+              >
+                {connectionSidebarContent}
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </Card>
+      </div>
+
+      {/* Main Two-Column Desktop Workspace: Left Sidebar (~33%, 4 cols) + Right Conversation (~67%, 8 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        {/* LEFT SIDEBAR (Desktop >= lg) */}
+        <aside className="hidden lg:block lg:col-span-4">
+          {connectionSidebarContent}
+        </aside>
+
+        {/* RIGHT PANEL: Spacious Conversation Workspace */}
+        <section className="lg:col-span-8">
+          <Card
+            variant="paper"
+            padding="none"
+            className="flex flex-col overflow-hidden h-[calc(100dvh-220px)] min-h-[520px] max-h-[650px]"
+          >
+            {/* Conversation Header (Zero fake online status — typing shown ONLY when isTyping is true) */}
+            <header className="px-4 sm:px-5 py-3.5 border-b border-[#E8E0D9] bg-white flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <AnonymousSeal code={box.code} size="sm" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="font-display text-[15.5px] font-extrabold text-[#24212D] leading-tight">
+                      {box.anonName}
+                    </h1>
+                    {isTyping ? (
+                      <Badge
+                        variant="signal"
+                        size="sm"
+                        dot
+                        dotColor="bg-[#F47461] animate-pulse"
+                      >
+                        Đang nhập...
+                      </Badge>
+                    ) : (
+                      <Badge variant="sample" size="sm">
+                        Ẩn danh
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-[#6E6878] truncate mt-0.5">
+                    {box.layer2?.major}
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                variant="outline"
+                size="xs"
+                radius="pill"
                 onClick={() => {
                   setReportSubmitted(false);
                   setSelectedReportReason(CHAT_REPORT_REASONS[0]);
                   setIsReportModalOpen(true);
                 }}
                 title="Chặn hoặc báo cáo hành vi không phù hợp"
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6B7280] hover:text-[#9B1C2E] bg-[#FAF8F6] hover:bg-[#FDF2F4] border border-[#1F2937]/10 hover:border-[#F5CFD6] px-2.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap"
+                className="text-[#5C5668] shrink-0"
               >
-                <Flag className="w-3 h-3 shrink-0" />
+                <Flag className="w-3.5 h-3.5 shrink-0" />
                 <span>Chặn / Báo cáo</span>
-              </button>
-            </div>
-          </div>
+              </Button>
+            </header>
 
-          {/* Chat Messages Stream */}
-          <div
-            ref={chatStreamRef}
-            className="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-3.5 bg-[#FAF8F6]/55"
-          >
-            {messages.map((msg) => {
-              if (msg.sender === 'system') {
-                return (
-                  <div
-                    key={msg.id}
-                    className="mx-auto max-w-md text-center text-[12px] font-medium text-[#6B7280] bg-white border border-[#1F2937]/[0.07] rounded-2xl px-4 py-2.5 shadow-[0_1px_4px_rgba(0,0,0,0.02)]"
-                  >
-                    {msg.text}
-                  </div>
-                );
-              }
-
-              if (msg.sender === 'meetup_cta') {
-                return (
-                  <motion.div
-                    key={msg.id}
-                    initial={{ opacity: 0, y: 12, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-                    className="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-[#9B1C2E] to-[#B8253A] text-white shadow-[0_12px_28px_-8px_rgba(155,28,46,0.55)] space-y-3"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center shrink-0">
-                        <Coffee className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <span className="text-[10.5px] font-bold uppercase tracking-wider text-white/80">
-                          Gợi ý buổi gặp ngắn
-                        </span>
-                        <p className="text-[14.5px] sm:text-[15px] font-extrabold leading-snug mt-0.5">
-                          {dynamicMeetupPrompt}
-                        </p>
-                      </div>
+            {/* Chat Messages Stream / Expressive Empty State */}
+            <div
+              ref={chatStreamRef}
+              className="flex-1 overflow-y-auto custom-scroll px-4 sm:px-6 py-5 space-y-4 bg-[#FBF8F4]/55"
+            >
+              {!hasExchangedMessages ? (
+                /* EMPTY CHAT STATE: "Hai tín hiệu vừa tìm thấy nhau." */
+                <div className="min-h-full flex flex-col items-center justify-center text-center py-4 space-y-5">
+                  <div className="space-y-3 max-w-md">
+                    <div className="flex justify-center">
+                      <SignalPair
+                        leftLabel="Bạn"
+                        rightLabel={box.code}
+                        size="sm"
+                      />
                     </div>
+                    <h2 className="font-display text-[22px] sm:text-[24px] font-extrabold text-[#24212D] tracking-[-0.02em] leading-snug">
+                      Hai tín hiệu vừa tìm thấy nhau.
+                    </h2>
+                    <p className="text-[13.5px] text-[#5C5668] leading-relaxed">
+                      Bạn có 18 phút khi gặp. Mở lời bằng một câu hỏi nhỏ, hoặc
+                      chọn một gợi ý bên dưới.
+                    </p>
+                  </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
-                      <button
+                  {/* Interactive Pastel Conversation Starters (from existing debate answers) */}
+                  <div className="w-full max-w-xl space-y-2.5 text-left">
+                    {icebreakers.map((ice, idx) => (
+                      <motion.button
+                        key={ice.id}
                         type="button"
-                        onClick={onProceedToMeetup}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-[#FAF8F6] text-[#9B1C2E] font-extrabold text-[13.5px] px-5 py-2.5 rounded-xl transition-all active:scale-98 cursor-pointer shadow-sm"
+                        disabled={isTyping}
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.99 }}
+                        onClick={() =>
+                          sendUserMessage(ice.text, { icebreakerId: ice.id })
+                        }
+                        className={`w-full rounded-[16px] border px-4 py-3 text-left transition-all cursor-pointer disabled:opacity-50 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 ${
+                          STARTER_TINTS[idx % STARTER_TINTS.length]
+                        }`}
                       >
-                        <span>Chọn giờ gặp 18 phút</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                      <span className="text-[11.5px] text-white/85 font-medium">
-                        Hoặc tiếp tục trò chuyện thêm tại đây.
+                        <span className="text-eyebrow text-[#921B3D] shrink-0">
+                          {ice.tag}
+                        </span>
+                        <span className="text-[13.5px] font-medium text-[#24212D] leading-snug">
+                          {ice.text}
+                        </span>
+                      </motion.button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                /* EXCHANGED MESSAGES STREAM */
+                exchangedMessages.map((msg) => {
+                  if (msg.sender === 'meetup_cta') {
+                    return (
+                      <motion.div
+                        key={msg.id}
+                        initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ duration: 0.24 }}
+                        className="rounded-[22px] p-4 sm:p-5 bg-[#24212D] text-white border border-white/10 shadow-[var(--shadow-ink)] space-y-3"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-[14px] bg-[#921B3D] text-white flex items-center justify-center shrink-0">
+                            <Coffee className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <span className="text-eyebrow text-[#F47461]">
+                              Gợi ý buổi gặp ngắn
+                            </span>
+                            <p className="font-display text-[15px] font-extrabold leading-snug mt-0.5 text-white">
+                              {dynamicMeetupPrompt}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                          <Button
+                            variant="coral"
+                            size="sm"
+                            radius="md"
+                            onClick={onProceedToMeetup}
+                            className="font-display font-extrabold"
+                          >
+                            <CalendarClock className="w-4 h-4 shrink-0" />
+                            <span>Chọn giờ gặp 18 phút</span>
+                            <ArrowRight className="w-4 h-4 shrink-0" />
+                          </Button>
+                          <span className="text-[12px] text-white/75">
+                            Hoặc tiếp tục trò chuyện thêm tại đây.
+                          </span>
+                        </div>
+                      </motion.div>
+                    );
+                  }
+
+                  const isUser = msg.sender === 'user';
+                  return (
+                    <motion.div
+                      key={msg.id}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.18 }}
+                      className={`flex items-end gap-2.5 ${
+                        isUser ? 'justify-end' : 'justify-start'
+                      }`}
+                    >
+                      {!isUser ? (
+                        <AnonymousSeal code={box.code} size="xs" />
+                      ) : null}
+
+                      <div
+                        className={`flex flex-col max-w-[82%] sm:max-w-[74%] ${
+                          isUser ? 'items-end' : 'items-start'
+                        }`}
+                      >
+                        <div
+                          className={`rounded-[18px] px-4 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap break-words ${
+                            isUser
+                              ? 'bg-[#921B3D] text-white rounded-br-[6px] shadow-[0_6px_16px_-6px_rgba(146,27,61,0.45)]'
+                              : 'bg-white text-[#24212D] border border-[#E8E0D9] rounded-bl-[6px] shadow-[0_2px_8px_rgba(36,33,45,0.04)]'
+                          }`}
+                        >
+                          {msg.text}
+                        </div>
+
+                        {/* Clear Timestamp Row */}
+                        <div
+                          className={`mt-1 flex items-center gap-1 text-[11px] font-medium text-[#6E6878] px-1 ${
+                            isUser ? 'justify-end' : 'justify-start'
+                          }`}
+                        >
+                          {isUser ? (
+                            <>
+                              <CheckCheck className="w-3.5 h-3.5 text-[#15803D]" />
+                              <span>
+                                Đã gửi{msg.timestamp ? ` · ${msg.timestamp}` : ''}
+                              </span>
+                            </>
+                          ) : (
+                            <span>
+                              {box.anonName}
+                              {msg.timestamp ? ` · ${msg.timestamp}` : ''}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })
+              )}
+
+              {/* Live Typing Indicator (strictly driven by isTyping state) */}
+              <AnimatePresence>
+                {isTyping ? (
+                  <motion.div
+                    key="typing-indicator"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="flex items-center gap-2.5 justify-start"
+                  >
+                    <AnonymousSeal code={box.code} size="xs" />
+                    <div className="bg-white border border-[#E8E0D9] rounded-full px-3.5 py-2 inline-flex items-center gap-2 text-[12px] font-medium text-[#5C5668] shadow-xs">
+                      <span className="inline-flex items-center gap-1">
+                        <motion.span
+                          animate={{ y: [0, -3, 0] }}
+                          transition={{
+                            duration: 0.6,
+                            repeat: Infinity,
+                            delay: 0,
+                          }}
+                          className="w-1.5 h-1.5 rounded-full bg-[#921B3D]"
+                        />
+                        <motion.span
+                          animate={{ y: [0, -3, 0] }}
+                          transition={{
+                            duration: 0.6,
+                            repeat: Infinity,
+                            delay: 0.15,
+                          }}
+                          className="w-1.5 h-1.5 rounded-full bg-[#F47461]"
+                        />
+                        <motion.span
+                          animate={{ y: [0, -3, 0] }}
+                          transition={{
+                            duration: 0.6,
+                            repeat: Infinity,
+                            delay: 0.3,
+                          }}
+                          className="w-1.5 h-1.5 rounded-full bg-[#B9A5EF]"
+                        />
                       </span>
+                      <span>{box.anonName} đang nhập...</span>
                     </div>
                   </motion.div>
-                );
-              }
+                ) : null}
+              </AnimatePresence>
+            </div>
 
-              const isUser = msg.sender === 'user';
-              return (
-                <motion.div
-                  key={msg.id}
-                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.2 }}
-                  className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div
-                    className={`max-w-[84%] sm:max-w-[76%] rounded-2xl px-4 py-2.5 text-[13.5px] leading-relaxed ${
-                      isUser
-                        ? 'bg-[#9B1C2E] text-white rounded-br-md shadow-sm shadow-[#9B1C2E]/25'
-                        : 'bg-white text-[#1F2937] border border-[#1F2937]/[0.08] rounded-bl-md shadow-[0_2px_8px_rgba(31,41,55,0.03)]'
-                    }`}
+            {/* Bottom Composer Bar: Soft Small-Talk Helper + Subordinate Starters + Multi-line Input + Send + Hẹn gặp 18 phút */}
+            <div className="px-3.5 sm:px-5 py-3.5 border-t border-[#E8E0D9] bg-white space-y-2.5 shrink-0">
+              {/* Softened Anti-Small-Talk Suggestion Panel */}
+              <AnimatePresence>
+                {pendingSmallTalk ? (
+                  <motion.div
+                    key="small-talk-rescue"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
+                    className="rounded-[16px] bg-[#FEF3C7]/85 border border-[#FDE68A] p-3 space-y-2"
                   >
-                    {!isUser ? (
-                      <div className="text-[10.5px] font-bold text-[#9B1C2E] mb-0.5">
-                        {box.anonName}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2 text-[12.5px] text-[#24212D]">
+                        <Lightbulb className="w-4 h-4 text-[#9A4207] shrink-0 mt-0.5" />
+                        <p className="leading-snug">
+                          <strong className="text-[#9A4207]">
+                            Gợi ý mở lời tự nhiên hơn:
+                          </strong>{' '}
+                          Câu &ldquo;{pendingSmallTalk}&rdquo; hơi ngắn — bạn có
+                          thể chọn một chủ đề gợi ý hoặc vẫn gửi câu này.
+                        </p>
                       </div>
-                    ) : null}
-                    <p>{msg.text}</p>
-                  </div>
-                </motion.div>
-              );
-            })}
-
-            {/* Typing Indicator */}
-            <AnimatePresence>
-              {isTyping ? (
-                <motion.div
-                  key="typing-indicator"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="flex justify-start"
-                >
-                  <div className="bg-white border border-[#1F2937]/[0.08] rounded-2xl rounded-bl-md px-4 py-2.5 inline-flex items-center gap-2 text-[12px] font-semibold text-[#6B7280] shadow-xs">
-                    <span>{box.anonName} đang nhập</span>
-                    <span className="inline-flex items-center gap-1">
-                      <motion.span
-                        animate={{ y: [0, -3, 0] }}
-                        transition={{ duration: 0.6, repeat: Infinity, delay: 0 }}
-                        className="w-1.5 h-1.5 rounded-full bg-[#9B1C2E]"
-                      />
-                      <motion.span
-                        animate={{ y: [0, -3, 0] }}
-                        transition={{
-                          duration: 0.6,
-                          repeat: Infinity,
-                          delay: 0.15,
-                        }}
-                        className="w-1.5 h-1.5 rounded-full bg-[#9B1C2E]"
-                      />
-                      <motion.span
-                        animate={{ y: [0, -3, 0] }}
-                        transition={{
-                          duration: 0.6,
-                          repeat: Infinity,
-                          delay: 0.3,
-                        }}
-                        className="w-1.5 h-1.5 rounded-full bg-[#9B1C2E]"
-                      />
-                    </span>
-                  </div>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </div>
-
-          {/* Bottom Composer Area: Soft Anti-Small-Talk "Cứu bí mở lời" + 3 Quick Icebreakers + Input */}
-          <div className="p-3.5 sm:p-4 border-t border-[#1F2937]/[0.07] bg-white space-y-3 shrink-0">
-            {/* Softened Anti-Small-Talk Suggestion Panel */}
-            <AnimatePresence>
-              {pendingSmallTalk ? (
-                <motion.div
-                  key="small-talk-rescue"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  className="rounded-2xl bg-amber-50 border border-amber-300/80 p-3 space-y-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2 text-[12px] text-amber-950">
-                      <Lightbulb className="w-4 h-4 text-[#9B1C2E] shrink-0 mt-0.5" />
-                      <p className="font-semibold leading-snug">
-                        <strong className="text-[#9B1C2E]">Gợi ý mở đầu tự nhiên hơn:</strong>{' '}
-                        Câu &ldquo;{pendingSmallTalk}&rdquo; khá ngắn — bạn có thể chọn một chủ đề bên dưới để dễ bắt chuyện hơn.
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setPendingSmallTalk('')}
+                        aria-label="Đóng gợi ý"
+                        className="text-[#9A4207] hover:text-[#24212D] cursor-pointer shrink-0"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setPendingSmallTalk('')}
-                      aria-label="Đóng gợi ý"
-                      className="text-amber-800 hover:text-[#9B1C2E] cursor-pointer shrink-0"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        sendUserMessage(pendingSmallTalk, {
-                          bypassSmallTalk: true,
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#1F2937] bg-white hover:bg-[#FAF8F6] border border-[#1F2937]/15 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
-                    >
-                      <span>Vẫn gửi tin này</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                    <span className="text-[11px] text-amber-900/80 font-medium">
-                      hoặc chọn một gợi ý bên dưới
-                    </span>
-                  </div>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        radius="md"
+                        onClick={() =>
+                          sendUserMessage(pendingSmallTalk, {
+                            bypassSmallTalk: true,
+                          })
+                        }
+                      >
+                        <span>Vẫn gửi tin này</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
 
-            {/* 3 Quick-Send Debate Icebreaker Buttons */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-bold text-[#6B7280]">
-                <span>Gợi ý mở đầu từ câu hỏi trước</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {icebreakers.map((ice) => {
-                  const isUsed = usedIcebreakers.includes(ice.id);
-                  return (
+              {/* Subordinate Unused Starter Chips (only once conversation started & unused items remain) */}
+              {hasExchangedMessages && unusedIcebreakers.length > 0 ? (
+                <div className="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-0.5">
+                  <span className="text-[11px] font-semibold text-[#6E6878] shrink-0">
+                    Gợi ý:
+                  </span>
+                  {unusedIcebreakers.map((ice) => (
                     <button
                       key={ice.id}
                       type="button"
@@ -880,55 +1142,75 @@ export default function Screen4Layer2Chat({
                       onClick={() =>
                         sendUserMessage(ice.text, { icebreakerId: ice.id })
                       }
-                      className={`text-left p-2.5 rounded-2xl border text-[11.5px] leading-snug transition-all cursor-pointer disabled:opacity-50 ${
-                        pendingSmallTalk && !isUsed
-                          ? 'bg-[#FDF2F4] border-[#9B1C2E] text-[#9B1C2E] ring-2 ring-[#9B1C2E]/15 font-semibold'
-                          : isUsed
-                            ? 'bg-[#FAF8F6] border-[#1F2937]/[0.06] text-[#9CA3AF]'
-                            : 'bg-[#FAF8F6] hover:bg-[#FDF2F4] border-[#1F2937]/[0.08] hover:border-[#9B1C2E]/40 text-[#1F2937] font-medium'
+                      className={`inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-1 rounded-full border transition-colors cursor-pointer disabled:opacity-50 shrink-0 max-w-[260px] truncate ${
+                        pendingSmallTalk
+                          ? 'bg-[#FBF0F3] border-[#921B3D] text-[#921B3D] font-semibold'
+                          : 'bg-[#FBF8F4] hover:bg-[#EFEAFD] border-[#E8E0D9] text-[#24212D]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-[#9B1C2E]">
-                          {ice.tag}
-                        </span>
-                        {isUsed ? (
-                          <Check className="w-3 h-3 text-[#15803D] shrink-0" />
-                        ) : null}
-                      </div>
-                      <p className="line-clamp-2">{ice.text}</p>
+                      <span className="truncate">{ice.text}</span>
                     </button>
-                  );
-                })}
-              </div>
-            </div>
+                  ))}
+                </div>
+              ) : null}
 
-            {/* Text Input Form */}
-            <form onSubmit={handleSubmit} className="flex items-center gap-2">
-              <input
-                type="text"
-                value={inputValue}
-                onChange={(e) => {
-                  setInputValue(e.target.value);
-                  if (pendingSmallTalk) setPendingSmallTalk('');
-                }}
-                placeholder="Nhập tin nhắn của bạn..."
-                className="flex-1 rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/12 focus:border-[#9B1C2E] focus:ring-3 focus:ring-[#9B1C2E]/12 px-4 py-2.5 text-[13.5px] font-medium text-[#1F2937] placeholder:text-[#9CA3AF] outline-none transition-all"
-              />
-              <button
-                type="submit"
-                disabled={!inputValue.trim() || isTyping}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#9B1C2E] hover:bg-[#7E1423] disabled:bg-[#9B1C2E]/40 text-white font-bold text-[13.5px] transition-all active:scale-95 cursor-pointer shrink-0"
+              {/* Composer Form: Multi-line Textarea (Enter send / Shift+Enter newline) + Dedicated Send + Hẹn gặp 18 phút */}
+              <form
+                onSubmit={handleSubmit}
+                className="flex flex-col sm:flex-row sm:items-end gap-2"
               >
-                <Send className="w-4 h-4" />
-                <span className="hidden sm:inline">Gửi</span>
-              </button>
-            </form>
-          </div>
+                <div className="flex items-end gap-2 flex-1 min-w-0">
+                  <textarea
+                    ref={composerRef}
+                    rows={1}
+                    value={inputValue}
+                    onChange={(e) => {
+                      setInputValue(e.target.value);
+                      if (pendingSmallTalk) setPendingSmallTalk('');
+                    }}
+                    onKeyDown={handleComposerKeyDown}
+                    placeholder="Nhập tin nhắn của bạn..."
+                    aria-label="Nhập tin nhắn của bạn"
+                    className="flex-1 min-w-0 resize-none overflow-hidden rounded-[14px] bg-[#FBF8F4] border border-[#E8E0D9] focus:bg-white focus:border-[#921B3D] focus:ring-4 focus:ring-[#921B3D]/12 px-4 py-2.5 text-[14px] text-[#24212D] placeholder:text-[#6E6878] outline-none transition-all leading-relaxed"
+                  />
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="md"
+                    radius="md"
+                    disabled={!inputValue.trim() || isTyping}
+                    aria-label="Gửi tin nhắn"
+                    className="shrink-0 px-4"
+                  >
+                    {isTyping ? (
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    ) : (
+                      <Send className="w-4 h-4 shrink-0" />
+                    )}
+                    <span className="hidden xs:inline sm:inline">Gửi</span>
+                  </Button>
+                </div>
+
+                {/* Prominent but Secondary "Hẹn gặp 18 phút" CTA */}
+                <Button
+                  type="button"
+                  variant={peerReplyCount >= 2 ? 'ink' : 'soft'}
+                  size="md"
+                  radius="md"
+                  onClick={onProceedToMeetup}
+                  className="w-full sm:w-auto shrink-0 font-display font-bold"
+                >
+                  <span>Hẹn gặp 18 phút</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </Button>
+              </form>
+            </div>
+          </Card>
         </section>
       </div>
 
-      {/* Simulated Block / Report Modal */}
+      {/* Preserved Simulated Block / Report Safety Modal */}
       <AnimatePresence>
         {isReportModalOpen ? (
           <motion.div
@@ -936,28 +1218,31 @@ export default function Screen4Layer2Chat({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#1F2937]/55 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#24212D]/60 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setIsReportModalOpen(false)}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Chặn hoặc báo cáo ${box.anonName}`}
               initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 12 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-white rounded-3xl p-6 border border-[#1F2937]/[0.08] shadow-2xl space-y-4"
+              className="w-full max-w-md bg-white rounded-[28px] p-6 border border-[#E8E0D9] shadow-2xl space-y-4 text-[#24212D]"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-[#FDF2F4] text-[#9B1C2E] flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-[14px] bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3] flex items-center justify-center shrink-0">
                     <ShieldAlert className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#9B1C2E]">
+                    <span className="text-eyebrow text-[#BE123C]">
                       An toàn cộng đồng · Dữ liệu mẫu
                     </span>
-                    <h3 className="text-[16px] font-extrabold text-[#1F2937]">
+                    <h3 className="font-display text-[17px] font-extrabold text-[#24212D] mt-0.5">
                       {reportSubmitted
-                        ? 'Đã chặn và ghi nhận báo cáo'
+                        ? 'Đã ghi nhận báo cáo (Mô phỏng)'
                         : `Chặn hoặc báo cáo ${box.anonName}`}
                     </h3>
                   </div>
@@ -966,7 +1251,7 @@ export default function Screen4Layer2Chat({
                   type="button"
                   onClick={() => setIsReportModalOpen(false)}
                   aria-label="Đóng hộp thoại"
-                  className="w-8 h-8 rounded-full bg-[#FAF8F6] hover:bg-[#FDF2F4] text-[#6B7280] flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#FBF8F4] hover:bg-[#FBF0F3] text-[#5C5668] hover:text-[#921B3D] border border-[#E8E0D9] flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -974,8 +1259,10 @@ export default function Screen4Layer2Chat({
 
               {!reportSubmitted ? (
                 <div className="space-y-3.5">
-                  <p className="text-[12.5px] text-[#6B7280] leading-relaxed">
-                    Nếu cuộc trò chuyện khiến bạn không thoải mái, bạn có thể dừng ngay. Báo cáo sẽ được ghi nhận để rà soát độ tin cậy của tài khoản.
+                  <p className="text-[13px] text-[#5C5668] leading-relaxed">
+                    Nếu cuộc trò chuyện khiến bạn không thoải mái, bạn có thể
+                    dừng ngay. Trong bản demo này, báo cáo được mô phỏng để minh
+                    họa luồng bảo vệ an toàn cộng đồng.
                   </p>
 
                   <div className="space-y-2">
@@ -986,72 +1273,85 @@ export default function Screen4Layer2Chat({
                           key={reason}
                           type="button"
                           onClick={() => setSelectedReportReason(reason)}
-                          className={`w-full text-left p-3 rounded-2xl border text-[12.5px] font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                          className={`w-full text-left p-3 rounded-[14px] border text-[13px] font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
                             picked
-                              ? 'bg-[#FDF2F4] border-[#9B1C2E] text-[#9B1C2E]'
-                              : 'bg-[#FAF8F6] border-[#1F2937]/[0.08] text-[#1F2937]'
+                              ? 'bg-[#FBF0F3] border-[#921B3D] text-[#921B3D]'
+                              : 'bg-[#FBF8F4] border-[#E8E0D9] text-[#24212D] hover:border-[#921B3D]/40'
                           }`}
                         >
                           <span>{reason}</span>
                           <span
                             className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                               picked
-                                ? 'bg-[#9B1C2E] border-[#9B1C2E] text-white'
-                                : 'border-[#1F2937]/20 bg-white'
+                                ? 'bg-[#921B3D] border-[#921B3D] text-white'
+                                : 'border-[#D6CBC0] bg-white'
                             }`}
                           >
-                            {picked ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : null}
+                            {picked ? (
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            ) : null}
                           </span>
                         </button>
                       );
                     })}
                   </div>
 
-                  <div className="flex items-center gap-2 pt-1">
-                    <button
-                      type="button"
+                  <div className="flex items-center gap-2.5 pt-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      radius="md"
+                      fullWidth
                       onClick={() => setIsReportModalOpen(false)}
-                      className="flex-1 py-2.5 px-3 rounded-2xl bg-[#FAF8F6] text-[#1F2937] font-bold text-[13px] cursor-pointer"
                     >
                       Hủy
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      radius="md"
+                      fullWidth
                       onClick={handleConfirmReport}
-                      className="flex-1 py-2.5 px-3 rounded-2xl bg-[#9B1C2E] hover:bg-[#7E1423] text-white font-bold text-[13px] cursor-pointer"
                     >
                       Xác nhận Chặn / Báo cáo
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="rounded-2xl bg-[#15803D]/10 border border-[#15803D]/25 p-3.5 text-[12.5px] text-[#15803D] font-semibold flex items-start gap-2">
+                  <div className="rounded-[16px] bg-[#ECFDF3] border border-[#BBF7D0] p-3.5 text-[13px] text-[#15803D] font-semibold flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>
-                      Đã ghi nhận báo cáo mẫu (Lý do: &ldquo;{selectedReportReason}&rdquo;). Cuộc trò chuyện với {box.anonName} đã bị chặn.
+                      Chế độ mô phỏng: Đã ghi nhận báo cáo mẫu (Lý do: &ldquo;
+                      {selectedReportReason}&rdquo;). Thao tác chặn trong bản
+                      demo chỉ mang tính minh họa — chọn &ldquo;Chọn hồ sơ
+                      khác&rdquo; để rời cuộc trò chuyện với {box.anonName}.
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
+                  <div className="flex items-center gap-2.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      radius="md"
+                      fullWidth
                       onClick={() => setIsReportModalOpen(false)}
-                      className="flex-1 py-2.5 px-3 rounded-2xl bg-[#FAF8F6] text-[#1F2937] font-bold text-[13px] cursor-pointer"
                     >
                       Đóng
-                    </button>
+                    </Button>
                     {onReturnToBlindBoxes ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        radius="md"
+                        fullWidth
                         onClick={() => {
                           setIsReportModalOpen(false);
                           onReturnToBlindBoxes();
                         }}
-                        className="flex-1 py-2.5 px-3 rounded-2xl bg-[#9B1C2E] text-white font-bold text-[13px] cursor-pointer"
                       >
                         Chọn hồ sơ khác
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 </div>

@@ -290,20 +290,12 @@ export default function Screen1Onboarding({
               ) : null}
             </div>
 
-            <AnimatePresence mode="wait">
-              {showInvalidHint ? (
-                <motion.p
-                  key="invalid"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="text-[12.5px] font-semibold text-[#BE123C] flex items-center gap-1.5"
-                >
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>Vui lòng dùng email có đuôi @ftu.edu.vn.</span>
-                </motion.p>
-              ) : null}
-            </AnimatePresence>
+            {showInvalidHint ? (
+              <p className="text-[12.5px] font-semibold text-[#BE123C] flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>Vui lòng dùng email có đuôi @ftu.edu.vn.</span>
+              </p>
+            ) : null}
 
             {/* Compact helper + Quick-fill sample trigger */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">

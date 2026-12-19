@@ -6,8 +6,8 @@ export const STEP_ITEMS = [
   { id: 1, title: 'Xác thực', subtitle: 'Email FTU' },
   { id: 2, title: 'Hồ sơ', subtitle: 'Chủ đề · giờ rảnh' },
   { id: 3, title: 'Ghép cặp', subtitle: 'Tìm người trùng nhịp' },
-  { id: 4, title: 'Mở danh tính', subtitle: 'Trò chuyện ẩn danh' },
-  { id: 5, title: 'Trò chuyện', subtitle: '18 phút ngoài đời' },
+  { id: 4, title: 'Mở lời', subtitle: 'Trò chuyện ẩn danh' },
+  { id: 5, title: 'Hẹn gặp', subtitle: '18 phút ngoài đời' },
 ];
 
 export default function StepTimeline({

@@ -31,12 +31,15 @@ export default function App() {
   const [debateAnswers, setDebateAnswers] = useState(INITIAL_STATE.debateAnswers);
   // Isolated per-box chat history map (cleared completely on Reset Demo)
   const [chatSessionsByBox, setChatSessionsByBox] = useState({});
+  // Isolated per-box Step 5 meetup draft preferences (preserved across Step 5 <-> Step 4)
+  const [meetupDraftByBox, setMeetupDraftByBox] = useState({});
   // Incremented on Reset Demo or switching Blind Boxes so pending API requests cleanly abort
   const [sessionId, setSessionId] = useState(0);
 
   const handleResetDemo = () => {
     setSessionId((prev) => prev + 1);
     setChatSessionsByBox({});
+    setMeetupDraftByBox({});
     setStep(INITIAL_STATE.step);
     setEmail(INITIAL_STATE.email);
     setShieldEnabled(INITIAL_STATE.shieldEnabled);
@@ -70,6 +73,13 @@ export default function App() {
     setChatSessionsByBox((prev) => ({
       ...prev,
       [boxId]: sessionData,
+    }));
+  }, []);
+
+  const handlePersistMeetupDraft = useCallback((boxId, draftData) => {
+    setMeetupDraftByBox((prev) => ({
+      ...prev,
+      [boxId]: draftData,
     }));
   }, []);
 
@@ -115,6 +125,9 @@ export default function App() {
             hiddenClass={hiddenClass}
             selectedTags={selectedTags}
             selectedSlots={selectedSlots}
+            unlockedBox={selectedBox}
+            unlockedDebateAnswers={debateAnswers}
+            onResumeLayer2={() => setStep(4)}
             onBackToSchedule={() => setStep(2)}
             onApplySampleSchedule={() =>
               setSelectedSlots([...SAMPLE_SCHEDULE_SLOTS])
@@ -140,6 +153,11 @@ export default function App() {
                 delete next[activeBoxId];
                 return next;
               });
+              setMeetupDraftByBox((prev) => {
+                const next = { ...prev };
+                delete next[activeBoxId];
+                return next;
+              });
               setSelectedBox(null);
               setStep(3);
             }}
@@ -151,6 +169,8 @@ export default function App() {
             key={`step-5-${activeBoxId}-${sessionId}`}
             selectedBox={selectedBox}
             selectedSlots={selectedSlots}
+            initialDraft={meetupDraftByBox[activeBoxId] || null}
+            onDraftChange={handlePersistMeetupDraft}
             onReset={handleResetDemo}
           />
         )}
