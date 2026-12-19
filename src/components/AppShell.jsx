@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { RotateCcw, ArrowLeft } from 'lucide-react';
 import { TOTAL_STEPS } from '../data/demoData';
-import BrandLogo from './ui/BrandLogo';
+import BrandLogo, { BRAND_SLOGAN } from './ui/BrandLogo';
 import Button from './ui/Button';
 import Badge from './ui/Badge';
 import StepTimeline, { STEP_ITEMS } from './ui/StepTimeline';
@@ -125,6 +125,50 @@ export default function AppShell({
 
           {children}
         </main>
+
+        {/* Compact Brand Signature Footer on Step 1 (avoids repeating slogan across all five screens) */}
+        {step === 1 ? (
+          <footer
+            className={`relative z-10 w-full border-t ${
+              isBurgundyStage
+                ? 'border-white/12 bg-[#631028]/30'
+                : 'border-[#E8E0D9]/80 bg-[#FBF8F4]/65'
+            }`}
+          >
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2">
+                <BrandLogo
+                  variant="compact"
+                  surface={isBurgundyStage ? 'burgundy' : 'paper'}
+                  showWordmark
+                  showTagline={false}
+                  className="scale-[0.84] origin-left"
+                />
+                <span
+                  aria-hidden="true"
+                  className={`hidden sm:inline-block w-1 h-1 rounded-full ${
+                    isBurgundyStage ? 'bg-white/40' : 'bg-[#D6CBC0]'
+                  }`}
+                />
+                <span
+                  className={`text-[12px] font-medium tracking-[0.01em] ${
+                    isBurgundyStage ? 'text-white/80' : 'text-[#6E6878]'
+                  }`}
+                >
+                  {BRAND_SLOGAN}
+                </span>
+              </div>
+
+              <span
+                className={`text-[11.5px] font-medium ${
+                  isBurgundyStage ? 'text-white/70' : 'text-[#6E6878]'
+                }`}
+              >
+                Cộng đồng sinh viên Đại học Ngoại thương
+              </span>
+            </div>
+          </footer>
+        ) : null}
       </div>
     </MotionConfig>
   );

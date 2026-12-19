@@ -1,5 +1,9 @@
 import brandLogoSrc from '../../assets/ftu-blind-sync-logo.png';
 
+export const BRAND_NAME_PREFIX = 'FTU';
+export const BRAND_NAME_ACCENT = 'Sync';
+export const BRAND_SLOGAN = 'Sync your network. Secure your future.';
+
 const EMBLEM_SIZES = {
   sm: 'w-12 h-12',
   md: 'w-16 h-16',
@@ -68,11 +72,11 @@ export default function BrandLogo({
             </div>
             {showTagline ? (
               <p
-                className={`text-[12.5px] font-medium mt-1 ${
+                className={`text-[12px] font-medium mt-1 tracking-[0.01em] ${
                   isDarkSurface ? 'text-white/80' : 'text-[#6E6878]'
                 }`}
               >
-                Kết nối ẩn danh dành cho sinh viên FTU
+                {BRAND_SLOGAN}
               </p>
             ) : null}
           </div>
@@ -104,11 +108,11 @@ export default function BrandLogo({
           </div>
           {showTagline ? (
             <div
-              className={`hidden sm:block text-[11.5px] font-medium mt-0.5 whitespace-nowrap ${
+              className={`hidden sm:block text-[11.5px] font-medium mt-0.5 tracking-[0.01em] whitespace-nowrap ${
                 isDarkSurface ? 'text-white/80' : 'text-[#6E6878]'
               }`}
             >
-              Kết nối ẩn danh dành cho sinh viên FTU
+              {BRAND_SLOGAN}
             </div>
           ) : null}
         </div>

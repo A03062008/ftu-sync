@@ -21,6 +21,7 @@ import {
   SignalPair,
   WavyUnderline,
 } from './ui';
+import { BRAND_SLOGAN } from './ui/BrandLogo';
 
 const FTU_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@ftu\.edu\.vn$/i;
 
@@ -87,7 +88,15 @@ export default function Screen1Onboarding({
     >
       {/* Editorial Hero Section + Signal & Orbit Connection Illustration */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
-        <div className="lg:col-span-7 space-y-3">
+        <div className="lg:col-span-7 space-y-2.5">
+          <p className="inline-flex items-center gap-2 font-display text-[12px] sm:text-[12.5px] font-bold tracking-[0.02em] text-[#921B3D]">
+            <span
+              aria-hidden="true"
+              className="w-2 h-2 rounded-full bg-[#F47461] shrink-0"
+            />
+            <span>{BRAND_SLOGAN}</span>
+          </p>
+
           <h1 className="text-hero text-[30px] sm:text-[36px] lg:text-[40px] text-[#24212D]">
             Kết nối với những người
             <br className="hidden sm:block" /> bạn{' '}
