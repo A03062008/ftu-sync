@@ -42,9 +42,9 @@ export default function AppShell({
           />
         ) : null}
 
-        {/* Two-Tier Sticky Brand Header + Connected Step Timeline */}
+        {/* Two-Tier Sticky Brand Header + Connected Step Timeline (z-50 keeps Đặt lại demo reachable during loading) */}
         <header
-          className={`sticky top-0 z-30 w-full backdrop-blur-md border-b transition-colors ${
+          className={`sticky top-0 z-50 w-full backdrop-blur-md border-b transition-colors ${
             isBurgundyStage
               ? 'bg-[#7A1532]/82 border-white/15'
               : 'bg-[#F7F2EC]/88 border-[#E8E0D9]'

@@ -8,7 +8,13 @@ import Screen2Profile from './components/Screen2Profile';
 import Screen3BlindBoxes from './components/Screen3BlindBoxes';
 import Screen4Layer2Chat from './components/Screen4Layer2Chat';
 import Screen5Meetup from './components/Screen5Meetup';
-import { FTU_CLASSES, SAMPLE_SCHEDULE_SLOTS } from './data/demoData';
+import {
+  BLIND_BOXES,
+  FTU_CLASSES,
+  SAMPLE_SCHEDULE_SLOTS,
+  getOverlappingSlots,
+  getSharedGoalLabels,
+} from './data/demoData';
 import { STEP_PAGE_VARIANTS } from './utils/motion';
 
 const INITIAL_STATE = {
@@ -22,9 +28,20 @@ const INITIAL_STATE = {
   debateAnswers: {},
 };
 
-const MATCHING_DURATION_MS = 1150;
-const MATCHING_REDUCED_DURATION_MS = 380;
-const MATCHING_STEP_SWAP_DELAY_MS = 170;
+// Explicit minimum visible duration (~1,500ms) so users clearly experience the matching transition
+const MATCHING_MIN_DURATION_MS = 1500;
+// Short behind-overlay settle so Step 2 finishes unmounting and Step 3 is mounted before dissolve
+const MATCHING_REVEAL_SETTLE_MS = 160;
+
+function runMatchingCalculation(slots, tags) {
+  return Promise.resolve().then(() =>
+    BLIND_BOXES.map((box) => ({
+      ...box,
+      overlappingSlots: getOverlappingSlots(slots, box),
+      sharedGoals: getSharedGoalLabels(tags, box),
+    })).filter((item) => item.overlappingSlots.length > 0)
+  );
+}
 
 export default function App() {
   const prefersReducedMotion = useReducedMotion();
@@ -52,8 +69,10 @@ export default function App() {
   const [sessionId, setSessionId] = useState(0);
   const sessionIdRef = useRef(0);
 
-  const matchingSwapTimerRef = useRef(null);
-  const matchingDoneTimerRef = useRef(null);
+  const matchingMinTimerRef = useRef(null);
+  const matchingRevealTimerRef = useRef(null);
+  const matchingOpIdRef = useRef(0);
+  const isMatchingRef = useRef(false);
 
   const bumpSessionId = useCallback(() => {
     sessionIdRef.current += 1;
@@ -61,21 +80,25 @@ export default function App() {
   }, []);
 
   const cancelMatchingTransition = useCallback(() => {
-    if (matchingSwapTimerRef.current) {
-      clearTimeout(matchingSwapTimerRef.current);
-      matchingSwapTimerRef.current = null;
+    matchingOpIdRef.current += 1;
+    isMatchingRef.current = false;
+    if (matchingMinTimerRef.current) {
+      clearTimeout(matchingMinTimerRef.current);
+      matchingMinTimerRef.current = null;
     }
-    if (matchingDoneTimerRef.current) {
-      clearTimeout(matchingDoneTimerRef.current);
-      matchingDoneTimerRef.current = null;
+    if (matchingRevealTimerRef.current) {
+      clearTimeout(matchingRevealTimerRef.current);
+      matchingRevealTimerRef.current = null;
     }
     setIsMatchingLoading(false);
   }, []);
 
   useEffect(() => {
     return () => {
-      if (matchingSwapTimerRef.current) clearTimeout(matchingSwapTimerRef.current);
-      if (matchingDoneTimerRef.current) clearTimeout(matchingDoneTimerRef.current);
+      matchingOpIdRef.current += 1;
+      isMatchingRef.current = false;
+      if (matchingMinTimerRef.current) clearTimeout(matchingMinTimerRef.current);
+      if (matchingRevealTimerRef.current) clearTimeout(matchingRevealTimerRef.current);
     };
   }, []);
 
@@ -93,36 +116,59 @@ export default function App() {
     [cancelMatchingTransition]
   );
 
-  // Trigger the signature full-screen Burgundy matching loading experience cleanly
+  // Trigger the dedicated full-screen Burgundy matching loading experience cleanly.
+  // Enforces double-click lock + waits for BOTH actual matching calculation AND >= 1,500ms min duration.
   const triggerMatchingSequence = useCallback(
     ({ switchToStep3 = false, applySampleSlots = false } = {}) => {
-      cancelMatchingTransition();
+      if (isMatchingRef.current) return;
+
+      isMatchingRef.current = true;
+      const opId = matchingOpIdRef.current + 1;
+      matchingOpIdRef.current = opId;
+
+      const slotsToMatch = applySampleSlots
+        ? [...SAMPLE_SCHEDULE_SLOTS]
+        : selectedSlots;
+      if (applySampleSlots) {
+        setSelectedSlots(slotsToMatch);
+      }
+
       setNavDirection(1);
       setStep3RevealMode('fresh');
+      // Show full-screen Burgundy loading overlay BEFORE Step 3 becomes visible
       setIsMatchingLoading(true);
 
-      const totalDuration = prefersReducedMotion
-        ? MATCHING_REDUCED_DURATION_MS
-        : MATCHING_DURATION_MS;
-      const swapDelay = prefersReducedMotion ? 60 : MATCHING_STEP_SWAP_DELAY_MS;
+      const minDurationPromise = new Promise((resolve) => {
+        matchingMinTimerRef.current = setTimeout(() => {
+          matchingMinTimerRef.current = null;
+          resolve();
+        }, MATCHING_MIN_DURATION_MS);
+      });
 
-      if (applySampleSlots) {
-        setSelectedSlots([...SAMPLE_SCHEDULE_SLOTS]);
-      }
+      const actualMatchingPromise = runMatchingCalculation(
+        slotsToMatch,
+        selectedTags
+      );
 
-      if (switchToStep3) {
-        matchingSwapTimerRef.current = setTimeout(() => {
-          matchingSwapTimerRef.current = null;
+      Promise.all([actualMatchingPromise, minDurationPromise]).then(() => {
+        if (matchingOpIdRef.current !== opId) return;
+
+        if (switchToStep3) {
+          // Mount Step 3 while the opaque Burgundy overlay is still covering the viewport
           setStep(3);
-        }, swapDelay);
-      }
-
-      matchingDoneTimerRef.current = setTimeout(() => {
-        matchingDoneTimerRef.current = null;
-        setIsMatchingLoading(false);
-      }, totalDuration);
+          matchingRevealTimerRef.current = setTimeout(() => {
+            matchingRevealTimerRef.current = null;
+            if (matchingOpIdRef.current !== opId) return;
+            isMatchingRef.current = false;
+            setIsMatchingLoading(false);
+          }, MATCHING_REVEAL_SETTLE_MS);
+        } else {
+          isMatchingRef.current = false;
+          setIsMatchingLoading(false);
+        }
+      });
     },
-    [cancelMatchingTransition, prefersReducedMotion]
+    [selectedSlots, selectedTags]
   );
 
   const handleResetDemo = () => {
@@ -262,6 +308,7 @@ export default function App() {
                   setSelectedTags={setSelectedTags}
                   selectedSlots={selectedSlots}
                   setSelectedSlots={setSelectedSlots}
+                  isMatchingLoading={isMatchingLoading}
                   onScanBlindBox={() =>
                     triggerMatchingSequence({ switchToStep3: true })
                   }
@@ -365,6 +412,7 @@ export default function App() {
         {/* Dedicated Full-Screen Burgundy Matching Transition Overlay */}
         <MatchingTransitionOverlay
           isVisible={isMatchingLoading}
+          durationMs={MATCHING_MIN_DURATION_MS}
           shieldEnabled={shieldEnabled}
           hiddenClass={hiddenClass}
         />

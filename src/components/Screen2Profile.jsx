@@ -111,6 +111,7 @@ export default function Screen2Profile({
   setSelectedTags,
   selectedSlots,
   setSelectedSlots,
+  isMatchingLoading = false,
   onScanBlindBox,
 }) {
   const prefersReducedMotion = useReducedMotion();
@@ -183,6 +184,7 @@ export default function Screen2Profile({
   const isReady = selectedTags.length > 0 && selectedSlots.length > 0;
 
   const handleScanClick = () => {
+    if (isMatchingLoading) return;
     if (selectedTags.length === 0 && selectedSlots.length === 0) {
       setSubmitNotice('Chọn ít nhất 1 chủ đề và 1 ca trống để tiếp tục.');
       return;
@@ -585,13 +587,18 @@ export default function Screen2Profile({
                 size="lg"
                 radius="lg"
                 fullWidth
+                disabled={isMatchingLoading}
                 onClick={handleScanClick}
                 className={`group font-display font-extrabold text-[15px] ${
                   isReady ? '' : 'opacity-75 hover:opacity-95'
                 }`}
               >
                 <Disc className="w-4.5 h-4.5 shrink-0 transition-transform duration-300 group-hover:rotate-45" />
-                <span>Tìm người trùng nhịp</span>
+                <span>
+                  {isMatchingLoading
+                    ? 'Đang tìm người trùng nhịp...'
+                    : 'Tìm người trùng nhịp'}
+                </span>
               </Button>
             </div>
           </Card>

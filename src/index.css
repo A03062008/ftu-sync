@@ -225,6 +225,54 @@
   }
 }
 
+@keyframes ftu-progress-fill-ltr {
+  0% {
+    transform: scaleX(0);
+  }
+  20% {
+    transform: scaleX(0.28);
+  }
+  65% {
+    transform: scaleX(0.76);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ftu-signal-bounce-left {
+  0%, 100% {
+    transform: translate(-13px, 0px) scale(1);
+  }
+  35% {
+    transform: translate(-13px, -6px) scale(1.06);
+  }
+  70% {
+    transform: translate(-13px, 4px) scale(0.96);
+  }
+}
+
+@keyframes ftu-signal-bounce-right {
+  0%, 100% {
+    transform: translate(13px, 0px) scale(1);
+  }
+  35% {
+    transform: translate(13px, 5px) scale(0.96);
+  }
+  70% {
+    transform: translate(13px, -6px) scale(1.06);
+  }
+}
+
+@keyframes ftu-core-pulse {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.22);
+  }
+}
+
 .ftu-orbit-slow {
   transform-box: fill-box;
   transform-origin: center;
@@ -237,16 +285,38 @@
   animation: ftu-orbit-spin-reverse 34s linear infinite;
 }
 
-.ftu-orbit-loader {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ftu-orbit-spin 9s linear infinite;
+/* Active matching loader animations (always visible as functional loading feedback) */
+.ftu-spin-outer {
+  transform-origin: center center;
+  animation: ftu-orbit-spin-reverse 3.2s linear infinite;
+  will-change: transform;
 }
 
-.ftu-orbit-loader-reverse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ftu-orbit-spin-reverse 13s linear infinite;
+.ftu-spin-middle {
+  transform-origin: center center;
+  animation: ftu-orbit-spin 2.1s linear infinite;
+  will-change: transform;
+}
+
+.ftu-bounce-left {
+  animation: ftu-signal-bounce-left 0.85s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ftu-bounce-right {
+  animation: ftu-signal-bounce-right 0.85s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ftu-pulse-core {
+  animation: ftu-core-pulse 0.85s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ftu-progress-fill {
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: ftu-progress-fill-ltr var(--ftu-fill-duration, 1.5s) cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
 }
 
 .ftu-radar-ring {
@@ -265,15 +335,13 @@
   animation: ftu-indeterminate-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-/* Global reduced-motion accessibility safeguard */
+/* Global reduced-motion accessibility safeguard for ambient background decorations */
 @media (prefers-reduced-motion: reduce) {
   .typing-dot,
   .typing-dot-2,
   .typing-dot-3,
   .ftu-orbit-slow,
   .ftu-orbit-slow-reverse,
-  .ftu-orbit-loader,
-  .ftu-orbit-loader-reverse,
   .ftu-radar-ring,
   .ftu-radar-ring-delayed,
   .ftu-node-twinkle,
