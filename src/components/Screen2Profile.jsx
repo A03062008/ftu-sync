@@ -1,36 +1,105 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Dumbbell,
-  FileSpreadsheet,
-  Languages,
-  Briefcase,
-  Mic,
-  BookOpenCheck,
-  Check,
-  Sparkles,
-  CalendarClock,
-  Wand2,
-  Radar,
-  Trash2,
-} from 'lucide-react';
+import { Check, Wand2, Trash2, Disc } from 'lucide-react';
 import {
   CURIOSITY_TAGS,
   SCHEDULE_DAYS,
   SCHEDULE_SLOTS,
   SAMPLE_SCHEDULE_SLOTS,
 } from '../data/demoData';
-
-const ICON_MAP = {
-  Dumbbell,
-  FileSpreadsheet,
-  Languages,
-  Briefcase,
-  Mic,
-  BookOpenCheck,
-};
+import { Badge, Button, Card, WavyUnderline } from './ui';
 
 const MAX_TAGS = 3;
+
+// Expressive editorial styling mapped by existing tag IDs (zero changes to demoData.js)
+// Coral (#F47461) and Lavender (#B9A5EF) strictly use Deep Ink (#24212D) text for WCAG AA/AAA.
+// Cobalt Blue (#2B4EE6) is strictly reserved for the IELTS interest card only.
+const TOPIC_EDITORIAL_THEMES = {
+  gym: {
+    tone: 'coral',
+    kicker: 'Tập cùng nhau',
+    watermark: '+1',
+    kickerClass: 'text-[#24212D]/80',
+    titleClass: 'text-[#24212D]',
+    hintClass: 'text-[#24212D]/85',
+    watermarkClass: 'text-[#24212D]/14',
+    orbitStroke: '#24212D',
+    orbitOpacity: 0.16,
+    checkSelected: 'bg-[#24212D] text-white border-[#24212D]',
+    checkIdle: 'border-[#24212D]/45 bg-transparent',
+    selectedRing: 'ring-[2.5px] ring-[#24212D] ring-offset-[3px] ring-offset-[#F7F2EC]',
+  },
+  excel: {
+    tone: 'ink',
+    kicker: 'Tài chính · Kỹ năng',
+    watermark: 'fx',
+    kickerClass: 'text-white/75',
+    titleClass: 'text-white',
+    hintClass: 'text-white/80',
+    watermarkClass: 'text-white/12',
+    orbitStroke: '#FFFFFF',
+    orbitOpacity: 0.16,
+    checkSelected: 'bg-[#F47461] text-[#24212D] border-[#F47461]',
+    checkIdle: 'border-white/45 bg-transparent',
+    selectedRing: 'ring-[2.5px] ring-[#24212D] ring-offset-[3px] ring-offset-[#F7F2EC]',
+  },
+  chinese: {
+    tone: 'paper',
+    kicker: 'Ngoại ngữ',
+    watermark: '汉',
+    kickerClass: 'text-[#921B3D]',
+    titleClass: 'text-[#24212D]',
+    hintClass: 'text-[#5C5668]',
+    watermarkClass: 'text-[#24212D]/[0.07]',
+    orbitStroke: '#921B3D',
+    orbitOpacity: 0.16,
+    checkSelected: 'bg-[#921B3D] text-white border-[#921B3D]',
+    checkIdle: 'border-[#6E6878]/45 bg-white',
+    selectedRing: 'ring-[2.5px] ring-[#24212D] ring-offset-[3px] ring-offset-[#F7F2EC]',
+  },
+  case: {
+    tone: 'burgundy',
+    kicker: 'Đội nhóm',
+    watermark: '&',
+    kickerClass: 'text-white/80',
+    titleClass: 'text-white',
+    hintClass: 'text-white/85',
+    watermarkClass: 'text-white/14',
+    orbitStroke: '#FFFFFF',
+    orbitOpacity: 0.18,
+    checkSelected: 'bg-white text-[#921B3D] border-white',
+    checkIdle: 'border-white/50 bg-transparent',
+    selectedRing: 'ring-[2.5px] ring-[#24212D] ring-offset-[3px] ring-offset-[#F7F2EC]',
+  },
+  ielts: {
+    tone: 'cobalt',
+    kicker: 'Giao tiếp · Khám phá',
+    watermark: 'Hi!',
+    kickerClass: 'text-white/85',
+    titleClass: 'text-white',
+    hintClass: 'text-white/90',
+    watermarkClass: 'text-white/16',
+    orbitStroke: '#FFFFFF',
+    orbitOpacity: 0.22,
+    checkSelected: 'bg-white text-[#2B4EE6] border-white',
+    checkIdle: 'border-white/55 bg-transparent',
+    selectedRing: 'ring-[2.5px] ring-[#24212D] ring-offset-[3px] ring-offset-[#F7F2EC]',
+  },
+  philosophy: {
+    tone: 'lavender',
+    kicker: 'Ôn thi',
+    watermark: 'A+',
+    kickerClass: 'text-[#24212D]/80',
+    titleClass: 'text-[#24212D]',
+    hintClass: 'text-[#24212D]/85',
+    watermarkClass: 'text-[#24212D]/14',
+    orbitStroke: '#24212D',
+    orbitOpacity: 0.15,
+    checkSelected: 'bg-[#24212D] text-white border-[#24212D]',
+    checkIdle: 'border-[#24212D]/45 bg-transparent',
+    selectedRing: 'ring-[2.5px] ring-[#24212D] ring-offset-[3px] ring-offset-[#F7F2EC]',
+  },
+};
 
 export default function Screen2Profile({
   selectedTags,
@@ -83,15 +152,11 @@ export default function Screen2Profile({
 
   const handleScanClick = () => {
     if (selectedTags.length === 0 && selectedSlots.length === 0) {
-      setSubmitNotice(
-        'Chọn ít nhất 1 chủ đề và 1 ca trống để tiếp tục.'
-      );
+      setSubmitNotice('Chọn ít nhất 1 chủ đề và 1 ca trống để tiếp tục.');
       return;
     }
     if (selectedTags.length === 0) {
-      setSubmitNotice(
-        'Chọn ít nhất 1 chủ đề bạn quan tâm để tiếp tục.'
-      );
+      setSubmitNotice('Chọn ít nhất 1 chủ đề bạn quan tâm để tiếp tục.');
       return;
     }
     if (selectedSlots.length === 0) {
@@ -110,113 +175,143 @@ export default function Screen2Profile({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="space-y-5"
+      transition={{ duration: 0.24, ease: 'easeOut' }}
+      className="space-y-6"
     >
-      {/* Page Title Strip */}
-      <div>
-        <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full mb-2">
-          <Sparkles className="w-3.5 h-3.5" />
-          Bước 2 · Hồ sơ & Lịch trống
-        </span>
-        <h1 className="text-[24px] sm:text-[28px] font-extrabold text-[#1F2937] tracking-tight">
-          Thiết lập chủ đề và thời gian rảnh
-        </h1>
-      </div>
+      {/* Editorial Header Row */}
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <p className="text-eyebrow text-[#921B3D]">
+            Bước 2 · Hồ sơ &amp; lịch trống
+          </p>
+          <h1 className="text-hero text-[28px] sm:text-[34px] text-[#24212D]">
+            Hôm nay bạn muốn{' '}
+            <WavyUnderline color="#F47461" className="text-[#921B3D]">
+              tìm hiểu gì?
+            </WavyUnderline>
+          </h1>
+        </div>
 
-      {/* 2-Column Desktop Bento Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-        {/* LEFT COLUMN: Part A - Curiosity Profile */}
-        <section className="md:col-span-6 bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_2px_14px_rgba(31,41,55,0.04)] flex flex-col justify-between space-y-4">
-          <div className="space-y-3.5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-[16.5px] font-extrabold text-[#1F2937] leading-snug">
-                  Chủ đề bạn đang muốn tìm hiểu
-                </h2>
-                <p className="text-[12.5px] text-[#6B7280] mt-1">
-                  Chọn tối đa 3 chủ đề làm gợi ý cho cuộc trò chuyện.
-                </p>
-              </div>
+        <div className="flex items-center md:justify-end gap-3 shrink-0">
+          <p className="text-[12.5px] sm:text-[13px] text-[#5C5668] md:text-right leading-snug max-w-[230px]">
+            Chọn tối đa 3 chủ đề làm gợi ý cho cuộc trò chuyện.
+          </p>
+          <Badge
+            variant={selectedTags.length === MAX_TAGS ? 'burgundy' : 'ink'}
+            size="md"
+            className="font-display font-extrabold text-[14px] px-3.5 py-1.5 shrink-0"
+          >
+            {selectedTags.length}/{MAX_TAGS}
+          </Badge>
+        </div>
+      </section>
 
-              <span
-                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px] font-bold shrink-0 border transition-colors ${
-                  selectedTags.length === MAX_TAGS
-                    ? 'bg-[#15803D]/10 text-[#15803D] border-[#15803D]/25'
-                    : selectedTags.length > 0
-                      ? 'bg-[#FDF2F4] text-[#9B1C2E] border-[#F5CFD6]'
-                      : 'bg-[#FAF8F6] text-[#6B7280] border-[#1F2937]/10'
-                }`}
-              >
-                {selectedTags.length}/{MAX_TAGS}
-              </span>
-            </div>
+      {/* Main 2-Column Discovery & Availability Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN (7 cols): 3x2 Expressive Editorial Interest Cards */}
+        <section
+          aria-label="Chọn tối đa 3 chủ đề quan tâm"
+          className="lg:col-span-7 space-y-3.5"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+            {CURIOSITY_TAGS.map((tag) => {
+              const theme =
+                TOPIC_EDITORIAL_THEMES[tag.id] || TOPIC_EDITORIAL_THEMES.chinese;
+              const isSelected = selectedTags.includes(tag.id);
+              const isMaxedOut = !isSelected && selectedTags.length >= MAX_TAGS;
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {CURIOSITY_TAGS.map((tag) => {
-                const IconComponent = ICON_MAP[tag.icon];
-                const isSelected = selectedTags.includes(tag.id);
-                const isMaxedOut =
-                  !isSelected && selectedTags.length >= MAX_TAGS;
-
-                return (
-                  <motion.button
-                    key={tag.id}
+              return (
+                <motion.div
+                  key={tag.id}
+                  whileTap={{ scale: 0.98 }}
+                  className="h-full"
+                >
+                  <Card
+                    as="button"
                     type="button"
-                    whileTap={{ scale: 0.97 }}
+                    variant="editorial"
+                    editorialTone={theme.tone}
+                    padding="none"
+                    radius="lg"
+                    aria-pressed={isSelected}
                     onClick={() => handleToggleTag(tag.id)}
-                    className={`relative text-left rounded-2xl p-3.5 border transition-all cursor-pointer flex flex-col justify-between min-h-[100px] ${
+                    className={`w-full h-full min-h-[188px] sm:min-h-[208px] p-4 sm:p-[18px] text-left flex flex-col justify-between overflow-hidden cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F2EC] ${
                       isSelected
-                        ? 'bg-[#9B1C2E] text-white border-[#9B1C2E] shadow-[0_8px_18px_-5px_rgba(155,28,46,0.42)]'
+                        ? `${theme.selectedRing} shadow-[var(--shadow-card-hover)] -translate-y-0.5`
                         : isMaxedOut
-                          ? 'bg-[#FAF8F6]/70 text-[#6B7280] border-[#1F2937]/[0.06] opacity-60 hover:opacity-80'
-                          : 'bg-[#FAF8F6] text-[#1F2937] border-[#1F2937]/[0.08] hover:border-[#9B1C2E]/40 hover:bg-[#FDF2F4]/40'
+                          ? 'opacity-55 hover:opacity-80'
+                          : 'hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <div
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                          isSelected
-                            ? 'bg-white/18 text-white'
-                            : 'bg-white text-[#9B1C2E] border border-[#1F2937]/[0.06]'
-                        }`}
-                      >
-                        <IconComponent className="w-4 h-4" />
-                      </div>
+                    {/* Top-right concentric quarter-orbit motif */}
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 140 140"
+                      fill="none"
+                      className="pointer-events-none select-none absolute -top-3 -right-3 w-32 h-32"
+                    >
+                      <circle
+                        cx="112"
+                        cy="28"
+                        r="44"
+                        stroke={theme.orbitStroke}
+                        strokeOpacity={theme.orbitOpacity}
+                        strokeWidth="1.25"
+                      />
+                      <circle
+                        cx="112"
+                        cy="28"
+                        r="76"
+                        stroke={theme.orbitStroke}
+                        strokeOpacity={theme.orbitOpacity}
+                        strokeWidth="1.25"
+                      />
+                    </svg>
 
-                      <div
-                        className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all ${
-                          isSelected
-                            ? 'bg-white text-[#9B1C2E] border-white'
-                            : 'border-[#1F2937]/15 bg-white/70'
+                    {/* Oversized bottom-right watermark glyph */}
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none select-none absolute -bottom-2 right-2 font-display text-[68px] font-extrabold leading-none tracking-tighter ${theme.watermarkClass}`}
+                    >
+                      {theme.watermark}
+                    </span>
+
+                    {/* Card Top Row: Category Eyebrow + Selection Indicator */}
+                    <div className="relative z-10 flex items-start justify-between gap-2">
+                      <span
+                        className={`text-eyebrow leading-snug pr-1 ${theme.kickerClass}`}
+                      >
+                        {theme.kicker}
+                      </span>
+
+                      <span
+                        className={`w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all ${
+                          isSelected ? theme.checkSelected : theme.checkIdle
                         }`}
                       >
                         {isSelected ? (
-                          <Check className="w-3 h-3 stroke-[3]" />
+                          <Check className="w-3.5 h-3.5 stroke-[3]" />
                         ) : null}
-                      </div>
+                      </span>
                     </div>
 
-                    <div>
+                    {/* Card Bottom Content: Topic Title & Concise Hint */}
+                    <div className="relative z-10 mt-7 space-y-1">
                       <p
-                        className={`text-[13px] font-bold leading-snug ${
-                          isSelected ? 'text-white' : 'text-[#1F2937]'
-                        }`}
+                        className={`font-display text-[17px] sm:text-[18px] font-extrabold leading-[1.24] tracking-[-0.015em] ${theme.titleClass}`}
                       >
                         {tag.label}
                       </p>
                       <p
-                        className={`text-[11px] mt-0.5 leading-tight ${
-                          isSelected ? 'text-white/80' : 'text-[#6B7280]'
-                        }`}
+                        className={`text-[12.5px] font-medium leading-snug ${theme.hintClass}`}
                       >
                         {tag.shortHint}
                       </p>
                     </div>
-                  </motion.button>
-                );
-              })}
-            </div>
+                  </Card>
+                </motion.div>
+              );
+            })}
           </div>
 
           <AnimatePresence>
@@ -225,7 +320,7 @@ export default function Screen2Profile({
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="text-[12px] font-semibold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] rounded-xl px-3.5 py-2.5"
+                className="text-[12.5px] font-semibold text-[#921B3D] bg-[#FBF0F3] border border-[#EFD2DB] rounded-[14px] px-4 py-2.5"
               >
                 {limitNotice}
               </motion.p>
@@ -233,58 +328,85 @@ export default function Screen2Profile({
           </AnimatePresence>
         </section>
 
-        {/* RIGHT COLUMN: Part B - Weekly Schedule Grid + CTA */}
-        <div className="md:col-span-6 flex flex-col justify-between gap-5">
-          <section className="bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_2px_14px_rgba(31,41,55,0.04)] space-y-4 flex-1">
-            <div className="flex items-start justify-between gap-2">
+        {/* RIGHT COLUMN (5 cols): Interactive Weekly Availability Card + Matching CTA */}
+        <div className="lg:col-span-5">
+          <Card variant="paper" padding="md" className="space-y-4">
+            {/* Schedule Card Header */}
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-[16.5px] font-extrabold text-[#1F2937] flex items-center gap-2">
-                  <CalendarClock className="w-4.5 h-4.5 text-[#9B1C2E]" />
-                  <span>Lịch trống trong tuần</span>
+                <h2 className="font-display text-[20px] font-extrabold text-[#24212D] leading-snug">
+                  Lịch trống trong tuần
                 </h2>
-                <p className="text-[12.5px] text-[#6B7280] mt-0.5">
-                  Chọn các ca bạn rảnh từ Thứ 2 đến Thứ 7.
+                <p className="text-[12.5px] text-[#6E6878] mt-0.5">
+                  Chạm vào những ca bạn rảnh, Thứ 2 đến Thứ 7.
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={handleQuickFillSchedule}
-                className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#9B1C2E] bg-[#FDF2F4] hover:bg-[#FCE4E8] border border-[#F5CFD6] px-3 py-1.5 rounded-xl transition-all active:scale-95 cursor-pointer shrink-0"
+              <Badge
+                variant={selectedSlots.length > 0 ? 'burgundy' : 'sample'}
+                size="sm"
+                className="font-display font-bold shrink-0 mt-0.5"
               >
-                <Wand2 className="w-3.5 h-3.5" />
-                <span>Chọn lịch mẫu</span>
-              </button>
+                {selectedSlots.length > 0
+                  ? `${selectedSlots.length} ca rảnh`
+                  : '0 ca rảnh'}
+              </Badge>
             </div>
 
-            <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.06] p-2 sm:p-3">
-              {/* Header Row */}
-              <div className="grid grid-cols-[44px_repeat(6,1fr)] sm:grid-cols-[58px_repeat(6,1fr)] gap-1 sm:gap-1.5 mb-2 items-center">
-                <div className="text-[9.5px] sm:text-[10.5px] font-semibold text-[#9CA3AF] uppercase text-center">
+            {/* Quick Sample Schedule & Clear Controls (preserved interactive shortcuts) */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button
+                variant="soft"
+                size="xs"
+                radius="pill"
+                onClick={handleQuickFillSchedule}
+              >
+                <Wand2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Chọn lịch mẫu</span>
+              </Button>
+
+              {selectedSlots.length > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  radius="pill"
+                  onClick={handleClearSchedule}
+                >
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Xóa</span>
+                </Button>
+              ) : null}
+            </div>
+
+            {/* Interactive Weekly Availability Grid (T2 - T7 x Ca 1 - Ca 4) */}
+            <div className="pt-1">
+              {/* Day Column Labels */}
+              <div className="grid grid-cols-[54px_repeat(6,1fr)] gap-1.5 sm:gap-2 mb-2 items-center">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#6E6878]">
                   Ca học
                 </div>
                 {SCHEDULE_DAYS.map((day) => (
                   <div
                     key={day.id}
-                    className="text-center text-[11.5px] sm:text-[12.5px] font-extrabold text-[#1F2937] py-1"
+                    className="text-center font-display text-[12.5px] font-extrabold text-[#24212D]"
                   >
                     {day.label}
                   </div>
                 ))}
               </div>
 
-              {/* Rows: Ca 1 -> Ca 4 */}
-              <div className="space-y-1.5 sm:space-y-2">
+              {/* Slot Rows */}
+              <div className="space-y-2">
                 {SCHEDULE_SLOTS.map((slot) => (
                   <div
                     key={slot.id}
-                    className="grid grid-cols-[44px_repeat(6,1fr)] sm:grid-cols-[58px_repeat(6,1fr)] gap-1 sm:gap-1.5 items-center"
+                    className="grid grid-cols-[54px_repeat(6,1fr)] gap-1.5 sm:gap-2 items-center"
                   >
-                    <div className="text-center leading-tight pr-1">
-                      <div className="text-[12px] font-bold text-[#1F2937]">
+                    <div className="leading-tight pr-1">
+                      <div className="font-display text-[12.5px] font-bold text-[#24212D]">
                         {slot.label}
                       </div>
-                      <div className="text-[10px] font-medium text-[#6B7280]">
+                      <div className="text-[11px] font-medium text-[#6E6878]">
                         {slot.time}
                       </div>
                     </div>
@@ -301,10 +423,10 @@ export default function Screen2Profile({
                           onClick={() => handleToggleSlot(slotKey)}
                           aria-pressed={isActive}
                           aria-label={`${day.full} ${slot.label} (${slot.time})`}
-                          className={`h-11 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
+                          className={`h-11 rounded-[12px] border flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D]/50 ${
                             isActive
-                              ? 'bg-[#9B1C2E] border-[#9B1C2E] text-white shadow-sm shadow-[#9B1C2E]/30'
-                              : 'bg-white border-[#1F2937]/[0.08] text-transparent hover:border-[#9B1C2E]/35 hover:bg-[#FDF2F4]/60'
+                              ? 'bg-[#921B3D] border-[#921B3D] text-white shadow-[0_6px_14px_-4px_rgba(146,27,61,0.45)]'
+                              : 'bg-[#FBF8F4] border-[#E8E0D9] text-transparent hover:border-[#921B3D]/45 hover:bg-[#FBF0F3]/70'
                           }`}
                         >
                           <Check
@@ -322,62 +444,54 @@ export default function Screen2Profile({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 text-[12px]">
-              <span className="text-[#6B7280] font-medium">
-                {selectedSlots.length > 0 ? (
-                  <>
-                    Đã chọn{' '}
-                    <strong className="text-[#9B1C2E] font-bold">
-                      {selectedSlots.length} ca trống
-                    </strong>
-                  </>
-                ) : (
-                  'Chưa chọn ca trống nào'
-                )}
+            {/* Clear Slot Legend */}
+            <div className="flex items-center gap-4 pt-1 text-[12px] font-medium text-[#6E6878]">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 rounded-[4px] bg-[#921B3D] inline-block"
+                />
+                <span>Ca rảnh</span>
               </span>
-
-              {selectedSlots.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={handleClearSchedule}
-                  className="inline-flex items-center gap-1 text-[#6B7280] hover:text-[#9B1C2E] font-semibold cursor-pointer transition-colors"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Xóa</span>
-                </button>
-              ) : null}
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 rounded-[4px] bg-[#FBF8F4] border border-[#D6CBC0] inline-block"
+                />
+                <span>Chưa chọn</span>
+              </span>
             </div>
-          </section>
 
-          {/* Validation + Primary CTA */}
-          <div className="space-y-2.5">
-            <AnimatePresence>
-              {submitNotice ? (
-                <motion.div
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="text-[12.5px] font-semibold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] rounded-2xl px-4 py-2.5 text-center"
-                >
-                  {submitNotice}
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+            {/* Validation Notice + Prominent Matching CTA */}
+            <div className="pt-1 space-y-2.5">
+              <AnimatePresence>
+                {submitNotice ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="text-[12.5px] font-semibold text-[#921B3D] bg-[#FBF0F3] border border-[#EFD2DB] rounded-[12px] px-3.5 py-2.5 text-center"
+                  >
+                    {submitNotice}
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
 
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.99 }}
-              onClick={handleScanClick}
-              className={`w-full py-4 px-6 rounded-2xl font-bold text-[15px] flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                isReady
-                  ? 'bg-[#9B1C2E] hover:bg-[#7E1423] text-white shadow-[0_10px_24px_-6px_rgba(155,28,46,0.45)]'
-                  : 'bg-[#9B1C2E]/45 text-white hover:bg-[#9B1C2E]/60'
-              }`}
-            >
-              <Radar className="w-4.5 h-4.5 shrink-0" />
-              <span>Tìm người trùng lịch</span>
-            </motion.button>
-          </div>
+              <Button
+                variant="primary"
+                size="lg"
+                radius="lg"
+                fullWidth
+                onClick={handleScanClick}
+                className={`font-display font-extrabold text-[15px] ${
+                  isReady ? '' : 'opacity-75 hover:opacity-95'
+                }`}
+              >
+                <Disc className="w-4.5 h-4.5 shrink-0" />
+                <span>Tìm người trùng nhịp</span>
+              </Button>
+            </div>
+          </Card>
         </div>
       </div>
     </motion.div>

@@ -48,7 +48,7 @@ export default function BrandLogo({
 
           <img
             src={brandLogoSrc}
-            alt="Logo FTU Blind-Sync"
+            alt="Logo FTU Sync"
             draggable={false}
             className={`${sizeClass} object-contain bg-transparent select-none shrink-0 drop-shadow-[0_4px_12px_rgba(36,33,45,0.12)]`}
           />
@@ -63,7 +63,7 @@ export default function BrandLogo({
             >
               FTU{' '}
               <span className={isDarkSurface ? 'text-[#F47461]' : 'text-[#921B3D]'}>
-                Blind-Sync
+                Sync
               </span>
             </div>
             {showTagline ? (
@@ -86,7 +86,7 @@ export default function BrandLogo({
     <div className={`inline-flex items-center gap-2.5 sm:gap-3 shrink-0 ${className}`}>
       <img
         src={brandLogoSrc}
-        alt="Logo FTU Blind-Sync"
+        alt="Logo FTU Sync"
         draggable={false}
         className="w-9 h-9 sm:w-10 sm:h-10 object-contain bg-transparent select-none shrink-0"
       />
@@ -99,7 +99,7 @@ export default function BrandLogo({
           >
             FTU{' '}
             <span className={isDarkSurface ? 'text-white/95' : 'text-[#921B3D]'}>
-              Blind-Sync
+              Sync
             </span>
           </div>
           {showTagline ? (

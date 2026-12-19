@@ -4,20 +4,32 @@ import {
   Mail,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
-  BadgeCheck,
   ShieldCheck,
   Shield,
   ChevronDown,
   ArrowRight,
-  Lock,
-  Users,
   Check,
   EyeOff,
+  Sparkles,
 } from 'lucide-react';
 import { DEMO_EMAIL, FTU_CLASSES, VOUCHED_FRIENDS } from '../data/demoData';
+import {
+  Badge,
+  Button,
+  Card,
+  NodeConstellation,
+  SignalPair,
+  WavyUnderline,
+} from './ui';
 
 const FTU_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@ftu\.edu\.vn$/i;
+
+// High-contrast avatar treatments aligned with the approved palette
+// Coral uses Deep Ink text (5.6:1); Deep Ink uses white text (15.7:1)
+const FRIEND_AVATAR_STYLES = [
+  'bg-[#F47461] text-[#24212D]',
+  'bg-[#24212D] text-white',
+];
 
 export default function Screen1Onboarding({
   email,
@@ -70,84 +82,203 @@ export default function Screen1Onboarding({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="space-y-6"
+      transition={{ duration: 0.24, ease: 'easeOut' }}
+      className="space-y-5"
     >
-      {/* Hero Banner */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-1">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F4] border border-[#F5CFD6] text-[#9B1C2E] text-[11.5px] font-semibold mb-2.5">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Bước 1 · Xác thực tài khoản</span>
-          </div>
-          <h1 className="text-[28px] sm:text-[34px] leading-tight font-extrabold tracking-tight text-[#1F2937]">
-            FTU <span className="text-[#9B1C2E]">Blind-Sync</span>
+      {/* Editorial Hero Section + Signal & Orbit Connection Illustration */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+        <div className="lg:col-span-7 space-y-3">
+          <h1 className="text-hero text-[30px] sm:text-[36px] lg:text-[40px] text-[#24212D]">
+            Kết nối với những người
+            <br className="hidden sm:block" /> bạn{' '}
+            <WavyUnderline color="#F47461" className="text-[#921B3D]">
+              chưa từng gặp.
+            </WavyUnderline>
           </h1>
-          <p className="mt-1.5 inline-flex items-center gap-1.5 text-[12.5px] sm:text-[13px] font-bold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-3 py-1 rounded-full">
-            <span>Chọn thời gian → Ghép cặp ẩn danh → Trò chuyện 18 phút</span>
+
+          <p className="text-[14.5px] sm:text-[15px] text-[#5C5668] leading-relaxed max-w-[530px]">
+            Một cuộc trò chuyện 18 phút với một sinh viên FTU ẩn danh, trùng chủ
+            đề và trùng lịch với bạn. Không cần biết trước đối phương là ai.
           </p>
-          <p className="mt-2 text-[14.5px] font-medium text-[#6B7280]">
-            Bắt đầu bằng một cuộc trò chuyện ngắn, không cần biết trước đối phương là ai.
-          </p>
+        </div>
+
+        {/* Expressive SignalPair + Orbital Rings Hero Graphic */}
+        <div className="lg:col-span-5 flex justify-center lg:justify-end">
+          <div className="relative w-full max-w-[330px] h-[148px] sm:h-[164px] flex items-center justify-center">
+            {/* Concentric connection orbits */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 340 190"
+              fill="none"
+              className="pointer-events-none absolute inset-0 w-full h-full select-none"
+            >
+              {/* Left student orbit rings */}
+              <circle
+                cx="116"
+                cy="98"
+                r="42"
+                stroke="#921B3D"
+                strokeOpacity="0.22"
+                strokeWidth="1.25"
+              />
+              <circle
+                cx="116"
+                cy="98"
+                r="66"
+                stroke="#921B3D"
+                strokeOpacity="0.14"
+                strokeWidth="1.15"
+              />
+              <circle
+                cx="116"
+                cy="98"
+                r="88"
+                stroke="#B9A5EF"
+                strokeOpacity="0.45"
+                strokeWidth="1.1"
+                strokeDasharray="4 6"
+              />
+
+              {/* Right anonymous student orbit rings */}
+              <circle
+                cx="224"
+                cy="98"
+                r="42"
+                stroke="#F47461"
+                strokeOpacity="0.32"
+                strokeWidth="1.25"
+              />
+              <circle
+                cx="224"
+                cy="98"
+                r="66"
+                stroke="#F47461"
+                strokeOpacity="0.18"
+                strokeWidth="1.15"
+              />
+              <circle
+                cx="224"
+                cy="98"
+                r="88"
+                stroke="#F47461"
+                strokeOpacity="0.12"
+                strokeWidth="1.1"
+                strokeDasharray="4 6"
+              />
+
+              {/* Dotted sync bridge connecting the two nodes */}
+              <line
+                x1="116"
+                y1="98"
+                x2="224"
+                y2="98"
+                stroke="#24212D"
+                strokeOpacity="0.32"
+                strokeWidth="1.5"
+                strokeDasharray="3 5"
+              />
+
+              {/* Center lavender resonance halo */}
+              <circle cx="170" cy="98" r="18" fill="#B9A5EF" fillOpacity="0.35" />
+              <circle cx="170" cy="98" r="5" fill="#24212D" />
+
+              {/* Decorative orbital anchor dots */}
+              <circle cx="62" cy="40" r="3.5" fill="#921B3D" />
+              <circle cx="282" cy="158" r="3.5" fill="#F47461" />
+            </svg>
+
+            {/* Floating micro-pill (cleanly positioned inside illustration bounds) */}
+            <motion.div
+              animate={{ y: [0, -3, 0] }}
+              transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+              className="absolute top-1.5 right-3 sm:right-2 -rotate-2 z-10"
+            >
+              <Badge
+                variant="ink"
+                size="md"
+                className="font-display font-bold shadow-[var(--shadow-card)]"
+              >
+                18 phút, không ngại
+              </Badge>
+            </motion.div>
+
+            {/* Overlapping SignalPair representing two students connecting */}
+            <div className="relative z-10 flex items-center justify-center">
+              <SignalPair
+                leftLabel="Bạn"
+                rightLabel="Ẩn số"
+                size="md"
+                className="drop-shadow-sm"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 2-Column Desktop Bento Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-        {/* LEFT COLUMN: Email Verification + Social Vouching */}
-        <div className="md:col-span-6 space-y-5">
-          {/* Card 1: FTU Email Verification */}
-          <section className="bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_2px_14px_rgba(31,41,55,0.04)] space-y-3.5">
+      {/* Main Two-Column Asymmetric Bento Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        {/* LEFT COLUMN (7 cols): 01 Identity Verification + 02 FTU Community Verification */}
+        <div className="lg:col-span-7 space-y-5">
+          {/* 01 · FTU Email Authentication Card */}
+          <Card variant="paper" padding="md" className="space-y-3.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <label
                 htmlFor="ftu-email-input"
-                className="text-[14px] font-bold text-[#1F2937] flex items-center gap-2"
+                className="text-eyebrow text-[#921B3D]"
               >
-                <span className="w-8 h-8 rounded-xl bg-[#FDF2F4] text-[#9B1C2E] flex items-center justify-center shrink-0">
-                  <Mail className="w-4 h-4" />
-                </span>
-                <span>Xác thực email sinh viên FTU</span>
+                01 · Xác thực danh tính
               </label>
-              {isEmailValid ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2.5 py-0.5 rounded-full">
-                  <CheckCircle2 className="w-3 h-3" />
-                  Đã xác thực
-                </span>
-              ) : (
-                <span className="text-[11.5px] font-semibold text-[#6B7280] bg-[#FAF8F6] px-2.5 py-0.5 rounded-full border border-[#1F2937]/[0.06]">
+              {!isEmailValid ? (
+                <Badge variant="sample" size="sm">
                   @ftu.edu.vn
-                </span>
-              )}
+                </Badge>
+              ) : null}
             </div>
 
-            <div className="relative">
-              <input
-                ref={emailInputRef}
-                id="ftu-email-input"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (nudgeMessage) setNudgeMessage('');
-                }}
-                placeholder="ten.sinhvien@ftu.edu.vn"
-                className={`w-full rounded-2xl px-4 py-3 pr-10 text-[14px] font-medium bg-[#FAF8F6] border transition-all outline-none placeholder:text-[#9CA3AF] ${
-                  isEmailValid
-                    ? 'border-[#15803D]/50 focus:border-[#15803D] focus:ring-3 focus:ring-[#15803D]/15 bg-[#15803D]/[0.04]'
-                    : showInvalidHint
-                      ? 'border-rose-400 focus:border-[#9B1C2E] focus:ring-3 focus:ring-[#9B1C2E]/15'
-                      : 'border-[#1F2937]/12 focus:border-[#9B1C2E] focus:ring-3 focus:ring-[#9B1C2E]/12'
-                }`}
-              />
-              <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                {isEmailValid ? (
-                  <CheckCircle2 className="w-5 h-5 text-[#15803D]" />
-                ) : showInvalidHint ? (
-                  <AlertCircle className="w-5 h-5 text-rose-500" />
-                ) : null}
+            {/* Single refined input wrapper with inline verified pill */}
+            <div
+              className={`flex flex-col sm:flex-row sm:items-center gap-2 rounded-[16px] px-3.5 py-2.5 border transition-all ${
+                isEmailValid
+                  ? 'bg-white border-[#15803D]/55 ring-4 ring-[#15803D]/10'
+                  : showInvalidHint
+                    ? 'bg-white border-[#BE123C]/65 ring-4 ring-[#BE123C]/10'
+                    : 'bg-[#FBF8F4] border-[#E8E0D9] focus-within:bg-white focus-within:border-[#921B3D] focus-within:ring-4 focus-within:ring-[#921B3D]/12'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                <Mail
+                  className={`w-4.5 h-4.5 shrink-0 ${
+                    isEmailValid
+                      ? 'text-[#15803D]'
+                      : showInvalidHint
+                        ? 'text-[#BE123C]'
+                        : 'text-[#921B3D]'
+                  }`}
+                />
+                <input
+                  ref={emailInputRef}
+                  id="ftu-email-input"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (nudgeMessage) setNudgeMessage('');
+                  }}
+                  placeholder="ten.sinhvien@ftu.edu.vn"
+                  className="w-full min-w-0 bg-transparent text-[15px] font-semibold text-[#24212D] placeholder:text-[#6E6878]/80 placeholder:font-normal outline-none py-0.5"
+                />
               </div>
+
+              {isEmailValid ? (
+                <Badge variant="verified" size="sm" className="self-start sm:self-center shrink-0">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Đã xác thực @ftu.edu.vn</span>
+                </Badge>
+              ) : showInvalidHint ? (
+                <AlertCircle className="w-5 h-5 text-[#BE123C] shrink-0 hidden sm:block" />
+              ) : null}
             </div>
 
             <AnimatePresence mode="wait">
@@ -157,7 +288,7 @@ export default function Screen1Onboarding({
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="text-[12px] font-medium text-[#9B1C2E] flex items-center gap-1.5"
+                  className="text-[12.5px] font-semibold text-[#BE123C] flex items-center gap-1.5"
                 >
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>Vui lòng dùng email có đuôi @ftu.edu.vn.</span>
@@ -165,61 +296,60 @@ export default function Screen1Onboarding({
               ) : null}
             </AnimatePresence>
 
-            <button
-              type="button"
-              onClick={handleQuickFill}
-              className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-xl bg-[#FDF2F4] hover:bg-[#FCE4E8] border border-dashed border-[#9B1C2E]/35 text-[#9B1C2E] text-[12.5px] font-semibold transition-all active:scale-[0.99] cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Dùng email mẫu: {DEMO_EMAIL}</span>
-            </button>
-          </section>
+            {/* Compact helper + Quick-fill sample trigger */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <p className="text-[12.5px] text-[#6E6878]">
+                Chỉ email trường mới vào được cộng đồng này.
+              </p>
+              <Button
+                variant="soft"
+                size="xs"
+                radius="pill"
+                onClick={handleQuickFill}
+                title={`Điền nhanh email mẫu: ${DEMO_EMAIL}`}
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Dùng email mẫu</span>
+              </Button>
+            </div>
+          </Card>
 
-          {/* Card 2: Social Vouching */}
-          <section className="bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_2px_14px_rgba(31,41,55,0.04)] space-y-3.5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="flex items-start gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-xl bg-[#FDF2F4] text-[#9B1C2E] flex items-center justify-center shrink-0 mt-0.5">
-                  <Users className="w-4 h-4" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <h2 className="text-[14px] font-bold text-[#1F2937]">
-                      Xác nhận từ bạn chung
-                    </h2>
-                    <span className="text-[10px] font-bold text-[#6B7280] bg-[#FAF8F6] border border-[#1F2937]/12 px-2 py-0.5 rounded-full whitespace-nowrap">
-                      Dữ liệu mẫu
-                    </span>
-                  </div>
-                  <p className="text-[11.5px] text-[#6B7280] mt-0.5">
-                    Xác nhận từ bạn bè giúp tăng độ tin cậy cho hồ sơ.
-                  </p>
-                </div>
+          {/* 02 · FTU Community Verification Card (Lavender surface with dark ink text) */}
+          <Card variant="lavender" padding="md" className="space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-eyebrow text-[#24212D]">
+                  02 · Cộng đồng FTU xác nhận
+                </h2>
+                <p className="text-[12.5px] text-[#5C5668] mt-1">
+                  Xác nhận từ bạn chung giúp tăng độ tin cậy cho hồ sơ.
+                </p>
               </div>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap">
-                <BadgeCheck className="w-3.5 h-3.5" />
+              <Badge variant="lavenderStrong" size="sm">
                 2 xác nhận mẫu
-              </span>
+              </Badge>
             </div>
 
-            <div className="space-y-2.5">
-              {VOUCHED_FRIENDS.map((friend) => (
+            <div className="divide-y divide-[#DCD2FA]">
+              {VOUCHED_FRIENDS.map((friend, index) => (
                 <div
                   key={friend.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.05]"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 py-3 first:pt-1 last:pb-0.5"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center text-[12.5px] font-bold shrink-0 ${friend.avatarBg}`}
+                      className={`w-10 h-10 rounded-full flex items-center justify-center font-display text-[13px] font-extrabold shrink-0 ${
+                        FRIEND_AVATAR_STYLES[index % FRIEND_AVATAR_STYLES.length]
+                      }`}
                     >
                       {friend.initials}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[13.5px] font-bold text-[#1F2937] leading-snug">
+                      <p className="font-display text-[14.5px] font-bold text-[#24212D] leading-snug">
                         {friend.name}
                       </p>
-                      <p className="text-[11.5px] text-[#6B7280] leading-snug mt-0.5">
-                        <span className="font-semibold text-[#4B5563]">
+                      <p className="text-[12px] text-[#5C5668] leading-snug mt-0.5">
+                        <span className="font-semibold text-[#24212D]">
                           {friend.cohort}
                         </span>{' '}
                         · {friend.relation}
@@ -227,215 +357,220 @@ export default function Screen1Onboarding({
                     </div>
                   </div>
 
-                  <span
+                  <Badge
+                    variant="verified"
+                    size="sm"
                     title="Dữ liệu mẫu đã xác nhận"
-                    className="inline-flex items-center gap-1 self-start sm:self-center ml-[52px] sm:ml-0 text-[10.5px] font-semibold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap"
+                    className="self-start sm:self-center ml-[52px] sm:ml-0 shrink-0"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Đã xác nhận · Dữ liệu mẫu</span>
-                  </span>
+                  </Badge>
                 </div>
               ))}
             </div>
-          </section>
+          </Card>
         </div>
 
-        {/* RIGHT COLUMN: Highlighted Blind-Spot Shield + Continue Action */}
-        <div className="md:col-span-6 space-y-5">
-          {/* Card 3 (Highlight): Acquaintance Blind-Spot Shield */}
-          <section
-            className={`rounded-3xl p-5 sm:p-6 border transition-all duration-300 ${
-              shieldEnabled
-                ? 'bg-gradient-to-br from-white via-[#FFFDFD] to-[#FDF2F4] border-[#9B1C2E]/35 shadow-[0_8px_28px_rgba(155,28,46,0.10)]'
-                : 'bg-white border-[#1F2937]/[0.08] shadow-[0_2px_14px_rgba(31,41,55,0.04)]'
-            }`}
+        {/* RIGHT COLUMN (5 cols): Visually Distinct Deep Ink Privacy Panel + Coral Continue CTA */}
+        <div className="lg:col-span-5">
+          <Card
+            variant="ink"
+            padding="md"
+            className="overflow-hidden flex flex-col justify-between gap-4"
           >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
-                    shieldEnabled
-                      ? 'bg-[#9B1C2E] text-white shadow-sm shadow-[#9B1C2E]/30'
-                      : 'bg-[#FAF8F6] text-[#6B7280] border border-[#1F2937]/10'
-                  }`}
-                >
+            {/* Subtle orbital lines tucked cleanly in top-right corner */}
+            <NodeConstellation
+              tone="ink"
+              className="absolute -top-4 -right-4 w-36 h-36 opacity-75"
+            />
+
+            <div className="relative z-10 space-y-4">
+              {/* Eyebrow & Shield icon */}
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-xl bg-[#921B3D] text-white flex items-center justify-center shrink-0 shadow-sm">
                   {shieldEnabled ? (
-                    <ShieldCheck className="w-5 h-5" />
+                    <ShieldCheck className="w-4 h-4" />
                   ) : (
-                    <Shield className="w-5 h-5" />
+                    <Shield className="w-4 h-4" />
                   )}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-[16px] font-extrabold text-[#1F2937]">
-                      Ẩn hồ sơ với người cùng lớp
-                    </h2>
-                    {shieldEnabled ? (
-                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] px-2 py-0.5 rounded-md">
-                        Đang bật
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="text-[13px] text-[#6B7280] mt-1 leading-relaxed">
-                    Chủ động giới hạn những người có thể nhìn thấy hồ sơ của bạn.
-                  </p>
-                </div>
+                </span>
+                <span className="text-eyebrow text-white/80">
+                  Quyền riêng tư của bạn
+                </span>
               </div>
 
-              {/* Toggle Switch */}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={shieldEnabled}
-                aria-label="Bật hoặc tắt tính năng ẩn hồ sơ với người cùng lớp"
-                onClick={() => setShieldEnabled(!shieldEnabled)}
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors duration-200 cursor-pointer focus:outline-none focus:ring-3 focus:ring-[#9B1C2E]/25 ${
-                  shieldEnabled ? 'bg-[#9B1C2E]' : 'bg-[#D1D5DB]'
-                }`}
-              >
-                <motion.span
-                  layout
-                  transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-                  className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm ${
-                    shieldEnabled ? 'translate-x-5' : 'translate-x-0'
+              {/* Privacy Switch Row */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="space-y-0.5 min-w-0">
+                  <h2 className="font-display text-[18.5px] sm:text-[19.5px] font-extrabold text-white leading-snug">
+                    Ẩn hồ sơ với người cùng lớp
+                  </h2>
+                  <p className="text-[12.5px] text-white/75 leading-relaxed">
+                    Chủ động giới hạn người có thể xem hồ sơ của bạn.
+                  </p>
+                </div>
+
+                {/* Tactile Coral Toggle Switch */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={shieldEnabled}
+                  aria-label="Bật hoặc tắt tính năng ẩn hồ sơ với người cùng lớp"
+                  onClick={() => setShieldEnabled(!shieldEnabled)}
+                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47461] focus-visible:ring-offset-2 focus-visible:ring-offset-[#24212D] ${
+                    shieldEnabled ? 'bg-[#F47461]' : 'bg-white/20'
                   }`}
-                />
-              </button>
-            </div>
-
-            {/* Expandable Custom Class Dropdown */}
-            <AnimatePresence initial={false}>
-              {shieldEnabled ? (
-                <motion.div
-                  key="shield-dropdown"
-                  initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                  animate={{ opacity: 1, height: 'auto', marginTop: 18 }}
-                  exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                  transition={{ duration: 0.22, ease: 'easeOut' }}
-                  className="overflow-visible"
                 >
-                  <div className="pt-4 border-t border-[#9B1C2E]/12 space-y-3">
-                    <label
-                      htmlFor="hidden-class-trigger"
-                      className="text-[12.5px] font-semibold text-[#1F2937] flex items-center gap-1.5"
-                    >
-                      <Lock className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                      <span>Chọn lớp muốn ẩn hồ sơ với</span>
-                    </label>
+                  <motion.span
+                    layout
+                    transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+                    className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm ${
+                      shieldEnabled ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
 
-                    <div ref={dropdownRef} className="relative">
-                      <button
-                        id="hidden-class-trigger"
-                        type="button"
-                        aria-haspopup="listbox"
-                        aria-expanded={isClassMenuOpen}
-                        onClick={() => setIsClassMenuOpen((prev) => !prev)}
-                        className="w-full flex items-center justify-between gap-2 rounded-2xl bg-white border border-[#9B1C2E]/25 hover:border-[#9B1C2E]/50 px-4 py-3 text-[14px] font-semibold text-[#1F2937] focus:border-[#9B1C2E] focus:ring-3 focus:ring-[#9B1C2E]/12 outline-none cursor-pointer transition-all"
+              {/* Expandable Class Selector & Notice */}
+              <AnimatePresence initial={false}>
+                {shieldEnabled ? (
+                  <motion.div
+                    key="shield-dropdown"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.22, ease: 'easeOut' }}
+                    className="space-y-3.5 overflow-visible"
+                  >
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="hidden-class-trigger"
+                        className="block text-[12px] font-semibold text-white/80"
                       >
-                        <span className="truncate">{hiddenClass}</span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-[#9B1C2E] shrink-0 transition-transform duration-200 ${
-                            isClassMenuOpen ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </button>
+                        Chọn lớp muốn ẩn hồ sơ với
+                      </label>
 
-                      <AnimatePresence>
-                        {isClassMenuOpen ? (
-                          <motion.ul
-                            role="listbox"
-                            aria-label="Danh sách mã lớp hành chính"
-                            initial={{ opacity: 0, y: -4, scale: 0.98 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                            transition={{ duration: 0.15 }}
-                            className="mt-1.5 rounded-2xl bg-white border border-[#9B1C2E]/20 shadow-[0_12px_28px_-6px_rgba(31,41,55,0.16)] p-1.5 space-y-0.5"
-                          >
-                            {FTU_CLASSES.map((cls) => {
-                              const isSelected = cls === hiddenClass;
-                              return (
-                                <li
-                                  key={cls}
-                                  role="option"
-                                  aria-selected={isSelected}
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setHiddenClass(cls);
-                                      setIsClassMenuOpen(false);
-                                    }}
-                                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-left transition-colors cursor-pointer ${
-                                      isSelected
-                                        ? 'bg-[#FDF2F4] text-[#9B1C2E]'
-                                        : 'text-[#1F2937] hover:bg-[#FAF8F6]'
-                                    }`}
+                      <div ref={dropdownRef} className="relative">
+                        <button
+                          id="hidden-class-trigger"
+                          type="button"
+                          aria-haspopup="listbox"
+                          aria-expanded={isClassMenuOpen}
+                          onClick={() => setIsClassMenuOpen((prev) => !prev)}
+                          className="w-full flex items-center justify-between gap-2 rounded-[14px] bg-[#2F2B3B] border border-white/15 hover:border-[#F47461]/60 px-4 py-3 text-[14px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47461] cursor-pointer transition-all"
+                        >
+                          <span className="truncate">{hiddenClass}</span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-[#F47461] shrink-0 transition-transform duration-200 ${
+                              isClassMenuOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+
+                        <AnimatePresence>
+                          {isClassMenuOpen ? (
+                            <motion.ul
+                              role="listbox"
+                              aria-label="Danh sách mã lớp hành chính"
+                              initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                              transition={{ duration: 0.15 }}
+                              className="mt-1.5 rounded-[14px] bg-[#2F2B3B] border border-white/18 shadow-2xl p-1.5 space-y-0.5"
+                            >
+                              {FTU_CLASSES.map((cls) => {
+                                const isSelected = cls === hiddenClass;
+                                return (
+                                  <li
+                                    key={cls}
+                                    role="option"
+                                    aria-selected={isSelected}
                                   >
-                                    <span>{cls}</span>
-                                    {isSelected ? (
-                                      <Check className="w-4 h-4 text-[#9B1C2E] shrink-0" />
-                                    ) : null}
-                                  </button>
-                                </li>
-                              );
-                            })}
-                          </motion.ul>
-                        ) : null}
-                      </AnimatePresence>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setHiddenClass(cls);
+                                        setIsClassMenuOpen(false);
+                                      }}
+                                      className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-[10px] text-[13.5px] font-semibold text-left transition-colors cursor-pointer ${
+                                        isSelected
+                                          ? 'bg-[#F47461] text-[#24212D]'
+                                          : 'text-white/90 hover:bg-white/10'
+                                      }`}
+                                    >
+                                      <span>{cls}</span>
+                                      {isSelected ? (
+                                        <Check className="w-4 h-4 text-[#24212D] shrink-0 stroke-[2.5]" />
+                                      ) : null}
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                            </motion.ul>
+                          ) : null}
+                        </AnimatePresence>
+                      </div>
                     </div>
 
-                    <div className="rounded-2xl bg-white/85 border border-[#F5CFD6] p-3.5 flex items-start gap-2.5 text-[12px] text-[#9B1C2E]">
-                      <EyeOff className="w-4 h-4 shrink-0 mt-0.5" />
-                      <p className="leading-relaxed font-medium">
-                        Hồ sơ của bạn sẽ không hiển thị với sinh viên thuộc lớp đã chọn.
+                    <div className="rounded-[16px] bg-[#921B3D]/28 border border-[#F47461]/30 p-3.5 flex items-start gap-2.5 text-[12.5px] text-white/90">
+                      <EyeOff className="w-4 h-4 text-[#F47461] shrink-0 mt-0.5" />
+                      <p className="leading-relaxed">
+                        Hồ sơ của bạn sẽ không hiển thị với sinh viên thuộc lớp
+                        đã chọn.
                       </p>
                     </div>
-                  </div>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </section>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
 
-          {/* Action Bento Card */}
-          <section className="bg-white rounded-3xl p-5 border border-[#1F2937]/[0.07] shadow-[0_2px_14px_rgba(31,41,55,0.04)] space-y-3">
-            <div className="flex items-center justify-between text-[12.5px]">
-              <span className="font-semibold text-[#6B7280]">Trạng thái</span>
-              <span
-                className={`font-bold ${
-                  isEmailValid ? 'text-[#15803D]' : 'text-[#9B1C2E]'
-                }`}
-              >
-                {isEmailValid ? 'Đã xác thực email' : 'Chưa xác thực email'}
-              </span>
+              <p className="text-[12.5px] text-white/75 leading-relaxed">
+                Tên thật, ảnh và mạng xã hội chỉ mở khi cả hai cùng đồng ý sau
+                buổi gặp.
+              </p>
             </div>
 
-            <AnimatePresence>
-              {nudgeMessage ? (
-                <motion.div
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="text-[12px] font-semibold text-[#9B1C2E] bg-[#FDF2F4] border border-[#F5CFD6] rounded-xl px-3.5 py-2.5"
+            {/* Bottom Auth Status + Prominent Coral Continue CTA (Deep Ink text for WCAG AA) */}
+            <div className="relative z-10 pt-4 border-t border-white/12 space-y-3">
+              <div className="flex items-center justify-between text-[12.5px]">
+                <span className="text-white/75 font-medium">Trạng thái</span>
+                <span
+                  className={`font-semibold ${
+                    isEmailValid ? 'text-[#86EFAC]' : 'text-[#FBD3CC]'
+                  }`}
                 >
-                  {nudgeMessage}
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+                  {isEmailValid ? 'Đã xác thực email' : 'Chưa xác thực email'}
+                </span>
+              </div>
 
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.99 }}
-              onClick={handleContinueClick}
-              className={`w-full py-3.5 px-5 rounded-2xl font-bold text-[15px] flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                isEmailValid
-                  ? 'bg-[#9B1C2E] hover:bg-[#7E1423] text-white shadow-[0_10px_24px_-6px_rgba(155,28,46,0.45)]'
-                  : 'bg-[#9B1C2E]/45 text-white hover:bg-[#9B1C2E]/60'
-              }`}
-            >
-              <span>Tiếp tục</span>
-              <ArrowRight className="w-4 h-4" />
-            </motion.button>
-          </section>
+              <AnimatePresence>
+                {nudgeMessage ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="text-[12.5px] font-medium text-[#FFF1EE] bg-[#921B3D]/55 border border-[#F47461]/45 rounded-[12px] px-3.5 py-2.5"
+                  >
+                    {nudgeMessage}
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+
+              <Button
+                variant="coral"
+                size="lg"
+                radius="lg"
+                fullWidth
+                onClick={handleContinueClick}
+                className={`font-display font-extrabold text-[15.5px] ${
+                  isEmailValid ? '' : 'opacity-80 hover:opacity-95'
+                }`}
+              >
+                <span>Tiếp tục</span>
+                <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4]" />
+              </Button>
+            </div>
+          </Card>
         </div>
       </div>
     </motion.div>
