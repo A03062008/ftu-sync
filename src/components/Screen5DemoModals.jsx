@@ -196,7 +196,7 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
                         key={reason}
                         type="button"
                         onClick={() => setSelectedReason(reason)}
-                        className={`w-full text-left p-3.5 rounded-[16px] border text-[13px] font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                        className={`w-full text-left p-3.5 rounded-[16px] border text-[13px] font-semibold flex items-center justify-between gap-2 transition-[background-color,border-color,color,box-shadow] duration-150 cursor-pointer ${
                           isPicked
                             ? 'bg-[#FEF3C7]/75 border-[#9A4207] text-[#24212D] shadow-xs'
                             : 'bg-[#FBF8F4] border-[#E8E0D9] text-[#24212D] hover:border-[#9A4207]/50'
@@ -300,7 +300,7 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
                           key={slot.id}
                           type="button"
                           onClick={() => setSelectedMakeupSlot(slot.id)}
-                          className={`text-left p-3 rounded-[16px] border transition-all cursor-pointer ${
+                          className={`text-left p-3 rounded-[16px] border transition-[background-color,border-color,color,box-shadow] duration-150 cursor-pointer ${
                             isPicked
                               ? 'bg-[#921B3D] text-white border-[#921B3D] shadow-sm'
                               : 'bg-[#FBF8F4] hover:bg-[#FBF0F3] border-[#E8E0D9] text-[#24212D]'
@@ -440,7 +440,7 @@ export function UnsafeCancelModal({
                         key={reason}
                         type="button"
                         onClick={() => setSelectedReason(reason)}
-                        className={`w-full text-left p-3.5 rounded-[16px] border text-[13px] font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                        className={`w-full text-left p-3.5 rounded-[16px] border text-[13px] font-semibold flex items-center justify-between gap-2 transition-[background-color,border-color,color] duration-150 cursor-pointer ${
                           isPicked
                             ? 'bg-[#FBF0F3] border-[#921B3D] text-[#921B3D]'
                             : 'bg-[#FBF8F4] border-[#E8E0D9] text-[#24212D] hover:border-[#921B3D]/40'

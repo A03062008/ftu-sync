@@ -1,6 +1,7 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { TOTAL_STEPS } from '../../data/demoData';
+import { EASE_STANDARD, SPRING_POP } from '../../utils/motion';
 
 export const STEP_ITEMS = [
   { id: 1, title: 'Xác thực', subtitle: 'Email FTU' },
@@ -16,6 +17,7 @@ export default function StepTimeline({
   surface = 'paper',
 }) {
   const isDark = surface === 'burgundy' || surface === 'ink';
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <div className="w-full">
@@ -52,7 +54,7 @@ export default function StepTimeline({
                     onGoToPreviousStep(item.id);
                   }
                 }}
-                className={`group flex items-center gap-2.5 text-left rounded-xl px-1.5 py-1 -mx-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D]/40 ${
+                className={`group flex items-center gap-2.5 text-left rounded-xl px-1.5 py-1 -mx-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D]/40 ${
                   isCompleted
                     ? isDark
                       ? 'cursor-pointer hover:bg-white/10'
@@ -62,33 +64,75 @@ export default function StepTimeline({
                       : 'cursor-not-allowed'
                 }`}
               >
-                {/* Circular Step Node */}
-                <span
-                  className={`w-7 h-7 rounded-full font-display text-[12px] font-extrabold flex items-center justify-center shrink-0 transition-all ${
-                    isCurrent
-                      ? isDark
-                        ? 'bg-white text-[#921B3D] ring-4 ring-[#B9A5EF]/60 shadow-sm'
-                        : 'bg-[#921B3D] text-white ring-4 ring-[#B9A5EF]/50 shadow-sm'
-                      : isCompleted
+                {/* Circular Step Node with Sliding Lavender Active Halo & Checkmark Reveal */}
+                <span className="relative w-7 h-7 flex items-center justify-center shrink-0">
+                  {isCurrent ? (
+                    <motion.span
+                      layoutId="active-step-halo"
+                      aria-hidden="true"
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 420, damping: 32 }
+                      }
+                      className={`absolute -inset-1 rounded-full ${
+                        isDark ? 'bg-[#B9A5EF]/45' : 'bg-[#B9A5EF]/45'
+                      }`}
+                    />
+                  ) : null}
+
+                  <span
+                    className={`relative z-10 w-7 h-7 rounded-full font-display text-[12px] font-extrabold flex items-center justify-center transition-[background-color,border-color,color,box-shadow] duration-200 ${
+                      isCurrent
                         ? isDark
-                          ? 'bg-[#F47461] text-[#24212D]'
-                          : 'bg-[#921B3D] text-white'
-                        : isDark
-                          ? 'bg-white/10 text-white/75 border border-white/25'
-                          : 'bg-white text-[#6E6878] border border-[#E8E0D9]'
-                  }`}
-                >
-                  {isCompleted ? (
-                    <Check className="w-3.5 h-3.5 stroke-[2.8]" />
-                  ) : (
-                    item.id
-                  )}
+                          ? 'bg-white text-[#921B3D] shadow-sm'
+                          : 'bg-[#921B3D] text-white shadow-sm'
+                        : isCompleted
+                          ? isDark
+                            ? 'bg-[#F47461] text-[#24212D]'
+                            : 'bg-[#921B3D] text-white'
+                          : isDark
+                            ? 'bg-white/10 text-white/75 border border-white/25'
+                            : 'bg-white text-[#6E6878] border border-[#E8E0D9]'
+                    }`}
+                  >
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      {isCompleted ? (
+                        <motion.span
+                          key="check"
+                          initial={
+                            prefersReducedMotion ? false : { scale: 0.4, opacity: 0 }
+                          }
+                          animate={{ scale: 1, opacity: 1 }}
+                          exit={{ scale: 0.5, opacity: 0 }}
+                          transition={
+                            prefersReducedMotion ? { duration: 0.1 } : SPRING_POP
+                          }
+                          className="inline-flex items-center justify-center"
+                        >
+                          <Check className="w-3.5 h-3.5 stroke-[2.8]" />
+                        </motion.span>
+                      ) : (
+                        <motion.span
+                          key="num"
+                          initial={
+                            prefersReducedMotion ? false : { scale: 0.75, opacity: 0 }
+                          }
+                          animate={{ scale: 1, opacity: 1 }}
+                          exit={{ scale: 0.75, opacity: 0 }}
+                          transition={{ duration: 0.14 }}
+                        >
+                          {item.id}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </span>
                 </span>
 
                 {/* Step Label & Desktop Subtitle */}
                 <span className="leading-tight min-w-0">
                   <span
-                    className={`block font-display text-[12.5px] font-bold whitespace-nowrap transition-colors ${
+                    className={`block font-display text-[12.5px] font-bold whitespace-nowrap transition-colors duration-150 ${
                       isCurrent
                         ? isDark
                           ? 'text-white'
@@ -105,7 +149,7 @@ export default function StepTimeline({
                     {item.title}
                   </span>
                   <span
-                    className={`hidden lg:block text-[11px] font-medium whitespace-nowrap mt-0.5 ${
+                    className={`hidden lg:block text-[11px] font-medium whitespace-nowrap mt-0.5 transition-colors duration-150 ${
                       isDark ? 'text-white/75' : 'text-[#6E6878]'
                     }`}
                   >
@@ -114,25 +158,29 @@ export default function StepTimeline({
                 </span>
               </button>
 
-              {/* Connector line: solid Burgundy when completed, dashed for upcoming */}
+              {/* Animated Connector Line: dashed track + scaleX solid fill when completed */}
               {!isLast ? (
                 <div
                   aria-hidden="true"
-                  className="flex-1 mx-2 sm:mx-3 mt-[18px] min-w-[16px]"
+                  className="relative flex-1 mx-2 sm:mx-3 mt-[18px] min-w-[16px] h-[2px]"
                 >
-                  {isCompleted ? (
-                    <div
-                      className={`h-[2px] w-full rounded-full ${
-                        isDark ? 'bg-[#F47461]' : 'bg-[#921B3D]'
-                      }`}
-                    />
-                  ) : (
-                    <div
-                      className={`w-full border-t-[1.5px] border-dashed ${
-                        isDark ? 'border-white/25' : 'border-[#D6CBC0]'
-                      }`}
-                    />
-                  )}
+                  <div
+                    className={`absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-[1.5px] border-dashed ${
+                      isDark ? 'border-white/25' : 'border-[#D6CBC0]'
+                    }`}
+                  />
+                  <motion.div
+                    initial={false}
+                    animate={{ scaleX: isCompleted ? 1 : 0 }}
+                    transition={{
+                      duration: prefersReducedMotion ? 0.1 : 0.26,
+                      ease: EASE_STANDARD,
+                    }}
+                    style={{ originX: 0 }}
+                    className={`absolute inset-0 rounded-full ${
+                      isDark ? 'bg-[#F47461]' : 'bg-[#921B3D]'
+                    }`}
+                  />
                 </div>
               ) : null}
             </div>
@@ -149,7 +197,7 @@ export default function StepTimeline({
         <motion.div
           initial={false}
           animate={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.24, ease: EASE_STANDARD }}
           className={`h-full rounded-full ${
             isDark ? 'bg-[#F47461]' : 'bg-[#921B3D]'
           }`}

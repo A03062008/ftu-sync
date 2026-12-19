@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, Wand2, Trash2, Disc } from 'lucide-react';
 import {
   CURIOSITY_TAGS,
@@ -8,7 +8,11 @@ import {
   SAMPLE_SCHEDULE_SLOTS,
 } from '../data/demoData';
 import { Badge, Button, Card, WavyUnderline } from './ui';
-import { DURATION, SCREEN_MOTION } from '../utils/motion';
+import {
+  DURATION,
+  EASE_STANDARD,
+  SPRING_POP,
+} from '../utils/motion';
 
 const MAX_TAGS = 3;
 
@@ -109,14 +113,25 @@ export default function Screen2Profile({
   setSelectedSlots,
   onScanBlindBox,
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const [limitNotice, setLimitNotice] = useState('');
   const [submitNotice, setSubmitNotice] = useState('');
+  const [rejectedTagId, setRejectedTagId] = useState(null);
+  const [limitPulseNonce, setLimitPulseNonce] = useState(0);
+  const rejectTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (rejectTimerRef.current) clearTimeout(rejectTimerRef.current);
+    };
+  }, []);
 
   const handleToggleTag = (tagId) => {
     setSubmitNotice('');
     if (selectedTags.includes(tagId)) {
       setSelectedTags(selectedTags.filter((id) => id !== tagId));
       setLimitNotice('');
+      setRejectedTagId(null);
       return;
     }
 
@@ -124,11 +139,18 @@ export default function Screen2Profile({
       setLimitNotice(
         'Bạn chỉ có thể chọn tối đa 3 chủ đề. Bỏ chọn một mục nếu muốn đổi.'
       );
+      setRejectedTagId(tagId);
+      setLimitPulseNonce((n) => n + 1);
+      if (rejectTimerRef.current) clearTimeout(rejectTimerRef.current);
+      rejectTimerRef.current = setTimeout(() => {
+        setRejectedTagId(null);
+      }, 320);
       return;
     }
 
     setSelectedTags([...selectedTags, tagId]);
     setLimitNotice('');
+    setRejectedTagId(null);
   };
 
   const handleToggleSlot = (slotKey) => {
@@ -171,11 +193,7 @@ export default function Screen2Profile({
   };
 
   return (
-    <motion.div
-      key="screen-2"
-      {...SCREEN_MOTION}
-      className="space-y-6"
-    >
+    <div className="space-y-6">
       {/* Editorial Header Row */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1.5">
@@ -194,13 +212,37 @@ export default function Screen2Profile({
           <p className="text-[12.5px] sm:text-[13px] text-[#5C5668] md:text-right leading-snug max-w-[230px]">
             Chọn tối đa 3 chủ đề làm gợi ý cho cuộc trò chuyện.
           </p>
-          <Badge
-            variant={selectedTags.length === MAX_TAGS ? 'burgundy' : 'ink'}
-            size="md"
-            className="font-display font-extrabold text-[14px] px-3.5 py-1.5 shrink-0"
+          <motion.div
+            key={`tag-count-${selectedTags.length}-${limitPulseNonce}`}
+            initial={
+              prefersReducedMotion
+                ? false
+                : limitPulseNonce > 0 && selectedTags.length === MAX_TAGS
+                  ? { x: 0 }
+                  : { scale: 0.9 }
+            }
+            animate={
+              prefersReducedMotion
+                ? { opacity: 1 }
+                : limitPulseNonce > 0 && selectedTags.length === MAX_TAGS
+                  ? { x: [0, -4, 4, -2, 0] }
+                  : { scale: 1 }
+            }
+            transition={
+              limitPulseNonce > 0 && selectedTags.length === MAX_TAGS
+                ? { duration: 0.26, ease: 'easeInOut' }
+                : SPRING_POP
+            }
+            className="shrink-0"
           >
-            {selectedTags.length}/{MAX_TAGS}
-          </Badge>
+            <Badge
+              variant={selectedTags.length === MAX_TAGS ? 'burgundy' : 'ink'}
+              size="md"
+              className="font-display font-extrabold text-[14px] px-3.5 py-1.5"
+            >
+              {selectedTags.length}/{MAX_TAGS}
+            </Badge>
+          </motion.div>
         </div>
       </section>
 
@@ -212,17 +254,37 @@ export default function Screen2Profile({
           className="lg:col-span-7 space-y-3.5"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-            {CURIOSITY_TAGS.map((tag) => {
+            {CURIOSITY_TAGS.map((tag, idx) => {
               const theme =
                 TOPIC_EDITORIAL_THEMES[tag.id] || TOPIC_EDITORIAL_THEMES.chinese;
               const isSelected = selectedTags.includes(tag.id);
               const isMaxedOut = !isSelected && selectedTags.length >= MAX_TAGS;
+              const isRejected = rejectedTagId === tag.id;
 
               return (
                 <motion.div
                   key={tag.id}
-                  whileTap={{ scale: 0.985 }}
-                  transition={{ duration: DURATION.fast }}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                  animate={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : isRejected
+                        ? { opacity: 1, y: 0, x: [0, -4, 4, -2, 0] }
+                        : { opacity: 1, y: 0, x: 0 }
+                  }
+                  whileHover={
+                    prefersReducedMotion || isMaxedOut ? undefined : { y: -3 }
+                  }
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                  transition={
+                    isRejected
+                      ? { duration: 0.26, ease: 'easeInOut' }
+                      : {
+                          duration: DURATION.base,
+                          delay: idx * 0.035,
+                          ease: EASE_STANDARD,
+                        }
+                  }
                   className="h-full"
                 >
                   <Card
@@ -288,9 +350,28 @@ export default function Screen2Profile({
                           isSelected ? theme.checkSelected : theme.checkIdle
                         }`}
                       >
-                        {isSelected ? (
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        ) : null}
+                        <AnimatePresence initial={false}>
+                          {isSelected ? (
+                            <motion.span
+                              key="selected-check"
+                              initial={
+                                prefersReducedMotion
+                                  ? false
+                                  : { scale: 0.4, opacity: 0 }
+                              }
+                              animate={{ scale: 1, opacity: 1 }}
+                              exit={{ scale: 0.4, opacity: 0 }}
+                              transition={
+                                prefersReducedMotion
+                                  ? { duration: 0.1 }
+                                  : SPRING_POP
+                              }
+                              className="inline-flex items-center justify-center"
+                            >
+                              <Check className="w-3.5 h-3.5 stroke-[3]" />
+                            </motion.span>
+                          ) : null}
+                        </AnimatePresence>
                       </span>
                     </div>
 
@@ -341,15 +422,23 @@ export default function Screen2Profile({
                 </p>
               </div>
 
-              <Badge
-                variant={selectedSlots.length > 0 ? 'burgundy' : 'sample'}
-                size="sm"
-                className="font-display font-bold shrink-0 mt-0.5"
+              <motion.div
+                key={`slot-count-${selectedSlots.length}`}
+                initial={prefersReducedMotion ? false : { scale: 0.9 }}
+                animate={{ scale: 1 }}
+                transition={prefersReducedMotion ? { duration: 0.1 } : SPRING_POP}
+                className="shrink-0 mt-0.5"
               >
-                {selectedSlots.length > 0
-                  ? `${selectedSlots.length} ca rảnh`
-                  : '0 ca rảnh'}
-              </Badge>
+                <Badge
+                  variant={selectedSlots.length > 0 ? 'burgundy' : 'sample'}
+                  size="sm"
+                  className="font-display font-bold"
+                >
+                  {selectedSlots.length > 0
+                    ? `${selectedSlots.length} ca rảnh`
+                    : '0 ca rảnh'}
+                </Badge>
+              </motion.div>
             </div>
 
             {/* Quick Sample Schedule & Clear Controls (preserved interactive shortcuts) */}
@@ -483,17 +572,17 @@ export default function Screen2Profile({
                 radius="lg"
                 fullWidth
                 onClick={handleScanClick}
-                className={`font-display font-extrabold text-[15px] ${
+                className={`group font-display font-extrabold text-[15px] ${
                   isReady ? '' : 'opacity-75 hover:opacity-95'
                 }`}
               >
-                <Disc className="w-4.5 h-4.5 shrink-0" />
+                <Disc className="w-4.5 h-4.5 shrink-0 transition-transform duration-300 group-hover:rotate-45" />
                 <span>Tìm người trùng nhịp</span>
               </Button>
             </div>
           </Card>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

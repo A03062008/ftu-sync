@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  Radar,
   ShieldCheck,
   Check,
   Clock,
@@ -32,8 +31,9 @@ import {
   EASE_STANDARD,
   MODAL_BACKDROP_MOTION,
   MODAL_PANEL_MOTION,
-  SCREEN_MOTION,
+  SPOTLIGHT_CONTENT_VARIANTS,
   SPRING_FLIP,
+  SPRING_POP,
 } from '../utils/motion';
 
 function formatMutualSummary(layer2) {
@@ -56,6 +56,8 @@ export default function Screen3BlindBoxes({
   selectedSlots = [],
   unlockedBox = null,
   unlockedDebateAnswers = {},
+  isMatchingPending = false,
+  skipRevealAnimations = false,
   onResumeLayer2,
   onBackToSchedule,
   onApplySampleSchedule,
@@ -80,12 +82,10 @@ export default function Screen3BlindBoxes({
     : -1;
   const isReturningWithUnlocked = initialUnlockedIndex >= 0;
 
-  // Skip redundant scan animation when returning from Step 4 to an already-unlocked match
-  const [isScanning, setIsScanning] = useState(!isReturningWithUnlocked);
-  const [scanNonce, setScanNonce] = useState(0);
   const [selectedMatchIndex, setSelectedMatchIndex] = useState(
     isReturningWithUnlocked ? initialUnlockedIndex : 0
   );
+  const [switchDirection, setSwitchDirection] = useState(1);
   const [activeMatch, setActiveMatch] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -111,24 +111,16 @@ export default function Screen3BlindBoxes({
     }
   }, [matchedBoxes.length, selectedMatchIndex]);
 
-  // 900ms deliberate signal scan transition on fresh entry or schedule refresh
-  // (skipped on initial mount when navigating back from Step 4 with an unlocked match)
-  useEffect(() => {
-    if (scanNonce === 0 && isReturningWithUnlocked) {
-      setIsScanning(false);
-      return;
-    }
-    setIsScanning(true);
-    const timer = setTimeout(() => {
-      setIsScanning(false);
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [scanNonce, isReturningWithUnlocked]);
+  const handleSelectMatchTab = (nextIdx) => {
+    if (nextIdx === safeMatchIndex) return;
+    setSwitchDirection(nextIdx > safeMatchIndex ? 1 : -1);
+    setSelectedMatchIndex(nextIdx);
+  };
 
   const handleUseSampleSchedule = () => {
     setSelectedMatchIndex(0);
+    setSwitchDirection(1);
     onApplySampleSchedule();
-    setScanNonce((n) => n + 1);
   };
 
   const handleOpenBox = (matchItem) => {
@@ -205,75 +197,33 @@ export default function Screen3BlindBoxes({
       (currentSpotlight.layer2?.mutualCount > 0 ? 1 : 0)
     : 0;
 
+  const shouldRevealAnimate = !prefersReducedMotion && !skipRevealAnimations;
+  const switcherCustom = {
+    direction: switchDirection,
+    reduced: Boolean(prefersReducedMotion),
+  };
+
   return (
-    <motion.div
-      key="screen-3"
-      {...SCREEN_MOTION}
-      className="relative pb-6"
-    >
+    <div className="relative pb-6">
       {/* Subtle luminous radial glow behind the centerpiece stage */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[560px] h-[560px] rounded-full bg-[#F47461]/14 blur-3xl -z-10"
       />
 
-      {isScanning ? (
-        /* STAGE 1: Subtle Atmospheric Signal Scanning State (900ms) */
-        <motion.section
-          key="scanning"
-          initial={{ opacity: 0, scale: 0.985 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.16 }}
-          className="flex flex-col items-center justify-center text-center min-h-[430px] sm:min-h-[480px] px-4 space-y-6"
-        >
-          <div className="relative w-32 h-32 flex items-center justify-center">
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 rounded-full border border-[#F47461]/70 bg-[#F47461]/12 motion-safe:animate-ping"
-              style={{ animationDuration: '1.25s' }}
-            />
-            <span
-              aria-hidden="true"
-              className="absolute inset-3 rounded-full border border-[#B9A5EF]/70 bg-[#B9A5EF]/12 motion-safe:animate-ping"
-              style={{ animationDuration: '1.25s', animationDelay: '0.35s' }}
-            />
-            <div className="relative z-10 w-20 h-20 rounded-full bg-white/14 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shadow-[0_12px_32px_rgba(45,8,20,0.45)]">
-              <Radar
-                className="w-9 h-9 text-[#F47461] motion-safe:animate-spin"
-                style={{ animationDuration: '2.2s' }}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2 max-w-md">
-            <p className="text-eyebrow text-[#F47461]">
-              Đang dò tín hiệu quanh FTU
-            </p>
-            <h1 className="font-display text-[24px] sm:text-[28px] font-extrabold text-white tracking-tight">
-              Đang tìm người trùng nhịp với bạn...
-            </h1>
-            <p className="text-[13.5px] text-white/80 leading-relaxed">
-              Đối chiếu các ca rảnh trong tuần
-              {shieldEnabled ? ` và áp dụng ẩn lớp ${hiddenClass}` : ''}.
-            </p>
-          </div>
-
-          <div className="w-60 h-1.5 rounded-full bg-white/18 overflow-hidden">
-            <motion.div
-              initial={{ width: '0%' }}
-              animate={{ width: '100%' }}
-              transition={{ duration: 0.85, ease: 'easeInOut' }}
-              className="h-full rounded-full bg-[#F47461]"
-            />
-          </div>
-        </motion.section>
+      {isMatchingPending ? (
+        /* Reserved stage height while full-screen Burgundy MatchingTransitionOverlay dissolves cleanly */
+        <div
+          aria-hidden="true"
+          className="min-h-[460px] sm:min-h-[520px]"
+        />
       ) : matchedBoxes.length === 0 ? (
         /* STATE A: ZERO MATCHES — Friendly Empty State (Zero fabricated matches) */
         <motion.section
           key="empty-matches"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18 }}
+          initial={shouldRevealAnimate ? { opacity: 0, y: 12, scale: 0.985 } : false}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: DURATION.reveal, ease: EASE_STANDARD }}
           className="pt-6 sm:pt-10"
         >
             <Card
@@ -327,9 +277,9 @@ export default function Screen3BlindBoxes({
           /* STATES B / C / D: ONE CENTERED SPOTLIGHT CARD + CONDITIONAL SWITCHER PILLS */
           <motion.div
             key="results"
-            initial={{ opacity: 0, y: 8 }}
+            initial={shouldRevealAnimate ? { opacity: 0, y: 10 } : false}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
+            transition={{ duration: DURATION.reveal, ease: EASE_STANDARD }}
             className="space-y-5"
           >
             {/* Editorial Headline on Burgundy Stage */}
@@ -370,16 +320,28 @@ export default function Screen3BlindBoxes({
                           type="button"
                           role="tab"
                           aria-selected={isActive}
-                          onClick={() => setSelectedMatchIndex(idx)}
-                          className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-display text-[13px] font-extrabold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                          onClick={() => handleSelectMatchTab(idx)}
+                          className={`relative inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-display text-[13px] font-extrabold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                             isActive
-                              ? 'bg-white text-[#921B3D] shadow-sm'
+                              ? 'text-[#921B3D]'
                               : 'text-white/90 hover:bg-white/14'
                           }`}
                         >
-                          <span>{box.code}</span>
+                          {isActive ? (
+                            <motion.span
+                              layoutId="match-switcher-pill"
+                              aria-hidden="true"
+                              transition={
+                                prefersReducedMotion
+                                  ? { duration: 0.1 }
+                                  : { type: 'spring', stiffness: 460, damping: 34 }
+                              }
+                              className="absolute inset-0 rounded-full bg-white shadow-sm"
+                            />
+                          ) : null}
+                          <span className="relative z-10">{box.code}</span>
                           <span
-                            className={`text-[11px] font-semibold ${
+                            className={`relative z-10 text-[11px] font-semibold ${
                               isActive ? 'text-[#5C5668]' : 'text-white/75'
                             }`}
                           >
@@ -397,9 +359,9 @@ export default function Screen3BlindBoxes({
             <div className="relative max-w-[960px] mx-auto pt-10 sm:pt-11">
               {/* Floating Desktop Trust Badges (hidden below lg to guarantee zero overlap) */}
               <motion.div
-                initial={prefersReducedMotion ? false : { opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: DURATION.reveal, delay: 0.12, ease: EASE_STANDARD }}
+                initial={shouldRevealAnimate ? { opacity: 0, x: -12, scale: 0.96 } : false}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                transition={{ duration: DURATION.reveal, delay: 0.14, ease: EASE_STANDARD }}
                 className="hidden lg:flex items-center absolute top-28 left-0 z-10 -rotate-2"
               >
                 <Badge variant="glass" size="md" className="px-4 py-2 text-[12.5px]">
@@ -409,9 +371,9 @@ export default function Screen3BlindBoxes({
               </motion.div>
 
               <motion.div
-                initial={prefersReducedMotion ? false : { opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: DURATION.reveal, delay: 0.18, ease: EASE_STANDARD }}
+                initial={shouldRevealAnimate ? { opacity: 0, x: -12, scale: 0.96 } : false}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                transition={{ duration: DURATION.reveal, delay: 0.2, ease: EASE_STANDARD }}
                 className="hidden lg:flex items-center absolute bottom-12 left-3 z-10 rotate-2"
               >
                 {/* Lavender badge strictly uses Deep Ink (#24212D) text */}
@@ -425,9 +387,9 @@ export default function Screen3BlindBoxes({
               </motion.div>
 
               <motion.div
-                initial={prefersReducedMotion ? false : { opacity: 0, x: 8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: DURATION.reveal, delay: 0.15, ease: EASE_STANDARD }}
+                initial={shouldRevealAnimate ? { opacity: 0, x: 12, scale: 0.96 } : false}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                transition={{ duration: DURATION.reveal, delay: 0.17, ease: EASE_STANDARD }}
                 className="hidden lg:flex items-center absolute top-24 right-0 z-10 rotate-2"
               >
                 <span className="inline-flex items-center px-4 py-2 rounded-full text-[12.5px] font-semibold bg-[#24212D]/78 backdrop-blur-md text-white border border-white/18 shadow-[var(--shadow-glass)]">
@@ -437,9 +399,9 @@ export default function Screen3BlindBoxes({
 
               {shieldEnabled ? (
                 <motion.div
-                  initial={prefersReducedMotion ? false : { opacity: 0, x: 8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: DURATION.reveal, delay: 0.21, ease: EASE_STANDARD }}
+                  initial={shouldRevealAnimate ? { opacity: 0, x: 12, scale: 0.96 } : false}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  transition={{ duration: DURATION.reveal, delay: 0.23, ease: EASE_STANDARD }}
                   className="hidden lg:flex items-center absolute bottom-16 right-0 z-10 -rotate-2"
                 >
                   <Badge variant="glass" size="md" className="px-4 py-2 text-[12.5px]">
@@ -449,193 +411,237 @@ export default function Screen3BlindBoxes({
                 </motion.div>
               ) : null}
 
-              {/* Centered Spotlight Card (instant non-blocking switch with subtle upward micro-glide) */}
+              {/* Centered Spotlight Card: outer shell stays stable; inner profile crossfades cleanly on switch */}
               {currentSpotlight ? (
                 <motion.div
-                  key={currentSpotlight.id}
-                  initial={prefersReducedMotion ? false : { opacity: 0.78, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: DURATION.fast, ease: EASE_STANDARD }}
+                  initial={shouldRevealAnimate ? { opacity: 0, y: 14, scale: 0.975 } : false}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: DURATION.reveal, delay: 0.04, ease: EASE_STANDARD }}
                   className="relative z-20 max-w-[500px] w-full mx-auto"
                 >
-                    <Card
-                      variant="spotlight"
-                      padding="none"
-                      className="pt-12 pb-6 px-5 sm:px-7 text-left"
-                    >
-                      {/* Overlapping Circular Anonymous Emblem Seal */}
-                      <div className="absolute -top-11 left-1/2 -translate-x-1/2">
-                        <div className="relative w-[84px] h-[84px] rounded-full p-1 bg-white/30 backdrop-blur-sm shadow-[0_12px_28px_rgba(45,8,20,0.35)]">
-                          <div className="relative w-full h-full rounded-full overflow-hidden flex flex-col items-center justify-center border-2 border-white">
-                            <div
-                              aria-hidden="true"
-                              className="absolute inset-0 bg-gradient-to-br from-[#B9A5EF] via-[#F47461]/75 to-[#921B3D]"
-                            />
-                            <div
-                              aria-hidden="true"
-                              className="absolute inset-0 bg-white/25 backdrop-blur-[2px]"
-                            />
-                            <div className="relative z-10 flex flex-col items-center justify-center text-[#24212D]">
-                              <EyeOff className="w-4 h-4 mb-0.5 stroke-[2.3]" />
-                              <span className="font-display text-[17px] font-extrabold leading-none tracking-tight">
-                                {currentSpotlight.code}
-                              </span>
-                            </div>
+                  <Card
+                    variant="spotlight"
+                    padding="none"
+                    className="pt-12 pb-6 px-5 sm:px-7 text-left"
+                  >
+                    {/* Overlapping Circular Anonymous Emblem Seal with subtle radar pulse */}
+                    <div className="absolute -top-11 left-1/2 -translate-x-1/2">
+                      {!prefersReducedMotion ? (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -inset-2 rounded-full border border-[#F47461]/55 ftu-radar-ring"
+                        />
+                      ) : null}
+                      <motion.div
+                        key={`seal-${currentSpotlight.id}`}
+                        initial={prefersReducedMotion ? false : { scale: 0.92, opacity: 0.8 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={prefersReducedMotion ? { duration: 0.1 } : SPRING_POP}
+                        className="relative w-[84px] h-[84px] rounded-full p-1 bg-white/30 backdrop-blur-sm shadow-[0_12px_28px_rgba(45,8,20,0.35)]"
+                      >
+                        <div className="relative w-full h-full rounded-full overflow-hidden flex flex-col items-center justify-center border-2 border-white">
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-br from-[#B9A5EF] via-[#F47461]/75 to-[#921B3D]"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-white/25 backdrop-blur-[2px]"
+                          />
+                          <div className="relative z-10 flex flex-col items-center justify-center text-[#24212D]">
+                            <EyeOff className="w-4 h-4 mb-0.5 stroke-[2.3]" />
+                            <span className="font-display text-[17px] font-extrabold leading-none tracking-tight">
+                              {currentSpotlight.code}
+                            </span>
                           </div>
                         </div>
-                      </div>
+                      </motion.div>
+                    </div>
 
-                      {/* Profile Anonymous Identity Header */}
-                      <div className="text-center space-y-1.5">
-                        <div className="inline-flex items-center justify-center gap-2 flex-wrap">
-                          <span className="text-eyebrow text-[#921B3D]">
-                            {currentSpotlight.anonName} · Sinh viên FTU
-                          </span>
-                          <Badge variant="sample" size="sm">
-                            Dữ liệu mẫu
-                          </Badge>
-                        </div>
-                        <h2 className="font-display text-[23px] sm:text-[26px] font-extrabold text-[#24212D] leading-snug tracking-[-0.02em]">
-                          {currentSpotlight.codename}
-                        </h2>
-                      </div>
+                    {/* Inner Profile Content — Directional crossfade without remounting the outer card */}
+                    <div className="relative overflow-hidden">
+                      <AnimatePresence
+                        mode="popLayout"
+                        custom={switcherCustom}
+                        initial={false}
+                      >
+                        <motion.div
+                          key={currentSpotlight.id}
+                          custom={switcherCustom}
+                          variants={SPOTLIGHT_CONTENT_VARIANTS}
+                          initial="enter"
+                          animate="center"
+                          exit="exit"
+                        >
+                          {/* Profile Anonymous Identity Header */}
+                          <div className="text-center space-y-1.5">
+                            <div className="inline-flex items-center justify-center gap-2 flex-wrap">
+                              <span className="text-eyebrow text-[#921B3D]">
+                                {currentSpotlight.anonName} · Sinh viên FTU
+                              </span>
+                              <Badge variant="sample" size="sm">
+                                Dữ liệu mẫu
+                              </Badge>
+                            </div>
+                            <h2 className="font-display text-[23px] sm:text-[26px] font-extrabold text-[#24212D] leading-snug tracking-[-0.02em]">
+                              {currentSpotlight.codename}
+                            </h2>
+                          </div>
 
-                      {/* Signal Summary Bar (Strict data-driven — NO fake %) */}
-                      <div className="mt-5 pt-4 border-t border-[#E8E0D9] flex items-center justify-between gap-2">
-                        <div className="inline-flex items-center gap-2 font-display text-[14.5px] font-extrabold text-[#24212D]">
-                          <BarChart3 className="w-4 h-4 text-[#921B3D] shrink-0" />
-                          <span>
-                            {spotlightSignalCount} điểm chung được tìm thấy
-                          </span>
-                        </div>
+                          {/* Signal Summary Bar (Strict data-driven — NO fake %) */}
+                          <div className="mt-5 pt-4 border-t border-[#E8E0D9] flex items-center justify-between gap-2">
+                            <div className="inline-flex items-center gap-2 font-display text-[14.5px] font-extrabold text-[#24212D]">
+                              <BarChart3 className="w-4 h-4 text-[#921B3D] shrink-0" />
+                              <span>
+                                {spotlightSignalCount} điểm chung được tìm thấy
+                              </span>
+                            </div>
 
-                        {currentSpotlight.sharedGoals.length > 0 ? (
-                          <Badge variant="verified" size="sm">
-                            Tín hiệu mạnh
-                          </Badge>
-                        ) : (
-                          <Badge variant="burgundy" size="sm">
-                            Trùng {currentSpotlight.overlappingSlots.length} ca
-                          </Badge>
-                        )}
-                      </div>
-
-                      {/* Signal Rows (Strictly Lavender / Coral-Soft / Warm Paper — Zero Cobalt Blue) */}
-                      <div className="mt-3.5 space-y-2.5">
-                        {/* Row 1: Shared Interests or Target Learning Goals (Lavender surface + dark ink text) */}
-                        <div className="rounded-[16px] bg-[#EFEAFD] border border-[#DCD2FA] px-3.5 py-3 flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-[#B9A5EF] text-[#24212D] flex items-center justify-center shrink-0">
                             {currentSpotlight.sharedGoals.length > 0 ? (
-                              <Sparkles className="w-4 h-4 stroke-[2.2]" />
+                              <Badge variant="verified" size="sm">
+                                Tín hiệu mạnh
+                              </Badge>
                             ) : (
-                              <BookOpen className="w-4 h-4 stroke-[2.2]" />
+                              <Badge variant="burgundy" size="sm">
+                                Trùng {currentSpotlight.overlappingSlots.length} ca
+                              </Badge>
                             )}
                           </div>
-                          <div className="min-w-0">
-                            <p className="font-display text-[13.5px] font-extrabold text-[#24212D] leading-snug">
-                              {currentSpotlight.sharedGoals.length === 1
-                                ? `Cùng quan tâm: ${currentSpotlight.sharedGoals[0]}`
-                                : currentSpotlight.sharedGoals.length > 1
-                                  ? `Chung ${currentSpotlight.sharedGoals.length} chủ đề quan tâm`
-                                  : `Chủ đề quan tâm: ${currentSpotlight.learningGoals.join(' · ')}`}
-                            </p>
-                            <p className="text-[12px] text-[#5C5668] leading-snug mt-0.5">
-                              {currentSpotlight.sharedGoals.length > 0
-                                ? `Cả hai đều chọn: ${currentSpotlight.sharedGoals.join(' · ')}`
-                                : 'Gợi ý sẵn chủ đề để mở lời tự nhiên'}
-                            </p>
-                          </div>
-                        </div>
 
-                        {/* Row 2: Shared Availability Slots (Soft Coral surface + Deep Ink icon on Coral) */}
-                        <div className="rounded-[16px] bg-[#FFF1EE] border border-[#FBD3CC] px-3.5 py-3 flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-[#F47461] text-[#24212D] flex items-center justify-center shrink-0">
-                            <Clock className="w-4 h-4 stroke-[2.2]" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-display text-[13.5px] font-extrabold text-[#24212D] leading-snug">
-                              {currentSpotlight.overlappingSlots.length} khung giờ
-                              trùng nhau
-                            </p>
-                            <p className="text-[12px] text-[#5C5668] leading-snug mt-0.5">
-                              {currentSpotlight.overlappingSlots
-                                .map((s) => s.shortLabel)
-                                .join(' · ')}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Row 3: Mutual FTU Connections (Only shown if actually present on matched profile) */}
-                        {currentSpotlight.layer2?.mutualCount > 0 ? (
-                          <div className="rounded-[16px] bg-[#FBF8F4] border border-[#E8E0D9] px-3.5 py-3 flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-[#24212D] text-white flex items-center justify-center shrink-0">
-                              <Users className="w-4 h-4 stroke-[2.2]" />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-display text-[13.5px] font-extrabold text-[#24212D] leading-snug">
-                                {currentSpotlight.layer2.mutualCount} bạn chung tại
-                                FTU
-                              </p>
-                              <p className="text-[12px] text-[#6E6878] leading-snug mt-0.5">
-                                {formatMutualSummary(currentSpotlight.layer2)}
-                              </p>
-                            </div>
-                          </div>
-                        ) : null}
-                      </div>
-
-                      {/* Prominent Primary CTA -> Resume Step 4 if already unlocked, else open 3-question Mini-game */}
-                      <div className="mt-5 space-y-2.5">
-                        {isCurrentSpotlightUnlocked && onResumeLayer2 ? (
-                          <>
-                            <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-[14px] bg-[#ECFDF3] border border-[#BBF7D0] text-[12px]">
-                              <span className="inline-flex items-center gap-1.5 font-semibold text-[#15803D]">
-                                <Unlock className="w-3.5 h-3.5 shrink-0" />
-                                <span>
-                                  Đã mở khóa · Điểm đồng điệu{' '}
-                                  {unlockedBox.matchScore}%
-                                </span>
-                              </span>
-                              <span className="text-[#5C5668] text-[11px]">
-                                Mini-game đã xong
-                              </span>
-                            </div>
-
-                            <Button
-                              variant="primary"
-                              size="lg"
-                              radius="lg"
-                              fullWidth
-                              onClick={onResumeLayer2}
-                              className="font-display font-extrabold text-[15.5px]"
+                          {/* Signal Rows (Strictly Lavender / Coral-Soft / Warm Paper — Zero Cobalt Blue) */}
+                          <div className="mt-3.5 space-y-2.5">
+                            {/* Row 1: Shared Interests or Target Learning Goals */}
+                            <motion.div
+                              initial={shouldRevealAnimate ? { opacity: 0, y: 6 } : false}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: DURATION.base, delay: 0.06, ease: EASE_STANDARD }}
+                              className="rounded-[16px] bg-[#EFEAFD] border border-[#DCD2FA] px-3.5 py-3 flex items-center gap-3"
                             >
-                              <span>Tiếp tục trò chuyện</span>
-                              <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4]" />
-                            </Button>
+                              <div className="w-9 h-9 rounded-full bg-[#B9A5EF] text-[#24212D] flex items-center justify-center shrink-0">
+                                {currentSpotlight.sharedGoals.length > 0 ? (
+                                  <Sparkles className="w-4 h-4 stroke-[2.2]" />
+                                ) : (
+                                  <BookOpen className="w-4 h-4 stroke-[2.2]" />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-display text-[13.5px] font-extrabold text-[#24212D] leading-snug">
+                                  {currentSpotlight.sharedGoals.length === 1
+                                    ? `Cùng quan tâm: ${currentSpotlight.sharedGoals[0]}`
+                                    : currentSpotlight.sharedGoals.length > 1
+                                      ? `Chung ${currentSpotlight.sharedGoals.length} chủ đề quan tâm`
+                                      : `Chủ đề quan tâm: ${currentSpotlight.learningGoals.join(' · ')}`}
+                                </p>
+                                <p className="text-[12px] text-[#5C5668] leading-snug mt-0.5">
+                                  {currentSpotlight.sharedGoals.length > 0
+                                    ? `Cả hai đều chọn: ${currentSpotlight.sharedGoals.join(' · ')}`
+                                    : 'Gợi ý sẵn chủ đề để mở lời tự nhiên'}
+                                </p>
+                              </div>
+                            </motion.div>
 
-                            <button
-                              type="button"
-                              onClick={() => handleOpenBox(currentSpotlight)}
-                              className="w-full min-h-[40px] px-4 py-2 rounded-[12px] text-center text-[13px] font-semibold text-[#5C5668] hover:text-[#921B3D] hover:bg-[#FBF0F3] transition-colors cursor-pointer"
+                            {/* Row 2: Shared Availability Slots */}
+                            <motion.div
+                              initial={shouldRevealAnimate ? { opacity: 0, y: 6 } : false}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: DURATION.base, delay: 0.11, ease: EASE_STANDARD }}
+                              className="rounded-[16px] bg-[#FFF1EE] border border-[#FBD3CC] px-3.5 py-3 flex items-center gap-3"
                             >
-                              Chơi lại mini-game 3 câu hỏi
-                            </button>
-                          </>
-                        ) : (
-                          <Button
-                            variant="primary"
-                            size="lg"
-                            radius="lg"
-                            fullWidth
-                            onClick={() => handleOpenBox(currentSpotlight)}
-                            className="font-display font-extrabold text-[15.5px]"
-                          >
-                            <span>Khám phá người này</span>
-                            <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4]" />
-                          </Button>
-                        )}
-                      </div>
-                    </Card>
+                              <div className="w-9 h-9 rounded-full bg-[#F47461] text-[#24212D] flex items-center justify-center shrink-0">
+                                <Clock className="w-4 h-4 stroke-[2.2]" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-display text-[13.5px] font-extrabold text-[#24212D] leading-snug">
+                                  {currentSpotlight.overlappingSlots.length} khung giờ
+                                  trùng nhau
+                                </p>
+                                <p className="text-[12px] text-[#5C5668] leading-snug mt-0.5">
+                                  {currentSpotlight.overlappingSlots
+                                    .map((s) => s.shortLabel)
+                                    .join(' · ')}
+                                </p>
+                              </div>
+                            </motion.div>
+
+                            {/* Row 3: Mutual FTU Connections */}
+                            {currentSpotlight.layer2?.mutualCount > 0 ? (
+                              <motion.div
+                                initial={shouldRevealAnimate ? { opacity: 0, y: 6 } : false}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: DURATION.base, delay: 0.16, ease: EASE_STANDARD }}
+                                className="rounded-[16px] bg-[#FBF8F4] border border-[#E8E0D9] px-3.5 py-3 flex items-center gap-3"
+                              >
+                                <div className="w-9 h-9 rounded-full bg-[#24212D] text-white flex items-center justify-center shrink-0">
+                                  <Users className="w-4 h-4 stroke-[2.2]" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="font-display text-[13.5px] font-extrabold text-[#24212D] leading-snug">
+                                    {currentSpotlight.layer2.mutualCount} bạn chung tại
+                                    FTU
+                                  </p>
+                                  <p className="text-[12px] text-[#6E6878] leading-snug mt-0.5">
+                                    {formatMutualSummary(currentSpotlight.layer2)}
+                                  </p>
+                                </div>
+                              </motion.div>
+                            ) : null}
+                          </div>
+
+                          {/* Prominent Primary CTA -> Resume Step 4 if already unlocked, else open 3-question Mini-game */}
+                          <div className="mt-5 space-y-2.5">
+                            {isCurrentSpotlightUnlocked && onResumeLayer2 ? (
+                              <>
+                                <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-[14px] bg-[#ECFDF3] border border-[#BBF7D0] text-[12px]">
+                                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#15803D]">
+                                    <Unlock className="w-3.5 h-3.5 shrink-0" />
+                                    <span>
+                                      Đã mở khóa · Điểm đồng điệu{' '}
+                                      {unlockedBox.matchScore}%
+                                    </span>
+                                  </span>
+                                  <span className="text-[#5C5668] text-[11px]">
+                                    Mini-game đã xong
+                                  </span>
+                                </div>
+
+                                <Button
+                                  variant="primary"
+                                  size="lg"
+                                  radius="lg"
+                                  fullWidth
+                                  onClick={onResumeLayer2}
+                                  className="group font-display font-extrabold text-[15.5px]"
+                                >
+                                  <span>Tiếp tục trò chuyện</span>
+                                  <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4] transition-transform duration-150 group-hover:translate-x-0.5" />
+                                </Button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenBox(currentSpotlight)}
+                                  className="w-full min-h-[40px] px-4 py-2 rounded-[12px] text-center text-[13px] font-semibold text-[#5C5668] hover:text-[#921B3D] hover:bg-[#FBF0F3] transition-colors cursor-pointer"
+                                >
+                                  Chơi lại mini-game 3 câu hỏi
+                                </button>
+                              </>
+                            ) : (
+                              <Button
+                                variant="primary"
+                                size="lg"
+                                radius="lg"
+                                fullWidth
+                                onClick={() => handleOpenBox(currentSpotlight)}
+                                className="group font-display font-extrabold text-[15.5px]"
+                              >
+                                <span>Khám phá người này</span>
+                                <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4] transition-transform duration-150 group-hover:translate-x-0.5" />
+                              </Button>
+                            )}
+                          </div>
+                        </motion.div>
+                      </AnimatePresence>
+                    </div>
+                  </Card>
                 </motion.div>
               ) : null}
 
@@ -675,6 +681,9 @@ export default function Screen3BlindBoxes({
             onClick={handleCloseModal}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Mini-game câu hỏi nhanh với ${activeMatch.anonName}`}
               {...MODAL_PANEL_MOTION}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-lg perspective-1200"
@@ -894,6 +903,6 @@ export default function Screen3BlindBoxes({
           </motion.div>
         ) : null}
       </AnimatePresence>
-    </motion.div>
+    </div>
   );
 }

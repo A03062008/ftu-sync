@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   CalendarClock,
   CalendarCheck,
@@ -44,7 +44,7 @@ import {
 import {
   DURATION,
   EASE_STANDARD,
-  SCREEN_MOTION,
+  SPRING_POP,
   SPRING_TOGGLE,
 } from '../utils/motion';
 
@@ -110,10 +110,12 @@ function formatTime(totalSeconds) {
 export default function Screen5Meetup({
   selectedBox,
   selectedSlots = [],
+  sessionId,
   initialDraft = null,
   onDraftChange,
   onReset,
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const box = selectedBox || BLIND_BOXES[0];
 
   // Dynamically generate up to 3 overlapping meetup slots between user & selected Blind Box
@@ -151,16 +153,20 @@ export default function Screen5Meetup({
   );
   const [phase, setPhase] = useState('setup'); // 'setup' | 'confirmed'
 
-  // Persist per-box Step 5 draft selections across Step 5 <-> Step 4 navigation
+  // Persist per-box Step 5 draft selections across Step 5 <-> Step 4 navigation (guarded by sessionId)
   useEffect(() => {
     if (onDraftChange) {
-      onDraftChange(box.id, {
-        selectedSlotId,
-        selectedVenueId,
-        escrowEnabled,
-      });
+      onDraftChange(
+        box.id,
+        {
+          selectedSlotId,
+          selectedVenueId,
+          escrowEnabled,
+        },
+        sessionId
+      );
     }
-  }, [box.id, selectedSlotId, selectedVenueId, escrowEnabled, onDraftChange]);
+  }, [box.id, selectedSlotId, selectedVenueId, escrowEnabled, sessionId, onDraftChange]);
 
   // Mutually exclusive finalized outcome: null | 'cancelled_late' | 'cancelled_unsafe' | 'completed_qr'
   const [meetupOutcome, setMeetupOutcome] = useState(null);
@@ -212,15 +218,11 @@ export default function Screen5Meetup({
   const isLocked = meetupOutcome !== null;
 
   return (
-    <motion.div
-      key={`screen-5-${box.id}`}
-      {...SCREEN_MOTION}
-      className="space-y-6"
-    >
+    <div className="space-y-6">
       {phase === 'setup' ? (
         <motion.div
           key="meetup-setup"
-          initial={{ opacity: 0, y: 6 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
           className="space-y-6"
@@ -260,8 +262,9 @@ export default function Screen5Meetup({
                         <motion.button
                           key={slot.id}
                           type="button"
-                          whileTap={{ scale: 0.99 }}
-                          transition={{ duration: DURATION.fast }}
+                          whileHover={prefersReducedMotion ? undefined : { y: -1.5 }}
+                          whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
+                          transition={{ duration: DURATION.fast, ease: EASE_STANDARD }}
                           onClick={() => setSelectedSlotId(slot.id)}
                           aria-pressed={isSelected}
                           className={`w-full text-left px-5 py-4 rounded-[20px] border transition-[background-color,border-color,box-shadow,color] duration-150 cursor-pointer flex items-center justify-between gap-3 ${
@@ -297,15 +300,34 @@ export default function Screen5Meetup({
                           </div>
 
                           <span
-                            className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                            className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 transition-colors duration-150 ${
                               isSelected
                                 ? 'bg-white text-[#921B3D] border-white'
                                 : 'bg-[#FBF8F4] border-[#D6CBC0]'
                             }`}
                           >
-                            {isSelected ? (
-                              <Check className="w-4 h-4 stroke-[3]" />
-                            ) : null}
+                            <AnimatePresence initial={false}>
+                              {isSelected ? (
+                                <motion.span
+                                  key="slot-check"
+                                  initial={
+                                    prefersReducedMotion
+                                      ? false
+                                      : { scale: 0.4, opacity: 0 }
+                                  }
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.4, opacity: 0 }}
+                                  transition={
+                                    prefersReducedMotion
+                                      ? { duration: 0.1 }
+                                      : SPRING_POP
+                                  }
+                                  className="inline-flex items-center justify-center"
+                                >
+                                  <Check className="w-4 h-4 stroke-[3]" />
+                                </motion.span>
+                              ) : null}
+                            </AnimatePresence>
                           </span>
                         </motion.button>
                       );
@@ -327,17 +349,20 @@ export default function Screen5Meetup({
                       const VenueIcon = style.Icon;
 
                       return (
-                        <button
+                        <motion.button
                           key={venue.id}
                           type="button"
+                          whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+                          whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                          transition={{ duration: DURATION.fast, ease: EASE_STANDARD }}
                           onClick={() => setSelectedVenueId(venue.id)}
                           aria-pressed={isSelected}
-                          className={`text-left p-4 rounded-[20px] border transition-all cursor-pointer flex flex-col justify-between min-h-[138px] ${
+                          className={`text-left p-4 rounded-[20px] border transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer flex flex-col justify-between min-h-[138px] ${
                             style.bg
                           } ${
                             isSelected
-                              ? 'border-[#921B3D] ring-2 ring-[#921B3D]/20 shadow-[var(--shadow-card-hover)] -translate-y-0.5'
-                              : 'hover:border-[#921B3D]/45 hover:-translate-y-0.5'
+                              ? 'border-[#921B3D] ring-2 ring-[#921B3D]/20 shadow-[var(--shadow-card-hover)]'
+                              : 'hover:border-[#921B3D]/45'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -345,15 +370,34 @@ export default function Screen5Meetup({
                               className={`w-5 h-5 shrink-0 ${style.iconClass}`}
                             />
                             <span
-                              className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all shrink-0 ${
+                              className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors duration-150 shrink-0 ${
                                 isSelected
                                   ? 'bg-[#921B3D] border-[#921B3D] text-white'
                                   : 'border-[#24212D]/20 bg-white/60'
                               }`}
                             >
-                              {isSelected ? (
-                                <Check className="w-3 h-3 stroke-[3]" />
-                              ) : null}
+                              <AnimatePresence initial={false}>
+                                {isSelected ? (
+                                  <motion.span
+                                    key="venue-check"
+                                    initial={
+                                      prefersReducedMotion
+                                        ? false
+                                        : { scale: 0.4, opacity: 0 }
+                                    }
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    exit={{ scale: 0.4, opacity: 0 }}
+                                    transition={
+                                      prefersReducedMotion
+                                        ? { duration: 0.1 }
+                                        : SPRING_POP
+                                    }
+                                    className="inline-flex items-center justify-center"
+                                  >
+                                    <Check className="w-3 h-3 stroke-[3]" />
+                                  </motion.span>
+                                ) : null}
+                              </AnimatePresence>
                             </span>
                           </div>
 
@@ -365,7 +409,7 @@ export default function Screen5Meetup({
                               {venue.distance} · {venue.vibe}
                             </p>
                           </div>
-                        </button>
+                        </motion.button>
                       );
                     })}
                   </div>
@@ -447,16 +491,26 @@ export default function Screen5Meetup({
 
                   {/* Crisp White Ticket Details Body */}
                   <div className="p-5 space-y-3.5 bg-white">
-                    <div>
+                    <motion.div
+                      key={`preview-slot-${currentSlot.id}`}
+                      initial={prefersReducedMotion ? false : { opacity: 0.65, y: 2 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: DURATION.fast, ease: EASE_STANDARD }}
+                    >
                       <span className="text-eyebrow text-[#6E6878]">
                         Thời gian
                       </span>
                       <p className="font-display text-[20px] font-extrabold text-[#24212D] mt-0.5 leading-snug">
                         {currentSlot.day} · {currentSlot.time}
                       </p>
-                    </div>
+                    </motion.div>
 
-                    <div>
+                    <motion.div
+                      key={`preview-venue-${currentVenue.id}`}
+                      initial={prefersReducedMotion ? false : { opacity: 0.65, y: 2 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: DURATION.fast, ease: EASE_STANDARD }}
+                    >
                       <span className="text-eyebrow text-[#6E6878]">
                         Địa điểm trò chuyện
                       </span>
@@ -466,7 +520,7 @@ export default function Screen5Meetup({
                       <p className="text-[12.5px] text-[#5C5668] mt-0.5">
                         {currentVenue.distance} · {currentVenue.vibe}
                       </p>
-                    </div>
+                    </motion.div>
 
                     <div className="rounded-[12px] bg-[#FBF8F4] border border-[#E8E0D9] px-3.5 py-2.5">
                       <span className="text-eyebrow text-[#921B3D]">
@@ -584,9 +638,13 @@ export default function Screen5Meetup({
           /* PHASE 2: CONFIRMED 18-MINUTE CONNECTION TICKET PASS */
           <motion.div
             key="meetup-confirmed"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
+            initial={
+              prefersReducedMotion
+                ? false
+                : { opacity: 0, y: 14, scale: 0.975 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: DURATION.reveal, ease: EASE_STANDARD }}
             className="space-y-5"
           >
             {/* Confirmed Lavender Connection Ticket + Burgundy Recognition Code Bar */}
@@ -662,7 +720,16 @@ export default function Screen5Meetup({
                 </div>
 
                 {/* Prominent Burgundy Recognition Code & Meeting Point Bar (Clearly distinguishes Landmark vs. Venue) */}
-                <div className="relative z-10 rounded-[18px] bg-[#921B3D] text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[var(--shadow-cta-burgundy)]">
+                <motion.div
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: DURATION.base,
+                    delay: 0.08,
+                    ease: EASE_STANDARD,
+                  }}
+                  className="relative z-10 rounded-[18px] bg-[#921B3D] text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[var(--shadow-cta-burgundy)]"
+                >
                   <div className="flex items-start sm:items-center gap-3">
                     <div className="w-10 h-10 rounded-[12px] bg-[#F47461] text-[#24212D] flex items-center justify-center shrink-0">
                       <KeyRound className="w-5 h-5" />
@@ -683,7 +750,7 @@ export default function Screen5Meetup({
                   >
                     Địa điểm: {currentVenue.name}
                   </Badge>
-                </div>
+                </motion.div>
               </div>
 
               {/* Perforated Seam */}
@@ -1039,6 +1106,6 @@ export default function Screen5Meetup({
         onReset={onReset}
         onCompletedCheckIn={() => setMeetupOutcome('completed_qr')}
       />
-    </motion.div>
+    </div>
   );
 }

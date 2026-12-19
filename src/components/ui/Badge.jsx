@@ -29,7 +29,7 @@ export default function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center font-semibold rounded-full border leading-tight whitespace-nowrap ${
+      className={`inline-flex items-center font-semibold rounded-full border leading-tight whitespace-nowrap transition-[background-color,border-color,color,opacity] duration-150 ${
         BADGE_VARIANTS[variant] || BADGE_VARIANTS.sample
       } ${BADGE_SIZES[size] || BADGE_SIZES.sm} ${className}`}
       {...props}

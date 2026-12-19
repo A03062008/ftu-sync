@@ -173,12 +173,122 @@
   animation-delay: 0.32s;
 }
 
+/* Signature Signal & Orbit GPU CSS keyframes (lightweight, off-main-thread) */
+@keyframes ftu-orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ftu-orbit-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes ftu-radar-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes ftu-node-twinkle {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ftu-indeterminate-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.ftu-orbit-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ftu-orbit-spin 42s linear infinite;
+}
+
+.ftu-orbit-slow-reverse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ftu-orbit-spin-reverse 34s linear infinite;
+}
+
+.ftu-orbit-loader {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ftu-orbit-spin 9s linear infinite;
+}
+
+.ftu-orbit-loader-reverse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ftu-orbit-spin-reverse 13s linear infinite;
+}
+
+.ftu-radar-ring {
+  animation: ftu-radar-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.ftu-radar-ring-delayed {
+  animation: ftu-radar-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.75s infinite;
+}
+
+.ftu-node-twinkle {
+  animation: ftu-node-twinkle 3.6s ease-in-out infinite;
+}
+
+.ftu-indeterminate-bar {
+  animation: ftu-indeterminate-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 /* Global reduced-motion accessibility safeguard */
 @media (prefers-reduced-motion: reduce) {
   .typing-dot,
   .typing-dot-2,
+  .typing-dot-3,
+  .ftu-orbit-slow,
+  .ftu-orbit-slow-reverse,
+  .ftu-orbit-loader,
+  .ftu-orbit-loader-reverse,
+  .ftu-radar-ring,
+  .ftu-radar-ring-delayed,
+  .ftu-node-twinkle,
+  .ftu-indeterminate-bar {
+    animation: none !important;
+  }
+
+  .typing-dot,
+  .typing-dot-2,
   .typing-dot-3 {
-    animation: none;
     opacity: 0.75;
+  }
+
+  .ftu-indeterminate-bar {
+    transform: translateX(35%) !important;
+    width: 60% !important;
   }
 }

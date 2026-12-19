@@ -1,4 +1,6 @@
+import { motion, useReducedMotion } from 'framer-motion';
 import brandLogoSrc from '../../assets/ftu-blind-sync-logo.png';
+import { EASE_STANDARD } from '../../utils/motion';
 
 export const BRAND_NAME_PREFIX = 'FTU';
 export const BRAND_NAME_ACCENT = 'Sync';
@@ -23,9 +25,11 @@ export default function BrandLogo({
   showWordmark = true,
   showTagline = false,
   showRings = false,
+  animateEntrance = false,
   className = '',
 }) {
   const isDarkSurface = surface === 'burgundy' || surface === 'ink';
+  const prefersReducedMotion = useReducedMotion();
 
   if (variant === 'emblem') {
     const sizeClass = EMBLEM_SIZES[size] || EMBLEM_SIZES.md;
@@ -87,17 +91,28 @@ export default function BrandLogo({
 
   // Compact navigation mark for sticky header and inline lockups
   return (
-    <div className={`inline-flex items-center gap-2.5 sm:gap-3 shrink-0 ${className}`}>
-      <img
+    <motion.div
+      initial={
+        animateEntrance && !prefersReducedMotion
+          ? { opacity: 0, y: -4 }
+          : false
+      }
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: EASE_STANDARD }}
+      className={`inline-flex items-center gap-2.5 sm:gap-3 shrink-0 ${className}`}
+    >
+      <motion.img
         src={brandLogoSrc}
         alt="Logo FTU Sync"
         draggable={false}
+        whileHover={prefersReducedMotion ? undefined : { rotate: -6, scale: 1.04 }}
+        transition={{ duration: 0.18, ease: EASE_STANDARD }}
         className="w-9 h-9 sm:w-10 sm:h-10 object-contain bg-transparent select-none shrink-0"
       />
       {showWordmark ? (
         <div className="leading-none">
           <div
-            className={`font-display text-[15.5px] sm:text-[17.5px] font-extrabold tracking-tight whitespace-nowrap ${
+            className={`font-display text-[15.5px] sm:text-[17.5px] font-extrabold tracking-tight whitespace-nowrap transition-colors duration-200 ${
               isDarkSurface ? 'text-white' : 'text-[#24212D]'
             }`}
           >
@@ -108,7 +123,7 @@ export default function BrandLogo({
           </div>
           {showTagline ? (
             <div
-              className={`hidden sm:block text-[11.5px] font-medium mt-0.5 tracking-[0.01em] whitespace-nowrap ${
+              className={`hidden sm:block text-[11.5px] font-medium mt-0.5 tracking-[0.01em] whitespace-nowrap transition-colors duration-200 ${
                 isDarkSurface ? 'text-white/80' : 'text-[#6E6878]'
               }`}
             >
@@ -117,6 +132,6 @@ export default function BrandLogo({
           ) : null}
         </div>
       ) : null}
-    </div>
+    </motion.div>
   );
 }

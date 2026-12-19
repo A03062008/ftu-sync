@@ -57,6 +57,7 @@ export default function AppShell({
               surface={isBurgundyStage ? 'burgundy' : 'paper'}
               showWordmark
               showTagline
+              animateEntrance
             />
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">

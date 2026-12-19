@@ -25,8 +25,10 @@ import { BRAND_SLOGAN } from './ui/BrandLogo';
 import {
   DURATION,
   EASE_STANDARD,
-  SCREEN_MOTION,
+  SPRING_POP,
   SPRING_TOGGLE,
+  getStaggerContainer,
+  getStaggerItem,
 } from '../utils/motion';
 
 const FTU_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@ftu\.edu\.vn$/i;
@@ -84,39 +86,57 @@ export default function Screen1Onboarding({
     onContinue();
   };
 
+  const heroContainer = getStaggerContainer(0.055, 0.02);
+  const heroItem = getStaggerItem(Boolean(prefersReducedMotion), 10);
+
   return (
-    <motion.div
-      key="screen-1"
-      {...SCREEN_MOTION}
-      className="space-y-5"
-    >
+    <div className="space-y-5">
       {/* Editorial Hero Section + Signal & Orbit Connection Illustration */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
-        <div className="lg:col-span-7 space-y-2.5">
-          <p className="inline-flex items-center gap-2 font-display text-[12px] sm:text-[12.5px] font-bold tracking-[0.02em] text-[#921B3D]">
+        <motion.div
+          variants={heroContainer}
+          initial="hidden"
+          animate="visible"
+          className="lg:col-span-7 space-y-2.5"
+        >
+          <motion.p
+            variants={heroItem}
+            className="inline-flex items-center gap-2 font-display text-[12px] sm:text-[12.5px] font-bold tracking-[0.02em] text-[#921B3D]"
+          >
             <span
               aria-hidden="true"
               className="w-2 h-2 rounded-full bg-[#F47461] shrink-0"
             />
             <span>{BRAND_SLOGAN}</span>
-          </p>
+          </motion.p>
 
-          <h1 className="text-hero text-[30px] sm:text-[36px] lg:text-[40px] text-[#24212D]">
+          <motion.h1
+            variants={heroItem}
+            className="text-hero text-[30px] sm:text-[36px] lg:text-[40px] text-[#24212D]"
+          >
             Kết nối với những người
             <br className="hidden sm:block" /> bạn{' '}
             <WavyUnderline color="#F47461" className="text-[#921B3D]">
               chưa từng gặp.
             </WavyUnderline>
-          </h1>
+          </motion.h1>
 
-          <p className="text-[14.5px] sm:text-[15px] text-[#5C5668] leading-relaxed max-w-[530px]">
+          <motion.p
+            variants={heroItem}
+            className="text-[14.5px] sm:text-[15px] text-[#5C5668] leading-relaxed max-w-[530px]"
+          >
             Một cuộc trò chuyện 18 phút với một sinh viên FTU ẩn danh, trùng chủ
             đề và trùng lịch với bạn. Không cần biết trước đối phương là ai.
-          </p>
-        </div>
+          </motion.p>
+        </motion.div>
 
         {/* Expressive SignalPair + Orbital Rings Hero Graphic */}
-        <div className="lg:col-span-5 flex justify-center lg:justify-end">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: DURATION.reveal, delay: 0.08, ease: EASE_STANDARD }}
+          className="lg:col-span-5 flex justify-center lg:justify-end"
+        >
           <div className="relative w-full max-w-[330px] h-[148px] sm:h-[164px] flex items-center justify-center">
             {/* Concentric connection orbits */}
             <svg
@@ -150,6 +170,7 @@ export default function Screen1Onboarding({
                 strokeOpacity="0.45"
                 strokeWidth="1.1"
                 strokeDasharray="4 6"
+                className={prefersReducedMotion ? '' : 'ftu-orbit-slow'}
               />
 
               {/* Right anonymous student orbit rings */}
@@ -177,6 +198,7 @@ export default function Screen1Onboarding({
                 strokeOpacity="0.12"
                 strokeWidth="1.1"
                 strokeDasharray="4 6"
+                className={prefersReducedMotion ? '' : 'ftu-orbit-slow-reverse'}
               />
 
               {/* Dotted sync bridge connecting the two nodes */}
@@ -192,21 +214,40 @@ export default function Screen1Onboarding({
               />
 
               {/* Center lavender resonance halo */}
-              <circle cx="170" cy="98" r="18" fill="#B9A5EF" fillOpacity="0.35" />
+              <circle
+                cx="170"
+                cy="98"
+                r="18"
+                fill="#B9A5EF"
+                fillOpacity="0.35"
+                className={prefersReducedMotion ? '' : 'ftu-node-twinkle'}
+              />
               <circle cx="170" cy="98" r="5" fill="#24212D" />
 
               {/* Decorative orbital anchor dots */}
-              <circle cx="62" cy="40" r="3.5" fill="#921B3D" />
-              <circle cx="282" cy="158" r="3.5" fill="#F47461" />
+              <circle
+                cx="62"
+                cy="40"
+                r="3.5"
+                fill="#921B3D"
+                className={prefersReducedMotion ? '' : 'ftu-node-twinkle'}
+              />
+              <circle
+                cx="282"
+                cy="158"
+                r="3.5"
+                fill="#F47461"
+                className={prefersReducedMotion ? '' : 'ftu-node-twinkle'}
+              />
             </svg>
 
             {/* Floating micro-pill (ambient float paused automatically when reduced motion is preferred) */}
             <motion.div
-              animate={prefersReducedMotion ? undefined : { y: [0, -3, 0] }}
+              animate={prefersReducedMotion ? undefined : { y: [0, -3.5, 0] }}
               transition={
                 prefersReducedMotion
                   ? undefined
-                  : { duration: 4.8, repeat: Infinity, ease: 'easeInOut' }
+                  : { duration: 4.6, repeat: Infinity, ease: 'easeInOut' }
               }
               className="absolute top-1.5 right-3 sm:right-2 -rotate-2 z-10"
             >
@@ -225,11 +266,12 @@ export default function Screen1Onboarding({
                 leftLabel="Bạn"
                 rightLabel="Ẩn số"
                 size="md"
+                animated
                 className="drop-shadow-sm"
               />
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* Main Two-Column Asymmetric Bento Grid */}
@@ -289,20 +331,41 @@ export default function Screen1Onboarding({
               </div>
 
               {isEmailValid ? (
-                <Badge variant="verified" size="sm" className="self-start sm:self-center shrink-0">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Đã xác thực @ftu.edu.vn</span>
-                </Badge>
+                <motion.div
+                  key="email-valid-badge"
+                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.84 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={prefersReducedMotion ? { duration: 0.1 } : SPRING_POP}
+                  className="self-start sm:self-center shrink-0"
+                >
+                  <Badge variant="verified" size="sm">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Đã xác thực @ftu.edu.vn</span>
+                  </Badge>
+                </motion.div>
               ) : showInvalidHint ? (
-                <AlertCircle className="w-5 h-5 text-[#BE123C] shrink-0 hidden sm:block" />
+                <motion.span
+                  key="email-invalid-icon"
+                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.85 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: DURATION.fast }}
+                  className="shrink-0 hidden sm:inline-flex"
+                >
+                  <AlertCircle className="w-5 h-5 text-[#BE123C]" />
+                </motion.span>
               ) : null}
             </div>
 
             {showInvalidHint ? (
-              <p className="text-[12.5px] font-semibold text-[#BE123C] flex items-center gap-1.5">
+              <motion.p
+                initial={prefersReducedMotion ? false : { opacity: 0, y: -3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: DURATION.fast, ease: EASE_STANDARD }}
+                className="text-[12.5px] font-semibold text-[#BE123C] flex items-center gap-1.5"
+              >
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>Vui lòng dùng email có đuôi @ftu.edu.vn.</span>
-              </p>
+              </motion.p>
             ) : null}
 
             {/* Compact helper + Quick-fill sample trigger */}
@@ -570,17 +633,17 @@ export default function Screen1Onboarding({
                 radius="lg"
                 fullWidth
                 onClick={handleContinueClick}
-                className={`font-display font-extrabold text-[15.5px] ${
+                className={`group font-display font-extrabold text-[15.5px] ${
                   isEmailValid ? '' : 'opacity-80 hover:opacity-95'
                 }`}
               >
                 <span>Tiếp tục</span>
-                <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4]" />
+                <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4] transition-transform duration-150 group-hover:translate-x-0.5" />
               </Button>
             </div>
           </Card>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

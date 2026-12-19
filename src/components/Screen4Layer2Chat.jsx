@@ -31,7 +31,6 @@ import {
   EASE_STANDARD,
   MODAL_BACKDROP_MOTION,
   MODAL_PANEL_MOTION,
-  SCREEN_MOTION,
 } from '../utils/motion';
 
 const CHAT_API_TIMEOUT_MS = 6000;
@@ -329,6 +328,7 @@ export default function Screen4Layer2Chat({
   selectedSlots = [],
   debateAnswers = {},
   currentLayer = 2,
+  sessionId,
   initialSession = null,
   onSessionChange,
   onProceedToMeetup,
@@ -380,6 +380,7 @@ export default function Screen4Layer2Chat({
 
   const chatStreamRef = useRef(null);
   const composerRef = useRef(null);
+  const isNearBottomRef = useRef(true);
   const isMountedRef = useRef(true);
   const abortControllerRef = useRef(null);
   const activeRequestIdRef = useRef(0);
@@ -408,16 +409,20 @@ export default function Screen4Layer2Chat({
     (overlappingSlots.length > 0 ? 1 : 0) +
     (mutualCount > 0 ? 1 : 0);
 
-  // Persist isolated per-box chat session back to App state
+  // Persist isolated per-box chat session back to App state (guarded by sessionId)
   useEffect(() => {
     if (onSessionChange) {
-      onSessionChange(box.id, {
-        messages,
-        peerReplyCount,
-        usedIcebreakers,
-      });
+      onSessionChange(
+        box.id,
+        {
+          messages,
+          peerReplyCount,
+          usedIcebreakers,
+        },
+        sessionId
+      );
     }
-  }, [box.id, messages, peerReplyCount, usedIcebreakers, onSessionChange]);
+  }, [box.id, messages, peerReplyCount, usedIcebreakers, sessionId, onSessionChange]);
 
   // Strictly cancel any pending API call when component unmounts (e.g. Reset Demo or switching box)
   useEffect(() => {
@@ -431,10 +436,18 @@ export default function Screen4Layer2Chat({
     };
   }, []);
 
-  // Auto-scroll internal chat container cleanly without layout jump
-  useEffect(() => {
+  // Track whether the user is near the bottom so browsing older messages never gets interrupted
+  const handleChatScroll = () => {
     const el = chatStreamRef.current;
     if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    isNearBottomRef.current = distanceFromBottom < 96;
+  };
+
+  // Auto-scroll internal chat container cleanly only when the user is near the bottom
+  useEffect(() => {
+    const el = chatStreamRef.current;
+    if (!el || !isNearBottomRef.current) return;
     const rafId = requestAnimationFrame(() => {
       el.scrollTo({
         top: el.scrollHeight,
@@ -569,6 +582,7 @@ export default function Screen4Layer2Chat({
     };
 
     const nextHistory = [...messages, userMsg];
+    isNearBottomRef.current = true;
     setMessages(nextHistory);
     setInputValue('');
     setIsTyping(true);
@@ -767,11 +781,7 @@ export default function Screen4Layer2Chat({
   );
 
   return (
-    <motion.div
-      key={`screen-4-${box.id}`}
-      {...SCREEN_MOTION}
-      className="space-y-4"
-    >
+    <div className="space-y-4">
       {/* Mobile & Tablet (< lg): Compact Collapsible Connection Summary (Prioritizes Conversation) */}
       <div className="lg:hidden">
         <Card variant="paper" padding="none" className="overflow-hidden">
@@ -888,17 +898,24 @@ export default function Screen4Layer2Chat({
             {/* Chat Messages Stream / Expressive Empty State */}
             <div
               ref={chatStreamRef}
+              onScroll={handleChatScroll}
               className="flex-1 overflow-y-auto custom-scroll px-4 sm:px-6 py-5 space-y-4 bg-[#FBF8F4]/55"
             >
               {!hasExchangedMessages ? (
                 /* EMPTY CHAT STATE: "Hai tín hiệu vừa tìm thấy nhau." */
                 <div className="min-h-full flex flex-col items-center justify-center text-center py-4 space-y-5">
-                  <div className="space-y-3 max-w-md">
+                  <motion.div
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
+                    className="space-y-3 max-w-md"
+                  >
                     <div className="flex justify-center">
                       <SignalPair
                         leftLabel="Bạn"
                         rightLabel={box.code}
                         size="sm"
+                        animated
                       />
                     </div>
                     <h2 className="font-display text-[22px] sm:text-[24px] font-extrabold text-[#24212D] tracking-[-0.02em] leading-snug">
@@ -908,7 +925,7 @@ export default function Screen4Layer2Chat({
                       Bạn có 18 phút khi gặp. Mở lời bằng một câu hỏi nhỏ, hoặc
                       chọn một gợi ý bên dưới.
                     </p>
-                  </div>
+                  </motion.div>
 
                   {/* Interactive Pastel Conversation Starters (from existing debate answers) */}
                   <div className="w-full max-w-xl space-y-2.5 text-left">
@@ -917,12 +934,19 @@ export default function Screen4Layer2Chat({
                         key={ice.id}
                         type="button"
                         disabled={isTyping}
-                        whileTap={{ scale: 0.99 }}
-                        transition={{ duration: DURATION.fast }}
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        whileHover={prefersReducedMotion ? undefined : { y: -1.5 }}
+                        whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
+                        transition={{
+                          duration: DURATION.base,
+                          delay: 0.05 + idx * 0.045,
+                          ease: EASE_STANDARD,
+                        }}
                         onClick={() =>
                           sendUserMessage(ice.text, { icebreakerId: ice.id })
                         }
-                        className={`w-full rounded-[16px] border px-4 py-3 text-left transition-colors duration-150 cursor-pointer disabled:opacity-50 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 ${
+                        className={`w-full rounded-[16px] border px-4 py-3 text-left transition-[background-color,border-color,box-shadow] duration-150 hover:shadow-[var(--shadow-card)] cursor-pointer disabled:opacity-50 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 ${
                           STARTER_TINTS[idx % STARTER_TINTS.length]
                         }`}
                       >
@@ -943,9 +967,13 @@ export default function Screen4Layer2Chat({
                     return (
                       <motion.div
                         key={msg.id}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
+                        initial={
+                          prefersReducedMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, y: 10, scale: 0.98 }
+                        }
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ duration: DURATION.reveal, ease: EASE_STANDARD }}
                         className="rounded-[22px] p-4 sm:p-5 bg-[#24212D] text-white border border-white/10 shadow-[var(--shadow-ink)] space-y-3"
                       >
                         <div className="flex items-start gap-3">
@@ -968,11 +996,11 @@ export default function Screen4Layer2Chat({
                             size="sm"
                             radius="md"
                             onClick={onProceedToMeetup}
-                            className="font-display font-extrabold"
+                            className="group font-display font-extrabold"
                           >
                             <CalendarClock className="w-4 h-4 shrink-0" />
                             <span>Chọn giờ gặp 18 phút</span>
-                            <ArrowRight className="w-4 h-4 shrink-0" />
+                            <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
                           </Button>
                           <span className="text-[12px] text-white/75">
                             Hoặc tiếp tục trò chuyện thêm tại đây.
@@ -986,9 +1014,13 @@ export default function Screen4Layer2Chat({
                   return (
                     <motion.div
                       key={msg.id}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: DURATION.fast, ease: EASE_STANDARD }}
+                      initial={
+                        prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, x: isUser ? 10 : -10, y: 4 }
+                      }
+                      animate={{ opacity: 1, x: 0, y: 0 }}
+                      transition={{ duration: 0.16, ease: EASE_STANDARD }}
                       className={`flex items-end gap-2.5 ${
                         isUser ? 'justify-end' : 'justify-start'
                       }`}
@@ -1256,7 +1288,7 @@ export default function Screen4Layer2Chat({
                           key={reason}
                           type="button"
                           onClick={() => setSelectedReportReason(reason)}
-                          className={`w-full text-left p-3 rounded-[14px] border text-[13px] font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                          className={`w-full text-left p-3 rounded-[14px] border text-[13px] font-semibold flex items-center justify-between gap-2 transition-[background-color,border-color,color] duration-150 cursor-pointer ${
                             picked
                               ? 'bg-[#FBF0F3] border-[#921B3D] text-[#921B3D]'
                               : 'bg-[#FBF8F4] border-[#E8E0D9] text-[#24212D] hover:border-[#921B3D]/40'
@@ -1343,6 +1375,6 @@ export default function Screen4Layer2Chat({
           </motion.div>
         ) : null}
       </AnimatePresence>
-    </motion.div>
+    </div>
   );
 }
