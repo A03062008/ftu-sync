@@ -13,14 +13,15 @@ export default function AppShell({
   onReset,
   onBack,
   onGoToPreviousStep,
-  surface = 'paper',
+  surface,
   children,
 }) {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [step]);
 
-  const isBurgundyStage = surface === 'burgundy';
+  const effectiveSurface = surface ?? (step === 3 ? 'burgundy' : 'paper');
+  const isBurgundyStage = effectiveSurface === 'burgundy';
   const activeStepMeta =
     STEP_ITEMS.find((item) => item.id === step) || STEP_ITEMS[0];
 

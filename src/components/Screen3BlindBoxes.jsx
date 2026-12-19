@@ -3,17 +3,20 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Radar,
   ShieldCheck,
-  BadgeCheck,
-  CalendarClock,
+  Check,
+  Clock,
   Sparkles,
   Zap,
   X,
   Unlock,
   ArrowRight,
-  Lock,
   CalendarX2,
   Wand2,
   ArrowLeft,
+  Users,
+  EyeOff,
+  BarChart3,
+  BookOpen,
 } from 'lucide-react';
 import {
   BLIND_BOXES,
@@ -23,6 +26,20 @@ import {
   getSharedGoalLabels,
 } from '../data/demoData';
 import BlurredAvatar from './BlurredAvatar';
+import { Badge, Button, Card, WavyUnderline } from './ui';
+
+function formatMutualSummary(layer2) {
+  if (!layer2 || !layer2.mutualCount) return '';
+  const initials = Array.isArray(layer2.mutualInitials)
+    ? layer2.mutualInitials
+    : [];
+  const joined = initials.join(' · ');
+  const remaining = Math.max(0, layer2.mutualCount - initials.length);
+  if (remaining > 0 && joined) {
+    return `${joined} và ${remaining} người nữa`;
+  }
+  return joined || `${layer2.mutualCount} sinh viên FTU quen chung`;
+}
 
 export default function Screen3BlindBoxes({
   shieldEnabled,
@@ -35,6 +52,7 @@ export default function Screen3BlindBoxes({
 }) {
   const [isScanning, setIsScanning] = useState(true);
   const [scanNonce, setScanNonce] = useState(0);
+  const [selectedMatchIndex, setSelectedMatchIndex] = useState(0);
   const [activeMatch, setActiveMatch] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -53,7 +71,20 @@ export default function Screen3BlindBoxes({
     }).filter((item) => item.overlappingSlots.length > 0);
   }, [selectedSlots, selectedTags]);
 
-  // 1-second scan transition whenever entering Screen 3 or refreshing schedule
+  // Keep selected spotlight index safely within bounds whenever matches change
+  const safeMatchIndex =
+    matchedBoxes.length > 0
+      ? Math.min(selectedMatchIndex, matchedBoxes.length - 1)
+      : 0;
+  const currentSpotlight = matchedBoxes[safeMatchIndex] || null;
+
+  useEffect(() => {
+    if (selectedMatchIndex >= matchedBoxes.length && matchedBoxes.length > 0) {
+      setSelectedMatchIndex(0);
+    }
+  }, [matchedBoxes.length, selectedMatchIndex]);
+
+  // 900ms deliberate signal scan transition whenever entering Screen 3 or refreshing schedule
   useEffect(() => {
     setIsScanning(true);
     const timer = setTimeout(() => {
@@ -63,6 +94,7 @@ export default function Screen3BlindBoxes({
   }, [scanNonce]);
 
   const handleUseSampleSchedule = () => {
+    setSelectedMatchIndex(0);
     onApplySampleSchedule();
     setScanNonce((n) => n + 1);
   };
@@ -134,263 +166,481 @@ export default function Screen3BlindBoxes({
     onUnlockLayer2(enrichedBox, chosenAnswers);
   };
 
+  // Real signal count for the currently focused spotlight profile
+  const spotlightSignalCount = currentSpotlight
+    ? (currentSpotlight.sharedGoals.length > 0 ? 1 : 0) +
+      (currentSpotlight.overlappingSlots.length > 0 ? 1 : 0) +
+      (currentSpotlight.layer2?.mutualCount > 0 ? 1 : 0)
+    : 0;
+
   return (
     <motion.div
       key="screen-3"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
-      className="space-y-6"
+      className="relative pb-6"
     >
+      {/* Subtle luminous radial glow behind the centerpiece stage */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[560px] h-[560px] rounded-full bg-[#F47461]/14 blur-3xl -z-10"
+      />
+
       <AnimatePresence mode="wait">
         {isScanning ? (
+          /* STAGE 1: Subtle Atmospheric Signal Scanning State (900ms) */
           <motion.section
             key="scanning"
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="bg-white rounded-3xl p-10 sm:p-14 border border-[#1F2937]/[0.07] shadow-[0_6px_28px_rgba(31,41,55,0.05)] flex flex-col items-center justify-center text-center min-h-[360px] space-y-5"
+            className="flex flex-col items-center justify-center text-center min-h-[430px] sm:min-h-[480px] px-4 space-y-6"
           >
-            <div className="relative w-24 h-24 flex items-center justify-center">
+            <div className="relative w-32 h-32 flex items-center justify-center">
               <motion.div
-                animate={{ scale: [1, 1.65], opacity: [0.42, 0] }}
-                transition={{ duration: 1, repeat: Infinity, ease: 'easeOut' }}
-                className="absolute inset-0 rounded-full bg-[#9B1C2E]/25"
+                animate={{ scale: [1, 1.85], opacity: [0.45, 0] }}
+                transition={{ duration: 1.15, repeat: Infinity, ease: 'easeOut' }}
+                className="absolute inset-0 rounded-full border border-[#F47461]/70 bg-[#F47461]/12"
               />
               <motion.div
-                animate={{ scale: [1, 1.35], opacity: [0.5, 0] }}
+                animate={{ scale: [1, 1.5], opacity: [0.55, 0] }}
                 transition={{
-                  duration: 1,
+                  duration: 1.15,
                   repeat: Infinity,
                   ease: 'easeOut',
                   delay: 0.35,
                 }}
-                className="absolute inset-2 rounded-full bg-[#9B1C2E]/25"
+                className="absolute inset-3 rounded-full border border-[#B9A5EF]/70 bg-[#B9A5EF]/12"
               />
-              <div className="relative z-10 w-16 h-16 rounded-2xl bg-[#9B1C2E] text-white flex items-center justify-center shadow-lg shadow-[#9B1C2E]/35">
+              <div className="relative z-10 w-20 h-20 rounded-full bg-white/14 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shadow-[0_12px_32px_rgba(45,8,20,0.45)]">
                 <Radar
-                  className="w-8 h-8 animate-spin"
+                  className="w-9 h-9 text-[#F47461] animate-spin"
                   style={{ animationDuration: '2.2s' }}
                 />
               </div>
             </div>
 
-            <div className="space-y-1.5 max-w-md">
-              <h2 className="text-[20px] font-extrabold text-[#1F2937]">
-                Đang tìm sinh viên trùng lịch trống...
-              </h2>
-              <p className="text-[13.5px] text-[#6B7280]">
+            <div className="space-y-2 max-w-md">
+              <p className="text-eyebrow text-[#F47461]">
+                Đang dò tín hiệu quanh FTU
+              </p>
+              <h1 className="font-display text-[24px] sm:text-[28px] font-extrabold text-white tracking-tight">
+                Đang tìm người trùng nhịp với bạn...
+              </h1>
+              <p className="text-[13.5px] text-white/80 leading-relaxed">
                 Đối chiếu các ca rảnh trong tuần
                 {shieldEnabled ? ` và áp dụng ẩn lớp ${hiddenClass}` : ''}.
               </p>
             </div>
 
-            <div className="w-60 h-1.5 rounded-full bg-[#1F2937]/[0.08] overflow-hidden">
+            <div className="w-60 h-1.5 rounded-full bg-white/18 overflow-hidden">
               <motion.div
                 initial={{ width: '0%' }}
                 animate={{ width: '100%' }}
                 transition={{ duration: 0.85, ease: 'easeInOut' }}
-                className="h-full rounded-full bg-[#9B1C2E]"
+                className="h-full rounded-full bg-[#F47461]"
               />
             </div>
           </motion.section>
         ) : matchedBoxes.length === 0 ? (
-          /* Empty State when user's selected schedule overlaps 0 boxes (e.g. only Saturday) */
+          /* STATE A: ZERO MATCHES — Friendly Empty State (Zero fabricated matches) */
           <motion.section
             key="empty-matches"
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
-            className="bg-white rounded-3xl p-8 sm:p-12 border border-[#1F2937]/[0.08] shadow-[0_6px_28px_rgba(31,41,55,0.05)] max-w-xl mx-auto text-center space-y-5"
+            transition={{ duration: 0.28 }}
+            className="pt-6 sm:pt-10"
           >
-            <div className="w-16 h-16 rounded-2xl bg-[#FDF2F4] border border-[#F5CFD6] text-[#9B1C2E] flex items-center justify-center mx-auto">
-              <CalendarX2 className="w-8 h-8" />
-            </div>
+            <Card
+              variant="spotlight"
+              padding="lg"
+              className="max-w-lg mx-auto text-center space-y-5"
+            >
+              <div className="w-16 h-16 rounded-full bg-[#FBF0F3] border border-[#EFD2DB] text-[#921B3D] flex items-center justify-center mx-auto">
+                <CalendarX2 className="w-7 h-7" />
+              </div>
 
-            <div className="space-y-2">
-              <h1 className="text-[22px] font-extrabold text-[#1F2937]">
-                Chưa có sinh viên nào trùng ca này
-              </h1>
-              <p className="text-[13.5px] text-[#6B7280] leading-relaxed">
-                Khung giờ bạn chọn chưa trùng với hồ sơ nào trong tuần. Bạn có thể chọn thêm ca trống hoặc dùng lịch mẫu.
-              </p>
-            </div>
+              <div className="space-y-2">
+                <p className="text-eyebrow text-[#921B3D]">
+                  Chưa bắt được tín hiệu trùng lịch
+                </p>
+                <h1 className="font-display text-[23px] sm:text-[25px] font-extrabold text-[#24212D] leading-snug">
+                  Chưa có sinh viên nào trùng ca này
+                </h1>
+                <p className="text-[14px] text-[#5C5668] leading-relaxed">
+                  Các khung giờ bạn chọn hiện chưa trùng với hồ sơ nào trong tuần.
+                  Bạn có thể quay lại chọn thêm ca trống hoặc thử nhanh với lịch mẫu.
+                </p>
+              </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={onBackToSchedule}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#FAF8F6] hover:bg-[#FDF2F4] border border-[#1F2937]/12 text-[#1F2937] hover:text-[#9B1C2E] font-bold text-[13.5px] transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Sửa lịch trống</span>
-              </button>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                <Button
+                  variant="outline"
+                  size="md"
+                  radius="lg"
+                  onClick={onBackToSchedule}
+                  className="w-full sm:w-auto"
+                >
+                  <ArrowLeft className="w-4 h-4 shrink-0" />
+                  <span>Sửa lịch trống</span>
+                </Button>
 
-              <button
-                type="button"
-                onClick={handleUseSampleSchedule}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#9B1C2E] hover:bg-[#7E1423] text-white font-bold text-[13.5px] shadow-[0_8px_20px_-6px_rgba(155,28,46,0.45)] transition-colors cursor-pointer"
-              >
-                <Wand2 className="w-4 h-4" />
-                <span>Dùng lịch mẫu</span>
-              </button>
-            </div>
+                <Button
+                  variant="primary"
+                  size="md"
+                  radius="lg"
+                  onClick={handleUseSampleSchedule}
+                  className="w-full sm:w-auto"
+                >
+                  <Wand2 className="w-4 h-4 shrink-0" />
+                  <span>Dùng lịch mẫu</span>
+                </Button>
+              </div>
+            </Card>
           </motion.section>
         ) : (
+          /* STATES B / C / D: ONE CENTERED SPOTLIGHT CARD + CONDITIONAL SWITCHER PILLS */
           <motion.div
             key="results"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="space-y-6"
+            className="space-y-5"
           >
-            {/* Scan Success Banner */}
-            <section className="bg-white rounded-3xl p-5 border border-[#9B1C2E]/20 shadow-[0_4px_20px_rgba(155,28,46,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-[#FDF2F4] border border-[#F5CFD6] text-[#9B1C2E] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9B1C2E] mb-0.5">
-                    <span>Bước 3 · Ghép cặp ẩn danh</span>
-                  </div>
-                  <h1 className="text-[17px] sm:text-[19px] font-extrabold text-[#1F2937] leading-snug">
-                    Tìm thấy {matchedBoxes.length} sinh viên FTU trùng ca trống với bạn
-                  </h1>
-                </div>
-              </div>
+            {/* Editorial Headline on Burgundy Stage */}
+            <header className="text-center space-y-3">
+              <motion.h1
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                className="text-hero text-[26px] sm:text-[34px] lg:text-[38px] text-white"
+              >
+                {matchedBoxes.length === 1 ? (
+                  <>
+                    Có một người đang{' '}
+                    <WavyUnderline color="#F47461" className="text-white">
+                      trùng nhịp
+                    </WavyUnderline>{' '}
+                    với bạn!
+                  </>
+                ) : (
+                  <>
+                    Có {matchedBoxes.length} người đang{' '}
+                    <WavyUnderline color="#F47461" className="text-white">
+                      trùng nhịp
+                    </WavyUnderline>{' '}
+                    với bạn!
+                  </>
+                )}
+              </motion.h1>
 
-              {shieldEnabled ? (
-                <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-3 py-1.5 rounded-full shrink-0 self-start sm:self-center">
-                  <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>Đã ẩn lớp {hiddenClass}</span>
-                </div>
-              ) : null}
-            </section>
-
-            {/* Matched Blind-Box Cards — NO % match shown at Layer 1 */}
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {matchedBoxes.map((box, index) => (
+              {/* Match Switcher Pills — Strictly hidden for 1 match, shown ONLY for 2 or 3 matches */}
+              {matchedBoxes.length > 1 ? (
                 <motion.div
-                  key={box.id}
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: index * 0.08 }}
-                  whileHover={{ y: -4 }}
-                  onClick={() => handleOpenBox(box)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleOpenBox(box);
-                    }
-                  }}
-                  className="group bg-white rounded-3xl p-5 border border-[#1F2937]/[0.08] hover:border-[#9B1C2E]/45 shadow-[0_3px_16px_rgba(31,41,55,0.04)] hover:shadow-[0_14px_30px_-10px_rgba(155,28,46,0.18)] transition-all cursor-pointer flex flex-col justify-between gap-4"
+                  transition={{ duration: 0.25, delay: 0.1 }}
+                  className="flex justify-center"
                 >
-                  <div className="space-y-4">
-                    {/* Top Row: Blurred Avatar + Real Overlapping Slot Count (NO % score) */}
-                    <div className="space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <BlurredAvatar
-                          gradient={box.avatarGradient}
-                          code={box.code}
-                          size="md"
-                        />
-
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-extrabold bg-[#FDF2F4] text-[#9B1C2E] border border-[#F5CFD6] whitespace-nowrap shrink-0">
-                          <CalendarClock className="w-3.5 h-3.5" />
-                          Trùng {box.overlappingSlots.length} ca
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#15803D] bg-[#15803D]/10 border border-[#15803D]/25 px-2.5 py-0.5 rounded-full whitespace-nowrap">
-                          <BadgeCheck className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
-                          <span>Đã xác thực @ftu.edu.vn</span>
-                        </span>
-                        <span className="text-[10px] font-semibold text-[#6B7280] bg-[#FAF8F6] border border-[#1F2937]/10 px-2 py-0.5 rounded-full">
-                          Dữ liệu mẫu
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Codename & Privacy Label */}
-                    <div>
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#6B7280] uppercase tracking-wider">
-                        <Lock className="w-3 h-3 text-[#9B1C2E]" />
-                        <span>Hồ sơ {box.code} · Ẩn danh</span>
-                      </div>
-                      <h2 className="mt-1 text-[18px] font-extrabold text-[#1F2937] leading-snug group-hover:text-[#9B1C2E] transition-colors">
-                        {box.codename}
-                      </h2>
-                    </div>
-
-                    {/* Real Overlapping Free Slots */}
-                    <div className="rounded-2xl bg-[#FAF8F6] border border-[#1F2937]/[0.06] p-3 space-y-1.5">
-                      <div className="text-[11px] font-bold text-[#6B7280] flex items-center gap-1.5">
-                        <CalendarClock className="w-3.5 h-3.5 text-[#9B1C2E]" />
-                        <span>Ca trống trùng nhau</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {box.overlappingSlots.map((slot) => (
+                  <div
+                    role="tablist"
+                    aria-label="Chọn hồ sơ phù hợp"
+                    className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full bg-white/12 backdrop-blur-md border border-white/22"
+                  >
+                    {matchedBoxes.map((box, idx) => {
+                      const isActive = idx === safeMatchIndex;
+                      return (
+                        <button
+                          key={box.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => setSelectedMatchIndex(idx)}
+                          className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-display text-[13px] font-extrabold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                            isActive
+                              ? 'bg-white text-[#921B3D] shadow-sm'
+                              : 'text-white/90 hover:bg-white/14'
+                          }`}
+                        >
+                          <span>{box.code}</span>
                           <span
-                            key={slot.id}
-                            className="text-[11.5px] font-bold text-[#9B1C2E] bg-white border border-[#F5CFD6] px-2 py-0.5 rounded-lg"
+                            className={`text-[11px] font-semibold ${
+                              isActive ? 'text-[#5C5668]' : 'text-white/75'
+                            }`}
                           >
-                            {slot.compactLabel}
+                            · {box.overlappingSlots.length} ca
                           </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Shared & Target Learning Goals */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] font-bold text-[#6B7280]">
-                        <span>Chủ đề quan tâm</span>
-                        {box.sharedGoals.length > 0 ? (
-                          <span className="text-[#15803D]">
-                            Chung {box.sharedGoals.length} chủ đề
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {box.learningGoals.map((goal) => {
-                          const isShared = box.sharedGoals.includes(goal);
-                          return (
-                            <span
-                              key={goal}
-                              className={`inline-flex items-center text-[11.5px] font-semibold px-2.5 py-1 rounded-xl border ${
-                                isShared
-                                  ? 'bg-[#15803D]/10 text-[#15803D] border-[#15803D]/25'
-                                  : 'bg-[#FAF8F6] text-[#1F2937] border-[#1F2937]/[0.08]'
-                              }`}
-                            >
-                              {goal}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Footer Action */}
-                  <div className="pt-2 border-t border-[#1F2937]/[0.06]">
-                    <div className="w-full py-2.5 px-4 rounded-2xl bg-[#FDF2F4] group-hover:bg-[#9B1C2E] text-[#9B1C2E] group-hover:text-white font-bold text-[13px] flex items-center justify-center gap-1.5 transition-colors">
-                      <span>Trả lời 3 câu hỏi nhanh</span>
-                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                    </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </motion.div>
-              ))}
-            </section>
+              ) : null}
+            </header>
+
+            {/* Centerpiece Stage: Floating Desktop Glass Badges + Centered White Spotlight Card */}
+            <div className="relative max-w-[960px] mx-auto pt-10 sm:pt-11">
+              {/* Floating Desktop Trust Badges (hidden below lg to guarantee zero overlap) */}
+              <motion.div
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.32, delay: 0.22 }}
+                className="hidden lg:flex items-center absolute top-28 left-0 z-10 -rotate-2"
+              >
+                <Badge variant="glass" size="md" className="px-4 py-2 text-[12.5px]">
+                  <Check className="w-3.5 h-3.5 text-[#F47461] stroke-[3]" />
+                  <span>Đã xác thực @ftu.edu.vn</span>
+                </Badge>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.32, delay: 0.3 }}
+                className="hidden lg:flex items-center absolute bottom-12 left-3 z-10 rotate-2"
+              >
+                {/* Lavender badge strictly uses Deep Ink (#24212D) text */}
+                <Badge
+                  variant="lavenderStrong"
+                  size="md"
+                  className="px-4 py-2 text-[12.5px] font-bold shadow-[var(--shadow-glass)]"
+                >
+                  18 phút · 1 người lạ · 0 áp lực
+                </Badge>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.32, delay: 0.26 }}
+                className="hidden lg:flex items-center absolute top-24 right-0 z-10 rotate-2"
+              >
+                <span className="inline-flex items-center px-4 py-2 rounded-full text-[12.5px] font-semibold bg-[#24212D]/78 backdrop-blur-md text-white border border-white/18 shadow-[var(--shadow-glass)]">
+                  Ẩn danh đến khi cả hai đồng ý
+                </span>
+              </motion.div>
+
+              {shieldEnabled ? (
+                <motion.div
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.32, delay: 0.34 }}
+                  className="hidden lg:flex items-center absolute bottom-16 right-0 z-10 -rotate-2"
+                >
+                  <Badge variant="glass" size="md" className="px-4 py-2 text-[12.5px]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#86EFAC]" />
+                    <span>Đã ẩn lớp {hiddenClass}</span>
+                  </Badge>
+                </motion.div>
+              ) : null}
+
+              {/* Centered Spotlight Card */}
+              <AnimatePresence mode="wait">
+                {currentSpotlight ? (
+                  <motion.div
+                    key={currentSpotlight.id}
+                    initial={{ opacity: 0, y: 14, scale: 0.985 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.985 }}
+                    transition={{ duration: 0.24, ease: 'easeOut' }}
+                    className="relative z-20 max-w-[500px] w-full mx-auto"
+                  >
+                    <Card
+                      variant="spotlight"
+                      padding="none"
+                      className="pt-12 pb-6 px-5 sm:px-7 text-left"
+                    >
+                      {/* Overlapping Circular Anonymous Emblem Seal */}
+                      <div className="absolute -top-11 left-1/2 -translate-x-1/2">
+                        <div className="relative w-[84px] h-[84px] rounded-full p-1 bg-white/30 backdrop-blur-sm shadow-[0_12px_28px_rgba(45,8,20,0.35)]">
+                          <div className="relative w-full h-full rounded-full overflow-hidden flex flex-col items-center justify-center border-2 border-white">
+                            <div
+                              aria-hidden="true"
+                              className="absolute inset-0 bg-gradient-to-br from-[#B9A5EF] via-[#F47461]/75 to-[#921B3D]"
+                            />
+                            <div
+                              aria-hidden="true"
+                              className="absolute inset-0 bg-white/25 backdrop-blur-[2px]"
+                            />
+                            <div className="relative z-10 flex flex-col items-center justify-center text-[#24212D]">
+                              <EyeOff className="w-4 h-4 mb-0.5 stroke-[2.3]" />
+                              <span className="font-display text-[17px] font-extrabold leading-none tracking-tight">
+                                {currentSpotlight.code}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Profile Anonymous Identity Header */}
+                      <div className="text-center space-y-1.5">
+                        <div className="inline-flex items-center justify-center gap-2 flex-wrap">
+                          <span className="text-eyebrow text-[#921B3D]">
+                            {currentSpotlight.anonName} · Sinh viên FTU
+                          </span>
+                          <Badge variant="sample" size="sm">
+                            Dữ liệu mẫu
+                          </Badge>
+                        </div>
+                        <h2 className="font-display text-[23px] sm:text-[26px] font-extrabold text-[#24212D] leading-snug tracking-[-0.02em]">
+                          {currentSpotlight.codename}
+                        </h2>
+                      </div>
+
+                      {/* Signal Summary Bar (Strict data-driven — NO fake %) */}
+                      <div className="mt-5 pt-4 border-t border-[#E8E0D9] flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-2 font-display text-[14.5px] font-extrabold text-[#24212D]">
+                          <BarChart3 className="w-4 h-4 text-[#921B3D] shrink-0" />
+                          <span>
+                            {spotlightSignalCount} điểm chung được tìm thấy
+                          </span>
+                        </div>
+
+                        {currentSpotlight.sharedGoals.length > 0 ? (
+                          <Badge variant="verified" size="sm">
+                            Tín hiệu mạnh
+                          </Badge>
+                        ) : (
+                          <Badge variant="burgundy" size="sm">
+                            Trùng {currentSpotlight.overlappingSlots.length} ca
+                          </Badge>
+                        )}
+                      </div>
+
+                      {/* Staggered Signal Rows (Strictly Lavender / Coral-Soft / Warm Paper — Zero Cobalt Blue) */}
+                      <div className="mt-3.5 space-y-2.5">
+                        {/* Row 1: Shared Interests or Target Learning Goals (Lavender surface + dark ink text) */}
+                        <motion.div
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.22, delay: 0.08 }}
+                          className="rounded-[16px] bg-[#EFEAFD] border border-[#DCD2FA] px-3.5 py-3 flex items-center gap-3"
+                        >
+                          <div className="w-9 h-9 rounded-full bg-[#B9A5EF] text-[#24212D] flex items-center justify-center shrink-0">
+                            {currentSpotlight.sharedGoals.length > 0 ? (
+                              <Sparkles className="w-4 h-4 stroke-[2.2]" />
+                            ) : (
+                              <BookOpen className="w-4 h-4 stroke-[2.2]" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-display text-[13.5px] font-extrabold text-[#24212D] leading-snug">
+                              {currentSpotlight.sharedGoals.length === 1
+                                ? `Cùng quan tâm: ${currentSpotlight.sharedGoals[0]}`
+                                : currentSpotlight.sharedGoals.length > 1
+                                  ? `Chung ${currentSpotlight.sharedGoals.length} chủ đề quan tâm`
+                                  : `Chủ đề quan tâm: ${currentSpotlight.learningGoals.join(' · ')}`}
+                            </p>
+                            <p className="text-[12px] text-[#5C5668] leading-snug mt-0.5">
+                              {currentSpotlight.sharedGoals.length > 0
+                                ? `Cả hai đều chọn: ${currentSpotlight.sharedGoals.join(' · ')}`
+                                : 'Gợi ý sẵn chủ đề để mở lời tự nhiên'}
+                            </p>
+                          </div>
+                        </motion.div>
+
+                        {/* Row 2: Shared Availability Slots (Soft Coral surface + Deep Ink icon on Coral) */}
+                        <motion.div
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.22, delay: 0.14 }}
+                          className="rounded-[16px] bg-[#FFF1EE] border border-[#FBD3CC] px-3.5 py-3 flex items-center gap-3"
+                        >
+                          <div className="w-9 h-9 rounded-full bg-[#F47461] text-[#24212D] flex items-center justify-center shrink-0">
+                            <Clock className="w-4 h-4 stroke-[2.2]" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-display text-[13.5px] font-extrabold text-[#24212D] leading-snug">
+                              {currentSpotlight.overlappingSlots.length} khung giờ
+                              trùng nhau
+                            </p>
+                            <p className="text-[12px] text-[#5C5668] leading-snug mt-0.5">
+                              {currentSpotlight.overlappingSlots
+                                .map((s) => s.shortLabel)
+                                .join(' · ')}
+                            </p>
+                          </div>
+                        </motion.div>
+
+                        {/* Row 3: Mutual FTU Connections (Only shown if actually present on matched profile) */}
+                        {currentSpotlight.layer2?.mutualCount > 0 ? (
+                          <motion.div
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.22, delay: 0.2 }}
+                            className="rounded-[16px] bg-[#FBF8F4] border border-[#E8E0D9] px-3.5 py-3 flex items-center gap-3"
+                          >
+                            <div className="w-9 h-9 rounded-full bg-[#24212D] text-white flex items-center justify-center shrink-0">
+                              <Users className="w-4 h-4 stroke-[2.2]" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-display text-[13.5px] font-extrabold text-[#24212D] leading-snug">
+                                {currentSpotlight.layer2.mutualCount} bạn chung tại
+                                FTU
+                              </p>
+                              <p className="text-[12px] text-[#6E6878] leading-snug mt-0.5">
+                                {formatMutualSummary(currentSpotlight.layer2)}
+                              </p>
+                            </div>
+                          </motion.div>
+                        ) : null}
+                      </div>
+
+                      {/* Prominent Primary CTA -> Opens preserved 3-question Mini-game + 3D Flip Modal */}
+                      <motion.div
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.24, delay: 0.24 }}
+                        className="mt-5"
+                      >
+                        <Button
+                          variant="primary"
+                          size="lg"
+                          radius="lg"
+                          fullWidth
+                          onClick={() => handleOpenBox(currentSpotlight)}
+                          className="font-display font-extrabold text-[15.5px]"
+                        >
+                          <span>Khám phá người này</span>
+                          <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4]" />
+                        </Button>
+                      </motion.div>
+                    </Card>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+
+              {/* Mobile & Tablet Stacked Trust Badges (< lg — Zero overlap) */}
+              <div className="flex lg:hidden flex-wrap items-center justify-center gap-2 mt-5">
+                <Badge variant="glass" size="sm">
+                  <Check className="w-3 h-3 text-[#F47461] stroke-[3]" />
+                  <span>Đã xác thực @ftu.edu.vn</span>
+                </Badge>
+                <Badge variant="lavenderStrong" size="sm">
+                  18 phút · 1 người lạ · 0 áp lực
+                </Badge>
+                {shieldEnabled ? (
+                  <Badge variant="glass" size="sm">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#86EFAC]" />
+                    <span>Đã ẩn lớp {hiddenClass}</span>
+                  </Badge>
+                ) : null}
+              </div>
+
+              {/* Privacy Reassurance Footer Copy */}
+              <p className="text-center text-[12.5px] text-white/80 mt-5 px-4">
+                Tên thật, ảnh và mạng xã hội chỉ mở khi cả hai cùng đồng ý sau
+                buổi gặp.
+              </p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Modal Mini-game: Khớp tần số nhanh + Dynamic 3D Flip Reveal */}
+      {/* Preserved Modal Mini-game: 3 Quick Questions + Dynamic 3D Flip Reveal */}
       <AnimatePresence>
         {activeMatch ? (
           <motion.div
@@ -398,7 +648,7 @@ export default function Screen3BlindBoxes({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#1F2937]/50 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#24212D]/65 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={handleCloseModal}
           >
             <motion.div
@@ -420,7 +670,7 @@ export default function Screen3BlindBoxes({
               >
                 {/* FRONT FACE: 3-Question Debate Mini-Game */}
                 <div
-                  className={`w-full min-h-[390px] backface-hidden bg-white rounded-3xl p-6 border border-[#1F2937]/[0.08] shadow-2xl space-y-5 ${
+                  className={`w-full min-h-[395px] backface-hidden bg-white rounded-[28px] p-6 border border-[#E8E0D9] shadow-2xl space-y-5 text-[#24212D] ${
                     isFlipped ? 'pointer-events-none' : ''
                   }`}
                 >
@@ -432,12 +682,12 @@ export default function Screen3BlindBoxes({
                         size="sm"
                       />
                       <div>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#9B1C2E] bg-[#FDF2F4] px-2 py-0.5 rounded-full">
+                        <Badge variant="burgundy" size="sm">
                           <Zap className="w-3 h-3" />
-                          Câu hỏi nhanh
-                        </span>
-                        <h3 className="text-[15px] font-extrabold text-[#1F2937] mt-0.5">
-                          Hồ sơ {activeMatch.code} · {activeMatch.codename}
+                          <span>Câu hỏi nhanh</span>
+                        </Badge>
+                        <h3 className="font-display text-[15.5px] font-extrabold text-[#24212D] mt-1">
+                          {activeMatch.anonName} · {activeMatch.codename}
                         </h3>
                       </div>
                     </div>
@@ -446,7 +696,7 @@ export default function Screen3BlindBoxes({
                       type="button"
                       onClick={handleCloseModal}
                       aria-label="Đóng hộp thoại"
-                      className="w-8 h-8 rounded-full bg-[#FAF8F6] hover:bg-[#FDF2F4] text-[#6B7280] hover:text-[#9B1C2E] flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-full bg-[#FBF8F4] hover:bg-[#FBF0F3] text-[#5C5668] hover:text-[#921B3D] border border-[#E8E0D9] flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -454,8 +704,8 @@ export default function Screen3BlindBoxes({
 
                   {/* 3-Step Question Progress Bar */}
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11.5px] font-bold">
-                      <span className="text-[#9B1C2E]">
+                    <div className="flex items-center justify-between text-[12px] font-bold">
+                      <span className="text-[#921B3D]">
                         Câu {safeQuestionIndex + 1}/{DEBATE_QUESTIONS.length} ·{' '}
                         {currentQuestion.topic}
                       </span>
@@ -464,12 +714,12 @@ export default function Screen3BlindBoxes({
                       {DEBATE_QUESTIONS.map((q, idx) => (
                         <div
                           key={q.id}
-                          className="h-1.5 rounded-full bg-[#1F2937]/[0.08] overflow-hidden"
+                          className="h-1.5 rounded-full bg-[#E8E0D9] overflow-hidden"
                         >
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               idx <= safeQuestionIndex
-                                ? 'w-full bg-[#9B1C2E]'
+                                ? 'w-full bg-[#921B3D]'
                                 : 'w-0'
                             }`}
                           />
@@ -488,7 +738,7 @@ export default function Screen3BlindBoxes({
                       transition={{ duration: 0.18 }}
                       className="space-y-3"
                     >
-                      <h4 className="text-[18px] font-extrabold text-[#1F2937] leading-snug py-1">
+                      <h4 className="font-display text-[18.5px] font-extrabold text-[#24212D] leading-snug py-1">
                         {currentQuestion.question}
                       </h4>
 
@@ -498,24 +748,26 @@ export default function Screen3BlindBoxes({
                             <motion.button
                               key={opt.id}
                               type="button"
-                              disabled={isFlipped || Boolean(answers[currentQuestion.id])}
+                              disabled={
+                                isFlipped || Boolean(answers[currentQuestion.id])
+                              }
                               whileHover={{ scale: 1.015 }}
                               whileTap={{ scale: 0.97 }}
                               onClick={() =>
                                 handleSelectOption(currentQuestion.id, opt)
                               }
-                              className="text-left p-4 rounded-2xl bg-[#FAF8F6] hover:bg-[#FDF2F4] border border-[#1F2937]/[0.09] hover:border-[#9B1C2E] disabled:opacity-60 disabled:cursor-default transition-all cursor-pointer space-y-1.5 group"
+                              className="text-left p-4 rounded-[18px] bg-[#FBF8F4] hover:bg-[#FBF0F3] border border-[#E8E0D9] hover:border-[#921B3D] disabled:opacity-60 disabled:cursor-default transition-all cursor-pointer space-y-1.5 group"
                             >
                               <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#9B1C2E] bg-white px-2 py-0.5 rounded-md border border-[#F5CFD6]">
+                                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#921B3D] bg-white px-2 py-0.5 rounded-md border border-[#EFD2DB]">
                                   Lựa chọn {idx === 0 ? 'A' : 'B'}
                                 </span>
-                                <ArrowRight className="w-4 h-4 text-[#9B1C2E] opacity-0 group-hover:opacity-100 transition-opacity" />
+                                <ArrowRight className="w-4 h-4 text-[#921B3D] opacity-0 group-hover:opacity-100 transition-opacity" />
                               </div>
-                              <p className="text-[14.5px] font-extrabold text-[#1F2937] group-hover:text-[#9B1C2E]">
+                              <p className="font-display text-[15px] font-extrabold text-[#24212D] group-hover:text-[#921B3D]">
                                 {opt.label}
                               </p>
-                              <p className="text-[12px] text-[#6B7280] leading-relaxed">
+                              <p className="text-[12px] text-[#5C5668] leading-relaxed">
                                 {opt.sub}
                               </p>
                             </motion.button>
@@ -529,7 +781,7 @@ export default function Screen3BlindBoxes({
                 {/* BACK FACE: Dynamic Flipped Match Result Card */}
                 <div
                   style={{ transform: 'rotateY(180deg)' }}
-                  className={`absolute inset-0 backface-hidden bg-gradient-to-br from-white via-[#FFFDFD] to-[#FDF2F4] rounded-3xl p-6 border-2 border-[#9B1C2E]/30 shadow-2xl flex flex-col justify-between text-center ${
+                  className={`absolute inset-0 backface-hidden bg-gradient-to-br from-white via-[#FBF8F4] to-[#EFEAFD]/60 rounded-[28px] p-6 border border-[#E8E0D9] shadow-2xl flex flex-col justify-between text-center text-[#24212D] ${
                     !isFlipped ? 'pointer-events-none' : ''
                   }`}
                 >
@@ -538,7 +790,7 @@ export default function Screen3BlindBoxes({
                       type="button"
                       onClick={handleCloseModal}
                       aria-label="Đóng hộp thoại"
-                      className="w-8 h-8 rounded-full bg-white hover:bg-[#FDF2F4] text-[#6B7280] hover:text-[#9B1C2E] border border-[#1F2937]/10 flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-full bg-white hover:bg-[#FBF0F3] text-[#5C5668] hover:text-[#921B3D] border border-[#E8E0D9] flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -558,51 +810,59 @@ export default function Screen3BlindBoxes({
                       </div>
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F4] border border-[#F5CFD6] text-[#9B1C2E] text-[12px] font-bold">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Kết quả tương thích</span>
+                    <div className="flex justify-center">
+                      <Badge variant="burgundy" size="md">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Kết quả tương thích</span>
+                      </Badge>
                     </div>
 
-                    <h3 className="text-[26px] font-extrabold text-[#1F2937] tracking-tight">
+                    <h3 className="font-display text-[28px] font-extrabold text-[#24212D] tracking-tight">
                       Độ phù hợp{' '}
-                      <span className="text-[#9B1C2E]">
+                      <span className="text-[#921B3D]">
                         {computedResult.score}%
                       </span>
                     </h3>
 
-                    <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11.5px] font-semibold text-[#4B5563]">
-                      <span className="bg-white border border-[#1F2937]/10 px-2.5 py-0.5 rounded-full">
+                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                      <Badge variant="sample" size="sm">
                         Trùng {activeMatch.overlappingSlots.length} ca
-                      </span>
-                      <span className="bg-white border border-[#1F2937]/10 px-2.5 py-0.5 rounded-full">
+                      </Badge>
+                      <Badge variant="sample" size="sm">
                         Chung {activeMatch.sharedGoals.length} chủ đề
-                      </span>
-                      <span className="bg-white border border-[#1F2937]/10 px-2.5 py-0.5 rounded-full">
+                      </Badge>
+                      <Badge variant="lavender" size="sm">
                         Đồng quan điểm {computedResult.debateMatches}/3 câu
-                      </span>
+                      </Badge>
                     </div>
 
-                    <p className="text-[12.5px] text-[#6B7280] max-w-sm mx-auto leading-relaxed">
+                    <p className="text-[13px] text-[#5C5668] max-w-sm mx-auto leading-relaxed">
                       Trùng lịch{' '}
-                      <strong className="text-[#9B1C2E]">
+                      <strong className="text-[#921B3D]">
                         {activeMatch.overlappingSlots
                           .map((s) => s.compactLabel)
                           .join(' & ')}
                       </strong>{' '}
-                      với <strong className="text-[#1F2937]">{activeMatch.anonName}</strong>.
+                      với{' '}
+                      <strong className="text-[#24212D]">
+                        {activeMatch.anonName}
+                      </strong>
+                      .
                     </p>
                   </div>
 
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.98 }}
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    radius="lg"
+                    fullWidth
                     onClick={handleUnlockClick}
-                    className="w-full py-3.5 px-5 rounded-2xl bg-[#9B1C2E] hover:bg-[#7E1423] text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_10px_24px_-6px_rgba(155,28,46,0.5)] cursor-pointer transition-colors"
+                    className="font-display font-extrabold text-[15px]"
                   >
-                    <Unlock className="w-4 h-4" />
+                    <Unlock className="w-4 h-4 shrink-0" />
                     <span>Mở danh tính cơ bản</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </motion.button>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </Button>
                 </div>
               </motion.div>
             </motion.div>
