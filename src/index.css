@@ -1,24 +1,126 @@
 @import "tailwindcss";
 
 @theme {
+  /* Typography */
+  --font-display: "Manrope", "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --color-ftu: #9B1C2E;
-  --color-ftu-dark: #7E1423;
-  --color-ftu-soft: #FDF2F4;
-  --color-ftu-border: #F5CFD6;
-  --color-cream: #FAF8F6;
-  --color-ink: #1F2937;
+
+  /* Core Brand Palette */
+  --color-paper: #F7F2EC;
+  --color-paper-elevated: #FFFFFF;
+  --color-paper-subtle: #FBF8F4;
+
+  --color-burgundy: #921B3D;
+  --color-burgundy-hover: #7A1532;
+  --color-burgundy-deep: #631028;
+  --color-burgundy-soft: #FBF0F3;
+  --color-burgundy-border: #EFD2DB;
+
+  --color-coral: #F47461;
+  --color-coral-hover: #EB634F;
+  --color-coral-soft: #FFF1EE;
+  --color-coral-border: #FBD3CC;
+
+  --color-lavender: #B9A5EF;
+  --color-lavender-soft: #EFEAFD;
+  --color-lavender-border: #DCD2FA;
+
+  --color-ink: #24212D;
+  --color-ink-elevated: #2F2B3B;
+  --color-ink-muted: #5C5668;
+  --color-ink-subtle: #6E6878;
+
+  --color-border: #E8E0D9;
+  --color-border-strong: #D6CBC0;
+
+  /* Semantic Status Tokens (WCAG AA Verified) */
+  --color-success: #15803D;
+  --color-success-soft: #ECFDF3;
+  --color-success-border: #BBF7D0;
+
+  --color-warning: #9A4207;
+  --color-warning-soft: #FEF3C7;
+  --color-warning-border: #FDE68A;
+
+  --color-danger: #BE123C;
+  --color-danger-soft: #FFF1F2;
+  --color-danger-border: #FECDD3;
+
+  /* Expressive Category Accent — Strictly Reserved for Step 2 IELTS Interest Card */
+  --color-cobalt-ielts: #2B4EE6;
+
+  /* Backwards-Compatible Legacy Token Aliases (for unmigrated screens) */
+  --color-ftu: #921B3D;
+  --color-ftu-dark: #7A1532;
+  --color-ftu-soft: #FBF0F3;
+  --color-ftu-border: #EFD2DB;
+  --color-cream: #F7F2EC;
+
+  /* Border Radii */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 9999px;
+
+  /* Warm-Tinted Elevation Shadows */
+  --shadow-card: 0 10px 30px -12px rgba(36, 33, 45, 0.08), 0 1px 2px rgba(36, 33, 45, 0.04);
+  --shadow-card-hover: 0 16px 36px -12px rgba(36, 33, 45, 0.14), 0 2px 6px rgba(36, 33, 45, 0.05);
+  --shadow-ink: 0 20px 44px -16px rgba(36, 33, 45, 0.32);
+  --shadow-spotlight: 0 28px 60px -18px rgba(45, 8, 20, 0.42);
+  --shadow-cta-burgundy: 0 10px 24px -8px rgba(146, 27, 61, 0.42);
+  --shadow-cta-coral: 0 10px 24px -8px rgba(244, 116, 97, 0.42);
+  --shadow-glass: 0 8px 24px -8px rgba(36, 33, 45, 0.16);
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #FAF8F6;
-    color: #1F2937;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Shared Stage Backgrounds */
+.bg-stage-paper {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(circle at 88% 8%, rgba(244, 116, 97, 0.1) 0%, rgba(244, 116, 97, 0) 42%),
+    radial-gradient(circle at 10% 82%, rgba(185, 165, 239, 0.16) 0%, rgba(185, 165, 239, 0) 46%),
+    radial-gradient(circle at 52% 0%, rgba(146, 27, 61, 0.035) 0%, rgba(146, 27, 61, 0) 38%);
+}
+
+.bg-stage-burgundy {
+  background-color: var(--color-burgundy);
+  background-image:
+    radial-gradient(circle at 50% 40%, #A82047 0%, #921B3D 48%, #631028 100%);
+}
+
+/* Typography Role Helpers (Vietnamese-diacritic-safe line heights) */
+.text-hero {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+
+.text-eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /* Custom sleek thin scrollbar for chat & panels */
@@ -30,11 +132,11 @@
   background: transparent;
 }
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(31, 41, 55, 0.14);
+  background: rgba(36, 33, 45, 0.16);
   border-radius: 9999px;
 }
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(155, 28, 46, 0.35);
+  background: rgba(146, 27, 61, 0.4);
 }
 
 /* 3D card flip helpers */
