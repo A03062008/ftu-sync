@@ -424,13 +424,19 @@ export default function Screen3BlindBoxes({
                     padding="none"
                     className="pt-12 pb-6 px-5 sm:px-7 text-left"
                   >
-                    {/* Overlapping Circular Anonymous Emblem Seal with subtle radar pulse */}
+                    {/* Overlapping Circular Anonymous Emblem Seal with dual radar pulse */}
                     <div className="absolute -top-11 left-1/2 -translate-x-1/2">
                       {!prefersReducedMotion ? (
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -inset-2 rounded-full border border-[#F47461]/55 ftu-radar-ring"
-                        />
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -inset-2 rounded-full border border-[#F47461]/55 ftu-radar-ring"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -inset-2 rounded-full border border-[#B9A5EF]/50 ftu-radar-ring-delayed"
+                          />
+                        </>
                       ) : null}
                       <motion.div
                         key={`seal-${currentSpotlight.id}`}

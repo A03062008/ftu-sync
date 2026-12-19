@@ -94,11 +94,11 @@ export default function BrandLogo({
     <motion.div
       initial={
         animateEntrance && !prefersReducedMotion
-          ? { opacity: 0, y: -4 }
+          ? { opacity: 0, scale: 0.94, y: -3 }
           : false
       }
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: EASE_STANDARD }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: EASE_STANDARD }}
       className={`inline-flex items-center gap-2.5 sm:gap-3 shrink-0 ${className}`}
     >
       <motion.img

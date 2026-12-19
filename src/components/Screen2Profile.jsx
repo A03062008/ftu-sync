@@ -117,12 +117,15 @@ export default function Screen2Profile({
   const [limitNotice, setLimitNotice] = useState('');
   const [submitNotice, setSubmitNotice] = useState('');
   const [rejectedTagId, setRejectedTagId] = useState(null);
+  const [poppedTagId, setPoppedTagId] = useState(null);
   const [limitPulseNonce, setLimitPulseNonce] = useState(0);
   const rejectTimerRef = useRef(null);
+  const popTimerRef = useRef(null);
 
   useEffect(() => {
     return () => {
       if (rejectTimerRef.current) clearTimeout(rejectTimerRef.current);
+      if (popTimerRef.current) clearTimeout(popTimerRef.current);
     };
   }, []);
 
@@ -132,6 +135,7 @@ export default function Screen2Profile({
       setSelectedTags(selectedTags.filter((id) => id !== tagId));
       setLimitNotice('');
       setRejectedTagId(null);
+      setPoppedTagId(null);
       return;
     }
 
@@ -151,6 +155,11 @@ export default function Screen2Profile({
     setSelectedTags([...selectedTags, tagId]);
     setLimitNotice('');
     setRejectedTagId(null);
+    setPoppedTagId(tagId);
+    if (popTimerRef.current) clearTimeout(popTimerRef.current);
+    popTimerRef.current = setTimeout(() => {
+      setPoppedTagId(null);
+    }, 280);
   };
 
   const handleToggleSlot = (slotKey) => {
@@ -260,6 +269,7 @@ export default function Screen2Profile({
               const isSelected = selectedTags.includes(tag.id);
               const isMaxedOut = !isSelected && selectedTags.length >= MAX_TAGS;
               const isRejected = rejectedTagId === tag.id;
+              const isPopping = poppedTagId === tag.id;
 
               return (
                 <motion.div
@@ -269,21 +279,25 @@ export default function Screen2Profile({
                     prefersReducedMotion
                       ? { opacity: 1 }
                       : isRejected
-                        ? { opacity: 1, y: 0, x: [0, -4, 4, -2, 0] }
-                        : { opacity: 1, y: 0, x: 0 }
+                        ? { opacity: 1, y: 0, x: [0, -4, 4, -2, 0], scale: 1 }
+                        : isPopping
+                          ? { opacity: 1, y: 0, x: 0, scale: [1, 1.035, 1] }
+                          : { opacity: 1, y: 0, x: 0, scale: 1 }
                   }
                   whileHover={
                     prefersReducedMotion || isMaxedOut ? undefined : { y: -3 }
                   }
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.975 }}
                   transition={
                     isRejected
                       ? { duration: 0.26, ease: 'easeInOut' }
-                      : {
-                          duration: DURATION.base,
-                          delay: idx * 0.035,
-                          ease: EASE_STANDARD,
-                        }
+                      : isPopping
+                        ? { duration: 0.24, ease: EASE_STANDARD }
+                        : {
+                            duration: DURATION.base,
+                            delay: idx * 0.035,
+                            ease: EASE_STANDARD,
+                          }
                   }
                   className="h-full"
                 >

@@ -33,6 +33,13 @@ export const SPRING_POP = {
   mass: 0.65,
 };
 
+export const SPRING_BUTTON = {
+  type: 'spring',
+  stiffness: 480,
+  damping: 28,
+  mass: 0.6,
+};
+
 export const SPRING_GENTLE = {
   type: 'spring',
   stiffness: 300,

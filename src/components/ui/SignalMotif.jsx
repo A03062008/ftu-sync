@@ -86,28 +86,51 @@ export function SignalPair({
   const cfg = sizes[size] || sizes.md;
 
   return (
-    <div className={`inline-flex items-center select-none ${className}`}>
+    <div className={`relative inline-flex items-center select-none ${className}`}>
+      {/* Subtle breathing resonance glow at overlap point */}
+      {shouldAnimate ? (
+        <motion.span
+          aria-hidden="true"
+          animate={{ scale: [0.92, 1.14, 0.92], opacity: [0.22, 0.45, 0.22] }}
+          transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#B9A5EF]/50 blur-md"
+        />
+      ) : null}
+
       {/* Coral circle uses Deep Ink text for WCAG AA contrast */}
       <motion.div
-        animate={shouldAnimate ? { x: [0, 2, 0] } : undefined}
-        transition={
+        animate={
           shouldAnimate
-            ? { duration: 4.2, repeat: Infinity, ease: 'easeInOut' }
+            ? { scale: [1, 1.05, 1], x: [0, 1.5, 0] }
             : undefined
         }
-        className={`${cfg.circle} rounded-full bg-[#F47461]/92 text-[#24212D] font-display font-extrabold flex items-center justify-center border-2 border-white shadow-sm`}
+        transition={
+          shouldAnimate
+            ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut' }
+            : undefined
+        }
+        className={`relative z-10 ${cfg.circle} rounded-full bg-[#F47461]/92 text-[#24212D] font-display font-extrabold flex items-center justify-center border-2 border-white shadow-sm`}
       >
         {leftLabel}
       </motion.div>
       {/* Lavender circle uses Deep Ink text for WCAG AA contrast */}
       <motion.div
-        animate={shouldAnimate ? { x: [0, -2, 0] } : undefined}
-        transition={
+        animate={
           shouldAnimate
-            ? { duration: 4.2, repeat: Infinity, ease: 'easeInOut' }
+            ? { scale: [1, 1.05, 1], x: [0, -1.5, 0] }
             : undefined
         }
-        className={`${cfg.circle} ${cfg.overlap} rounded-full bg-[#B9A5EF]/92 text-[#24212D] font-display font-extrabold flex items-center justify-center border-2 border-white shadow-sm`}
+        transition={
+          shouldAnimate
+            ? {
+                duration: 3.6,
+                delay: 0.35,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }
+            : undefined
+        }
+        className={`relative z-10 ${cfg.circle} ${cfg.overlap} rounded-full bg-[#B9A5EF]/92 text-[#24212D] font-display font-extrabold flex items-center justify-center border-2 border-white shadow-sm`}
       >
         {rightLabel}
       </motion.div>

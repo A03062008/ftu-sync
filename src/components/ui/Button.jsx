@@ -1,3 +1,6 @@
+import { motion, useReducedMotion } from 'framer-motion';
+import { SPRING_BUTTON } from '../../utils/motion';
+
 const VARIANT_CLASSES = {
   // Primary Burgundy CTA — White on #921B3D (8.6:1 contrast)
   primary:
@@ -58,11 +61,17 @@ export default function Button({
   children,
   ...props
 }) {
+  const prefersReducedMotion = useReducedMotion();
+  const canSpring = !disabled && !prefersReducedMotion;
+
   return (
-    <button
+    <motion.button
       type={type}
       disabled={disabled}
-      className={`inline-flex items-center justify-center font-semibold tracking-[-0.005em] whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-150 ease-out select-none cursor-pointer hover:-translate-y-[0.5px] active:translate-y-0 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:translate-y-0 disabled:active:scale-100 ${
+      whileHover={canSpring ? { y: -1, scale: 1.01 } : undefined}
+      whileTap={canSpring ? { y: 0, scale: 0.975 } : undefined}
+      transition={SPRING_BUTTON}
+      className={`inline-flex items-center justify-center font-semibold tracking-[-0.005em] whitespace-nowrap transition-[background-color,border-color,color,box-shadow,opacity] duration-150 select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed disabled:shadow-none ${
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary
       } ${SIZE_CLASSES[size] || SIZE_CLASSES.md} ${
         RADIUS_CLASSES[radius] || RADIUS_CLASSES.md
@@ -70,6 +79,6 @@ export default function Button({
       {...props}
     >
       {children}
-    </button>
+    </motion.button>
   );
 }
