@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Lock,
   ShieldAlert,
@@ -26,6 +26,13 @@ import {
   getOverlappingSlots,
 } from '../data/demoData';
 import { Badge, Button, Card, NodeConstellation, SignalPair } from './ui';
+import {
+  DURATION,
+  EASE_STANDARD,
+  MODAL_BACKDROP_MOTION,
+  MODAL_PANEL_MOTION,
+  SCREEN_MOTION,
+} from '../utils/motion';
 
 const CHAT_API_TIMEOUT_MS = 6000;
 const MIN_FALLBACK_TYPING_MS = 650;
@@ -376,6 +383,7 @@ export default function Screen4Layer2Chat({
   const isMountedRef = useRef(true);
   const abortControllerRef = useRef(null);
   const activeRequestIdRef = useRef(0);
+  const prefersReducedMotion = useReducedMotion();
 
   const exchangedMessages = useMemo(
     () => messages.filter((m) => m.sender !== 'system'),
@@ -423,13 +431,18 @@ export default function Screen4Layer2Chat({
     };
   }, []);
 
-  // Auto-scroll internal chat container to latest message
+  // Auto-scroll internal chat container cleanly without layout jump
   useEffect(() => {
     const el = chatStreamRef.current;
-    if (el) {
-      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
-    }
-  }, [messages, isTyping, peerReplyCount, pendingSmallTalk]);
+    if (!el) return;
+    const rafId = requestAnimationFrame(() => {
+      el.scrollTo({
+        top: el.scrollHeight,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [messages.length, isTyping, pendingSmallTalk, prefersReducedMotion]);
 
   // Auto-resize multi-line composer textarea cleanly
   useEffect(() => {
@@ -756,10 +769,7 @@ export default function Screen4Layer2Chat({
   return (
     <motion.div
       key={`screen-4-${box.id}`}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.24 }}
+      {...SCREEN_MOTION}
       className="space-y-4"
     >
       {/* Mobile & Tablet (< lg): Compact Collapsible Connection Summary (Prioritizes Conversation) */}
@@ -804,7 +814,7 @@ export default function Screen4Layer2Chat({
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
+                transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
                 className="overflow-hidden border-t border-[#E8E0D9] p-4 bg-[#F7F2EC]/60"
               >
                 {connectionSidebarContent}
@@ -842,7 +852,7 @@ export default function Screen4Layer2Chat({
                         variant="signal"
                         size="sm"
                         dot
-                        dotColor="bg-[#F47461] animate-pulse"
+                        dotColor="bg-[#F47461] motion-safe:animate-pulse"
                       >
                         Đang nhập...
                       </Badge>
@@ -907,12 +917,12 @@ export default function Screen4Layer2Chat({
                         key={ice.id}
                         type="button"
                         disabled={isTyping}
-                        whileHover={{ y: -1 }}
                         whileTap={{ scale: 0.99 }}
+                        transition={{ duration: DURATION.fast }}
                         onClick={() =>
                           sendUserMessage(ice.text, { icebreakerId: ice.id })
                         }
-                        className={`w-full rounded-[16px] border px-4 py-3 text-left transition-all cursor-pointer disabled:opacity-50 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 ${
+                        className={`w-full rounded-[16px] border px-4 py-3 text-left transition-colors duration-150 cursor-pointer disabled:opacity-50 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 ${
                           STARTER_TINTS[idx % STARTER_TINTS.length]
                         }`}
                       >
@@ -933,9 +943,9 @@ export default function Screen4Layer2Chat({
                     return (
                       <motion.div
                         key={msg.id}
-                        initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{ duration: 0.24 }}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
                         className="rounded-[22px] p-4 sm:p-5 bg-[#24212D] text-white border border-white/10 shadow-[var(--shadow-ink)] space-y-3"
                       >
                         <div className="flex items-start gap-3">
@@ -978,7 +988,7 @@ export default function Screen4Layer2Chat({
                       key={msg.id}
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.18 }}
+                      transition={{ duration: DURATION.fast, ease: EASE_STANDARD }}
                       className={`flex items-end gap-2.5 ${
                         isUser ? 'justify-end' : 'justify-start'
                       }`}
@@ -1028,46 +1038,23 @@ export default function Screen4Layer2Chat({
                 })
               )}
 
-              {/* Live Typing Indicator (strictly driven by isTyping state) */}
+              {/* Live Typing Indicator (strictly driven by isTyping state; lightweight CSS dots) */}
               <AnimatePresence>
                 {isTyping ? (
                   <motion.div
                     key="typing-indicator"
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
+                    transition={{ duration: DURATION.fast, ease: 'easeOut' }}
                     className="flex items-center gap-2.5 justify-start"
                   >
                     <AnonymousSeal code={box.code} size="xs" />
                     <div className="bg-white border border-[#E8E0D9] rounded-full px-3.5 py-2 inline-flex items-center gap-2 text-[12px] font-medium text-[#5C5668] shadow-xs">
-                      <span className="inline-flex items-center gap-1">
-                        <motion.span
-                          animate={{ y: [0, -3, 0] }}
-                          transition={{
-                            duration: 0.6,
-                            repeat: Infinity,
-                            delay: 0,
-                          }}
-                          className="w-1.5 h-1.5 rounded-full bg-[#921B3D]"
-                        />
-                        <motion.span
-                          animate={{ y: [0, -3, 0] }}
-                          transition={{
-                            duration: 0.6,
-                            repeat: Infinity,
-                            delay: 0.15,
-                          }}
-                          className="w-1.5 h-1.5 rounded-full bg-[#F47461]"
-                        />
-                        <motion.span
-                          animate={{ y: [0, -3, 0] }}
-                          transition={{
-                            duration: 0.6,
-                            repeat: Infinity,
-                            delay: 0.3,
-                          }}
-                          className="w-1.5 h-1.5 rounded-full bg-[#B9A5EF]"
-                        />
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#921B3D] typing-dot" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#F47461] typing-dot typing-dot-2" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#B9A5EF] typing-dot typing-dot-3" />
                       </span>
                       <span>{box.anonName} đang nhập...</span>
                     </div>
@@ -1171,7 +1158,7 @@ export default function Screen4Layer2Chat({
                     onKeyDown={handleComposerKeyDown}
                     placeholder="Nhập tin nhắn của bạn..."
                     aria-label="Nhập tin nhắn của bạn"
-                    className="flex-1 min-w-0 resize-none overflow-hidden rounded-[14px] bg-[#FBF8F4] border border-[#E8E0D9] focus:bg-white focus:border-[#921B3D] focus:ring-4 focus:ring-[#921B3D]/12 px-4 py-2.5 text-[14px] text-[#24212D] placeholder:text-[#6E6878] outline-none transition-all leading-relaxed"
+                    className="flex-1 min-w-0 resize-none overflow-hidden rounded-[14px] bg-[#FBF8F4] border border-[#E8E0D9] focus:bg-white focus:border-[#921B3D] focus:ring-4 focus:ring-[#921B3D]/12 px-4 py-2.5 text-[14px] text-[#24212D] placeholder:text-[#6E6878] outline-none transition-[border-color,background-color,box-shadow] duration-150 leading-relaxed"
                   />
 
                   <Button
@@ -1184,7 +1171,7 @@ export default function Screen4Layer2Chat({
                     className="shrink-0 px-4"
                   >
                     {isTyping ? (
-                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      <Loader2 className="w-4 h-4 motion-safe:animate-spin shrink-0" />
                     ) : (
                       <Send className="w-4 h-4 shrink-0" />
                     )}
@@ -1215,9 +1202,7 @@ export default function Screen4Layer2Chat({
         {isReportModalOpen ? (
           <motion.div
             key="report-modal-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            {...MODAL_BACKDROP_MOTION}
             className="fixed inset-0 z-50 bg-[#24212D]/60 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setIsReportModalOpen(false)}
           >
@@ -1225,9 +1210,7 @@ export default function Screen4Layer2Chat({
               role="dialog"
               aria-modal="true"
               aria-label={`Chặn hoặc báo cáo ${box.anonName}`}
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              {...MODAL_PANEL_MOTION}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-md bg-white rounded-[28px] p-6 border border-[#E8E0D9] shadow-2xl space-y-4 text-[#24212D]"
             >

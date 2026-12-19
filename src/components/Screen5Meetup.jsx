@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   CalendarClock,
   CalendarCheck,
@@ -41,6 +41,12 @@ import {
   QrUnlockLayer3Modal,
   UnsafeCancelModal,
 } from './Screen5DemoModals';
+import {
+  DURATION,
+  EASE_STANDARD,
+  SCREEN_MOTION,
+  SPRING_TOGGLE,
+} from '../utils/motion';
 
 // Venue card pastel styling aligned with Page 5 (all dark Deep Ink text for WCAG AA)
 const VENUE_STYLES = {
@@ -208,22 +214,17 @@ export default function Screen5Meetup({
   return (
     <motion.div
       key={`screen-5-${box.id}`}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.24 }}
+      {...SCREEN_MOTION}
       className="space-y-6"
     >
-      <AnimatePresence mode="wait">
-        {phase === 'setup' ? (
-          <motion.div
-            key="meetup-setup"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-            className="space-y-6"
-          >
+      {phase === 'setup' ? (
+        <motion.div
+          key="meetup-setup"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
+          className="space-y-6"
+        >
             {/* Editorial Headline */}
             <header className="space-y-1.5">
               <p className="text-eyebrow text-[#921B3D]">
@@ -260,9 +261,10 @@ export default function Screen5Meetup({
                           key={slot.id}
                           type="button"
                           whileTap={{ scale: 0.99 }}
+                          transition={{ duration: DURATION.fast }}
                           onClick={() => setSelectedSlotId(slot.id)}
                           aria-pressed={isSelected}
-                          className={`w-full text-left px-5 py-4 rounded-[20px] border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                          className={`w-full text-left px-5 py-4 rounded-[20px] border transition-[background-color,border-color,box-shadow,color] duration-150 cursor-pointer flex items-center justify-between gap-3 ${
                             isSelected
                               ? 'bg-[#921B3D] text-white border-[#921B3D] shadow-[var(--shadow-cta-burgundy)]'
                               : 'bg-white hover:bg-[#FBF0F3]/60 text-[#24212D] border-[#E8E0D9] hover:border-[#921B3D]/45 shadow-[var(--shadow-card)]'
@@ -530,15 +532,10 @@ export default function Screen5Meetup({
                       }`}
                     >
                       <motion.span
-                        layout
-                        transition={{
-                          type: 'spring',
-                          stiffness: 500,
-                          damping: 32,
-                        }}
-                        className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm ${
-                          escrowEnabled ? 'translate-x-5' : 'translate-x-0'
-                        }`}
+                        initial={false}
+                        animate={{ x: escrowEnabled ? 20 : 0 }}
+                        transition={SPRING_TOGGLE}
+                        className="inline-block h-5 w-5 rounded-full bg-white shadow-sm"
                       />
                     </button>
                   </div>
@@ -587,10 +584,9 @@ export default function Screen5Meetup({
           /* PHASE 2: CONFIRMED 18-MINUTE CONNECTION TICKET PASS */
           <motion.div
             key="meetup-confirmed"
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.24 }}
+            transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
             className="space-y-5"
           >
             {/* Confirmed Lavender Connection Ticket + Burgundy Recognition Code Bar */}
@@ -739,7 +735,7 @@ export default function Screen5Meetup({
                           strokeLinecap="round"
                           strokeDasharray={circumference}
                           strokeDashoffset={strokeDashoffset}
-                          className="transition-all duration-700"
+                          className="transition-[stroke-dashoffset,stroke] duration-500 ease-linear"
                         />
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
@@ -1020,7 +1016,6 @@ export default function Screen5Meetup({
             </div>
           </motion.div>
         )}
-      </AnimatePresence>
 
       {/* Preserved Interactive Demo Modals */}
       <CancelVoucherModal

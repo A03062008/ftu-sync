@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   X,
   AlertTriangle,
@@ -26,6 +26,12 @@ import {
   SAFETY_CANCEL_REASONS,
 } from '../data/demoData';
 import { Badge, Button } from './ui';
+import {
+  DURATION,
+  EASE_STANDARD,
+  MODAL_BACKDROP_MOTION,
+  MODAL_PANEL_MOTION,
+} from '../utils/motion';
 
 const CONFETTI_PIECES = Array.from({ length: 28 }, (_, i) => {
   const angle = (i / 28) * Math.PI * 2;
@@ -100,6 +106,7 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
   const [step, setStep] = useState('reason'); // 'reason' | 'transferred'
   const [voucherSlid, setVoucherSlid] = useState(false);
   const [selectedMakeupSlot, setSelectedMakeupSlot] = useState(null);
+  const voucherTimerRef = useRef(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -108,12 +115,21 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
       setVoucherSlid(false);
       setSelectedMakeupSlot(null);
     }
+    return () => {
+      if (voucherTimerRef.current) {
+        clearTimeout(voucherTimerRef.current);
+        voucherTimerRef.current = null;
+      }
+    };
   }, [isOpen]);
 
   const handleConfirmCancel = () => {
     setStep('transferred');
     if (onConfirmedCancel) onConfirmedCancel();
-    setTimeout(() => {
+    if (voucherTimerRef.current) {
+      clearTimeout(voucherTimerRef.current);
+    }
+    voucherTimerRef.current = setTimeout(() => {
       setVoucherSlid(true);
     }, 180);
   };
@@ -123,9 +139,7 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
       {isOpen ? (
         <motion.div
           key="cancel-modal-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          {...MODAL_BACKDROP_MOTION}
           className="fixed inset-0 z-50 bg-[#24212D]/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           onClick={onClose}
         >
@@ -133,10 +147,7 @@ export function CancelVoucherModal({ isOpen, onClose, box, onConfirmedCancel }) 
             role="dialog"
             aria-modal="true"
             aria-label="Mô phỏng hủy sát giờ và chuyển voucher"
-            initial={{ opacity: 0, scale: 0.94, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 12 }}
-            transition={{ duration: 0.2 }}
+            {...MODAL_PANEL_MOTION}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-lg bg-white rounded-[28px] p-5 sm:p-6 border border-[#E8E0D9] shadow-2xl space-y-5 my-auto text-[#24212D]"
           >
@@ -373,9 +384,7 @@ export function UnsafeCancelModal({
       {isOpen ? (
         <motion.div
           key="unsafe-modal-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          {...MODAL_BACKDROP_MOTION}
           className="fixed inset-0 z-50 bg-[#24212D]/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           onClick={onClose}
         >
@@ -383,10 +392,7 @@ export function UnsafeCancelModal({
             role="dialog"
             aria-modal="true"
             aria-label="Hủy vì thấy không an toàn"
-            initial={{ opacity: 0, scale: 0.94, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 12 }}
-            transition={{ duration: 0.2 }}
+            {...MODAL_PANEL_MOTION}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-lg bg-white rounded-[28px] p-5 sm:p-6 border border-[#E8E0D9] shadow-2xl space-y-5 my-auto text-[#24212D]"
           >
@@ -549,6 +555,7 @@ export function QrUnlockLayer3Modal({
     facebook: false,
     instagram: false,
   });
+  const prefersReducedMotion = useReducedMotion();
   const onCompletedCheckInRef = useRef(onCompletedCheckIn);
   onCompletedCheckInRef.current = onCompletedCheckIn;
 
@@ -571,9 +578,7 @@ export function QrUnlockLayer3Modal({
       {isOpen ? (
         <motion.div
           key="qr-unlock-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          {...MODAL_BACKDROP_MOTION}
           className="fixed inset-0 z-50 bg-[#24212D]/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           onClick={onClose}
         >
@@ -581,10 +586,7 @@ export function QrUnlockLayer3Modal({
             role="dialog"
             aria-modal="true"
             aria-label="Quét mã QR xác nhận gặp mặt"
-            initial={{ opacity: 0, scale: 0.94, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 12 }}
-            transition={{ duration: 0.22 }}
+            {...MODAL_PANEL_MOTION}
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-md bg-white rounded-[28px] p-6 border border-[#E8E0D9] shadow-2xl overflow-hidden my-auto text-[#24212D]"
           >
@@ -597,51 +599,56 @@ export function QrUnlockLayer3Modal({
               <X className="w-4 h-4" />
             </button>
 
-            <AnimatePresence mode="wait">
-              {phase === 'scanning' ? (
-                <motion.div
-                  key="qr-scanning"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="py-8 flex flex-col items-center text-center space-y-5"
-                >
-                  <div className="relative w-44 h-44 rounded-[24px] bg-[#24212D] p-5 flex items-center justify-center overflow-hidden shadow-lg">
-                    <span className="absolute top-3 left-3 w-5 h-5 border-t-[3px] border-l-[3px] border-[#F47461] rounded-tl-lg" />
-                    <span className="absolute top-3 right-3 w-5 h-5 border-t-[3px] border-r-[3px] border-[#F47461] rounded-tr-lg" />
-                    <span className="absolute bottom-3 left-3 w-5 h-5 border-b-[3px] border-l-[3px] border-[#F47461] rounded-bl-lg" />
-                    <span className="absolute bottom-3 right-3 w-5 h-5 border-b-[3px] border-r-[3px] border-[#F47461] rounded-br-lg" />
+            {phase === 'scanning' ? (
+              <motion.div
+                key="qr-scanning"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: DURATION.fast }}
+                className="py-8 flex flex-col items-center text-center space-y-5"
+              >
+                <div className="relative w-44 h-44 rounded-[24px] bg-[#24212D] p-5 flex items-center justify-center overflow-hidden shadow-lg">
+                  <span className="absolute top-3 left-3 w-5 h-5 border-t-[3px] border-l-[3px] border-[#F47461] rounded-tl-lg" />
+                  <span className="absolute top-3 right-3 w-5 h-5 border-t-[3px] border-r-[3px] border-[#F47461] rounded-tr-lg" />
+                  <span className="absolute bottom-3 left-3 w-5 h-5 border-b-[3px] border-l-[3px] border-[#F47461] rounded-bl-lg" />
+                  <span className="absolute bottom-3 right-3 w-5 h-5 border-b-[3px] border-r-[3px] border-[#F47461] rounded-br-lg" />
 
-                    <QrCode className="w-24 h-24 text-white/85" />
+                  <QrCode className="w-24 h-24 text-white/85" />
 
-                    <motion.div
-                      animate={{ top: ['14%', '82%', '14%'] }}
-                      transition={{
-                        duration: 0.95,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                      }}
-                      className="absolute inset-x-4 h-0.5 bg-[#F47461] shadow-[0_0_12px_2px_rgba(244,116,97,0.85)]"
-                    />
-                  </div>
+                  <motion.div
+                    animate={
+                      prefersReducedMotion ? undefined : { y: [0, 122, 0] }
+                    }
+                    transition={
+                      prefersReducedMotion
+                        ? undefined
+                        : {
+                            duration: 0.95,
+                            repeat: Infinity,
+                            ease: 'easeInOut',
+                          }
+                    }
+                    className="absolute top-6 inset-x-4 h-0.5 bg-[#F47461] shadow-[0_0_12px_2px_rgba(244,116,97,0.85)]"
+                  />
+                </div>
 
-                  <div className="space-y-1">
-                    <h3 className="font-display text-[19px] font-extrabold text-[#24212D]">
-                      Đang quét mã QR xác nhận gặp mặt...
-                    </h3>
-                    <p className="text-[13px] text-[#5C5668]">
-                      Xác nhận đúng hẹn và mở khóa voucher 25.000đ cho cả hai.
-                    </p>
-                  </div>
-                </motion.div>
-              ) : phase === 'consent' ? (
-                <motion.div
-                  key="post-18m-consent"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="text-center space-y-4 pt-2"
-                >
+                <div className="space-y-1">
+                  <h3 className="font-display text-[19px] font-extrabold text-[#24212D]">
+                    Đang quét mã QR xác nhận gặp mặt...
+                  </h3>
+                  <p className="text-[13px] text-[#5C5668]">
+                    Xác nhận đúng hẹn và mở khóa voucher 25.000đ cho cả hai.
+                  </p>
+                </div>
+              </motion.div>
+            ) : phase === 'consent' ? (
+              <motion.div
+                key="post-18m-consent"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
+                className="text-center space-y-4 pt-2"
+              >
                   <div className="w-16 h-16 rounded-full bg-[#ECFDF3] border border-[#BBF7D0] text-[#15803D] flex items-center justify-center mx-auto">
                     <Clock className="w-7 h-7" />
                   </div>
@@ -732,38 +739,40 @@ export function QrUnlockLayer3Modal({
                   transition={{ type: 'spring', stiffness: 260, damping: 22 }}
                   className="relative text-center space-y-4 pt-2"
                 >
-                  {/* Lightweight Confetti Burst */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-10"
-                  >
-                    {CONFETTI_PIECES.map((piece) => (
-                      <motion.span
-                        key={piece.id}
-                        initial={{
-                          x: 0,
-                          y: 0,
-                          opacity: 1,
-                          scale: 0.4,
-                          rotate: 0,
-                        }}
-                        animate={{
-                          x: piece.x,
-                          y: piece.y,
-                          opacity: [1, 1, 0],
-                          scale: [0.4, 1.1, 0.9],
-                          rotate: piece.rotate,
-                        }}
-                        transition={{ duration: 1.25, ease: 'easeOut' }}
-                        style={{
-                          backgroundColor: piece.color,
-                          width: piece.size,
-                          height: piece.size * 0.55,
-                        }}
-                        className="absolute block rounded-xs"
-                      />
-                    ))}
-                  </div>
+                  {/* Lightweight Confetti Burst (automatically skipped under prefers-reduced-motion) */}
+                  {!prefersReducedMotion ? (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-10"
+                    >
+                      {CONFETTI_PIECES.map((piece) => (
+                        <motion.span
+                          key={piece.id}
+                          initial={{
+                            x: 0,
+                            y: 0,
+                            opacity: 1,
+                            scale: 0.4,
+                            rotate: 0,
+                          }}
+                          animate={{
+                            x: piece.x,
+                            y: piece.y,
+                            opacity: [1, 1, 0],
+                            scale: [0.4, 1.1, 0.9],
+                            rotate: piece.rotate,
+                          }}
+                          transition={{ duration: 1.15, ease: 'easeOut' }}
+                          style={{
+                            backgroundColor: piece.color,
+                            width: piece.size,
+                            height: piece.size * 0.55,
+                          }}
+                          className="absolute block rounded-xs"
+                        />
+                      ))}
+                    </div>
+                  ) : null}
 
                   {/* Mutual Consent Unlocked Badge */}
                   <div className="flex justify-center">
@@ -888,7 +897,6 @@ export function QrUnlockLayer3Modal({
                   </div>
                 </motion.div>
               )}
-            </AnimatePresence>
           </motion.div>
         </motion.div>
       ) : null}

@@ -61,7 +61,7 @@ export default function Card({
         PADDING_CLASSES[padding] ?? PADDING_CLASSES.md
       } ${RADIUS_CLASSES[radius] || RADIUS_CLASSES.xl} ${
         interactive
-          ? 'transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]'
+          ? 'transition-[transform,box-shadow,border-color] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]'
           : ''
       } ${className}`}
       {...props}

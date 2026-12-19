@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Radar,
   ShieldCheck,
@@ -27,6 +27,14 @@ import {
 } from '../data/demoData';
 import BlurredAvatar from './BlurredAvatar';
 import { Badge, Button, Card, WavyUnderline } from './ui';
+import {
+  DURATION,
+  EASE_STANDARD,
+  MODAL_BACKDROP_MOTION,
+  MODAL_PANEL_MOTION,
+  SCREEN_MOTION,
+  SPRING_FLIP,
+} from '../utils/motion';
 
 function formatMutualSummary(layer2) {
   if (!layer2 || !layer2.mutualCount) return '';
@@ -82,6 +90,7 @@ export default function Screen3BlindBoxes({
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [isFlipped, setIsFlipped] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   // Keep selected spotlight index safely within bounds whenever matches change
   const safeMatchIndex =
@@ -199,10 +208,7 @@ export default function Screen3BlindBoxes({
   return (
     <motion.div
       key="screen-3"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
+      {...SCREEN_MOTION}
       className="relative pb-6"
     >
       {/* Subtle luminous radial glow behind the centerpiece stage */}
@@ -321,19 +327,14 @@ export default function Screen3BlindBoxes({
           /* STATES B / C / D: ONE CENTERED SPOTLIGHT CARD + CONDITIONAL SWITCHER PILLS */
           <motion.div
             key="results"
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
             className="space-y-5"
           >
             {/* Editorial Headline on Burgundy Stage */}
             <header className="text-center space-y-3">
-              <motion.h1
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                className="text-hero text-[26px] sm:text-[34px] lg:text-[38px] text-white"
-              >
+              <h1 className="text-hero text-[26px] sm:text-[34px] lg:text-[38px] text-white">
                 {matchedBoxes.length === 1 ? (
                   <>
                     Có một người đang{' '}
@@ -351,16 +352,11 @@ export default function Screen3BlindBoxes({
                     với bạn!
                   </>
                 )}
-              </motion.h1>
+              </h1>
 
               {/* Match Switcher Pills — Strictly hidden for 1 match, shown ONLY for 2 or 3 matches */}
               {matchedBoxes.length > 1 ? (
-                <motion.div
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, delay: 0.1 }}
-                  className="flex justify-center"
-                >
+                <div className="flex justify-center">
                   <div
                     role="tablist"
                     aria-label="Chọn hồ sơ phù hợp"
@@ -375,7 +371,7 @@ export default function Screen3BlindBoxes({
                           role="tab"
                           aria-selected={isActive}
                           onClick={() => setSelectedMatchIndex(idx)}
-                          className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-display text-[13px] font-extrabold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                          className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-display text-[13px] font-extrabold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                             isActive
                               ? 'bg-white text-[#921B3D] shadow-sm'
                               : 'text-white/90 hover:bg-white/14'
@@ -393,7 +389,7 @@ export default function Screen3BlindBoxes({
                       );
                     })}
                   </div>
-                </motion.div>
+                </div>
               ) : null}
             </header>
 
@@ -401,9 +397,9 @@ export default function Screen3BlindBoxes({
             <div className="relative max-w-[960px] mx-auto pt-10 sm:pt-11">
               {/* Floating Desktop Trust Badges (hidden below lg to guarantee zero overlap) */}
               <motion.div
-                initial={{ opacity: 0, x: -12 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.32, delay: 0.22 }}
+                transition={{ duration: DURATION.reveal, delay: 0.12, ease: EASE_STANDARD }}
                 className="hidden lg:flex items-center absolute top-28 left-0 z-10 -rotate-2"
               >
                 <Badge variant="glass" size="md" className="px-4 py-2 text-[12.5px]">
@@ -413,9 +409,9 @@ export default function Screen3BlindBoxes({
               </motion.div>
 
               <motion.div
-                initial={{ opacity: 0, x: -12 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.32, delay: 0.3 }}
+                transition={{ duration: DURATION.reveal, delay: 0.18, ease: EASE_STANDARD }}
                 className="hidden lg:flex items-center absolute bottom-12 left-3 z-10 rotate-2"
               >
                 {/* Lavender badge strictly uses Deep Ink (#24212D) text */}
@@ -429,9 +425,9 @@ export default function Screen3BlindBoxes({
               </motion.div>
 
               <motion.div
-                initial={{ opacity: 0, x: 12 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, x: 8 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.32, delay: 0.26 }}
+                transition={{ duration: DURATION.reveal, delay: 0.15, ease: EASE_STANDARD }}
                 className="hidden lg:flex items-center absolute top-24 right-0 z-10 rotate-2"
               >
                 <span className="inline-flex items-center px-4 py-2 rounded-full text-[12.5px] font-semibold bg-[#24212D]/78 backdrop-blur-md text-white border border-white/18 shadow-[var(--shadow-glass)]">
@@ -441,9 +437,9 @@ export default function Screen3BlindBoxes({
 
               {shieldEnabled ? (
                 <motion.div
-                  initial={{ opacity: 0, x: 12 }}
+                  initial={prefersReducedMotion ? false : { opacity: 0, x: 8 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.32, delay: 0.34 }}
+                  transition={{ duration: DURATION.reveal, delay: 0.21, ease: EASE_STANDARD }}
                   className="hidden lg:flex items-center absolute bottom-16 right-0 z-10 -rotate-2"
                 >
                   <Badge variant="glass" size="md" className="px-4 py-2 text-[12.5px]">
@@ -457,9 +453,9 @@ export default function Screen3BlindBoxes({
               {currentSpotlight ? (
                 <motion.div
                   key={currentSpotlight.id}
-                  initial={{ opacity: 0.75, y: 5 }}
+                  initial={prefersReducedMotion ? false : { opacity: 0.78, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.14, ease: 'easeOut' }}
+                  transition={{ duration: DURATION.fast, ease: EASE_STANDARD }}
                   className="relative z-20 max-w-[500px] w-full mx-auto"
                 >
                     <Card
@@ -674,27 +670,22 @@ export default function Screen3BlindBoxes({
         {activeMatch ? (
           <motion.div
             key="minigame-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            {...MODAL_BACKDROP_MOTION}
             className="fixed inset-0 z-50 bg-[#24212D]/65 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={handleCloseModal}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 12 }}
-              transition={{ duration: 0.22 }}
+              {...MODAL_PANEL_MOTION}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-lg perspective-1200"
             >
               <motion.div
                 animate={{ rotateY: isFlipped ? 180 : 0 }}
-                transition={{
-                  type: 'spring',
-                  stiffness: 180,
-                  damping: 22,
-                }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0.15 }
+                    : SPRING_FLIP
+                }
                 className="relative w-full preserve-3d"
               >
                 {/* FRONT FACE: 3-Question Debate Mini-Game */}
@@ -758,13 +749,13 @@ export default function Screen3BlindBoxes({
                   </div>
 
                   {/* Active Debate Question */}
-                  <AnimatePresence mode="wait">
+                  <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={currentQuestion.id}
-                      initial={{ opacity: 0, x: 14 }}
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: 10 }}
                       animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -14 }}
-                      transition={{ duration: 0.18 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
+                      transition={{ duration: DURATION.fast, ease: EASE_STANDARD }}
                       className="space-y-3"
                     >
                       <h4 className="font-display text-[18.5px] font-extrabold text-[#24212D] leading-snug py-1">
@@ -780,12 +771,12 @@ export default function Screen3BlindBoxes({
                               disabled={
                                 isFlipped || Boolean(answers[currentQuestion.id])
                               }
-                              whileHover={{ scale: 1.015 }}
-                              whileTap={{ scale: 0.97 }}
+                              whileTap={{ scale: 0.98 }}
+                              transition={{ duration: DURATION.fast }}
                               onClick={() =>
                                 handleSelectOption(currentQuestion.id, opt)
                               }
-                              className="text-left p-4 rounded-[18px] bg-[#FBF8F4] hover:bg-[#FBF0F3] border border-[#E8E0D9] hover:border-[#921B3D] disabled:opacity-60 disabled:cursor-default transition-all cursor-pointer space-y-1.5 group"
+                              className="text-left p-4 rounded-[18px] bg-[#FBF8F4] hover:bg-[#FBF0F3] border border-[#E8E0D9] hover:border-[#921B3D] disabled:opacity-60 disabled:cursor-default transition-colors duration-150 cursor-pointer space-y-1.5 group"
                             >
                               <div className="flex items-center justify-between">
                                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#921B3D] bg-white px-2 py-0.5 rounded-md border border-[#EFD2DB]">

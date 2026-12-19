@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
 import AppShell from './components/AppShell';
 import ErrorBoundary from './components/ErrorBoundary';
 import Screen1Onboarding from './components/Screen1Onboarding';
@@ -93,7 +92,6 @@ export default function App() {
         onBack={step > 1 ? handleBack : undefined}
         onGoToPreviousStep={handleGoToPreviousStep}
       >
-      <AnimatePresence mode="wait">
         {step === 1 && (
           <Screen1Onboarding
             key={`step-1-${sessionId}`}
@@ -174,7 +172,6 @@ export default function App() {
             onReset={handleResetDemo}
           />
         )}
-      </AnimatePresence>
       </AppShell>
     </ErrorBoundary>
   );

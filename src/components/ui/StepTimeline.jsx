@@ -149,7 +149,7 @@ export default function StepTimeline({
         <motion.div
           initial={false}
           animate={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
-          transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           className={`h-full rounded-full ${
             isDark ? 'bg-[#F47461]' : 'bg-[#921B3D]'
           }`}

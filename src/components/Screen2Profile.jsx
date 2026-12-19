@@ -8,6 +8,7 @@ import {
   SAMPLE_SCHEDULE_SLOTS,
 } from '../data/demoData';
 import { Badge, Button, Card, WavyUnderline } from './ui';
+import { DURATION, SCREEN_MOTION } from '../utils/motion';
 
 const MAX_TAGS = 3;
 
@@ -172,10 +173,7 @@ export default function Screen2Profile({
   return (
     <motion.div
       key="screen-2"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.24, ease: 'easeOut' }}
+      {...SCREEN_MOTION}
       className="space-y-6"
     >
       {/* Editorial Header Row */}
@@ -223,7 +221,8 @@ export default function Screen2Profile({
               return (
                 <motion.div
                   key={tag.id}
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.985 }}
+                  transition={{ duration: DURATION.fast }}
                   className="h-full"
                 >
                   <Card
@@ -235,12 +234,12 @@ export default function Screen2Profile({
                     radius="lg"
                     aria-pressed={isSelected}
                     onClick={() => handleToggleTag(tag.id)}
-                    className={`w-full h-full min-h-[188px] sm:min-h-[208px] p-4 sm:p-[18px] text-left flex flex-col justify-between overflow-hidden cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F2EC] ${
+                    className={`w-full h-full min-h-[188px] sm:min-h-[208px] p-4 sm:p-[18px] text-left flex flex-col justify-between overflow-hidden cursor-pointer transition-[box-shadow,opacity,border-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F2EC] ${
                       isSelected
-                        ? `${theme.selectedRing} shadow-[var(--shadow-card-hover)] -translate-y-0.5`
+                        ? `${theme.selectedRing} shadow-[var(--shadow-card-hover)]`
                         : isMaxedOut
                           ? 'opacity-55 hover:opacity-80'
-                          : 'hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]'
+                          : 'hover:shadow-[var(--shadow-card-hover)]'
                     }`}
                   >
                     {/* Top-right concentric quarter-orbit motif */}
@@ -285,7 +284,7 @@ export default function Screen2Profile({
                       </span>
 
                       <span
-                        className={`w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all ${
+                        className={`w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-colors duration-150 ${
                           isSelected ? theme.checkSelected : theme.checkIdle
                         }`}
                       >
@@ -419,18 +418,19 @@ export default function Screen2Profile({
                         <motion.button
                           key={slotKey}
                           type="button"
-                          whileTap={{ scale: 0.92 }}
+                          whileTap={{ scale: 0.94 }}
+                          transition={{ duration: DURATION.fast }}
                           onClick={() => handleToggleSlot(slotKey)}
                           aria-pressed={isActive}
                           aria-label={`${day.full} ${slot.label} (${slot.time})`}
-                          className={`h-11 rounded-[12px] border flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D]/50 ${
+                          className={`h-11 rounded-[12px] border flex items-center justify-center transition-[background-color,border-color,color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D]/50 ${
                             isActive
                               ? 'bg-[#921B3D] border-[#921B3D] text-white shadow-[0_6px_14px_-4px_rgba(146,27,61,0.45)]'
                               : 'bg-[#FBF8F4] border-[#E8E0D9] text-transparent hover:border-[#921B3D]/45 hover:bg-[#FBF0F3]/70'
                           }`}
                         >
                           <Check
-                            className={`w-4 h-4 stroke-[2.8] transition-transform ${
+                            className={`w-4 h-4 stroke-[2.8] transition-[transform,opacity] duration-150 ${
                               isActive
                                 ? 'scale-100 opacity-100'
                                 : 'scale-50 opacity-0'

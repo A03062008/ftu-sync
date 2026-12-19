@@ -28,7 +28,7 @@ export default function AppShell({
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className={`relative min-h-dvh w-full flex flex-col overflow-x-clip transition-colors duration-300 ${
+        className={`relative min-h-dvh w-full flex flex-col overflow-x-clip transition-colors duration-200 ${
           isBurgundyStage
             ? 'bg-stage-burgundy text-white'
             : 'bg-stage-paper text-[#24212D]'

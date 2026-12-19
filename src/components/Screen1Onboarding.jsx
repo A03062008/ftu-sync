@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Mail,
   CheckCircle2,
@@ -22,6 +22,12 @@ import {
   WavyUnderline,
 } from './ui';
 import { BRAND_SLOGAN } from './ui/BrandLogo';
+import {
+  DURATION,
+  EASE_STANDARD,
+  SCREEN_MOTION,
+  SPRING_TOGGLE,
+} from '../utils/motion';
 
 const FTU_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@ftu\.edu\.vn$/i;
 
@@ -43,6 +49,7 @@ export default function Screen1Onboarding({
 }) {
   const emailInputRef = useRef(null);
   const dropdownRef = useRef(null);
+  const prefersReducedMotion = useReducedMotion();
   const [nudgeMessage, setNudgeMessage] = useState('');
   const [isClassMenuOpen, setIsClassMenuOpen] = useState(false);
 
@@ -80,10 +87,7 @@ export default function Screen1Onboarding({
   return (
     <motion.div
       key="screen-1"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.24, ease: 'easeOut' }}
+      {...SCREEN_MOTION}
       className="space-y-5"
     >
       {/* Editorial Hero Section + Signal & Orbit Connection Illustration */}
@@ -196,10 +200,14 @@ export default function Screen1Onboarding({
               <circle cx="282" cy="158" r="3.5" fill="#F47461" />
             </svg>
 
-            {/* Floating micro-pill (cleanly positioned inside illustration bounds) */}
+            {/* Floating micro-pill (ambient float paused automatically when reduced motion is preferred) */}
             <motion.div
-              animate={{ y: [0, -3, 0] }}
-              transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+              animate={prefersReducedMotion ? undefined : { y: [0, -3, 0] }}
+              transition={
+                prefersReducedMotion
+                  ? undefined
+                  : { duration: 4.8, repeat: Infinity, ease: 'easeInOut' }
+              }
               className="absolute top-1.5 right-3 sm:right-2 -rotate-2 z-10"
             >
               <Badge
@@ -244,9 +252,9 @@ export default function Screen1Onboarding({
               ) : null}
             </div>
 
-            {/* Single refined input wrapper with inline verified pill */}
+            {/* Single refined input wrapper with inline verified pill (stable min-height prevents layout shifts) */}
             <div
-              className={`flex flex-col sm:flex-row sm:items-center gap-2 rounded-[16px] px-3.5 py-2.5 border transition-all ${
+              className={`min-h-[48px] flex flex-col sm:flex-row sm:items-center gap-2 rounded-[16px] px-3.5 py-2 border transition-[border-color,background-color,box-shadow] duration-150 ${
                 isEmailValid
                   ? 'bg-white border-[#15803D]/55 ring-4 ring-[#15803D]/10'
                   : showInvalidHint
@@ -424,11 +432,10 @@ export default function Screen1Onboarding({
                   }`}
                 >
                   <motion.span
-                    layout
-                    transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-                    className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm ${
-                      shieldEnabled ? 'translate-x-5' : 'translate-x-0'
-                    }`}
+                    initial={false}
+                    animate={{ x: shieldEnabled ? 20 : 0 }}
+                    transition={SPRING_TOGGLE}
+                    className="inline-block h-5 w-5 rounded-full bg-white shadow-sm"
                   />
                 </button>
               </div>
@@ -441,7 +448,7 @@ export default function Screen1Onboarding({
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.22, ease: 'easeOut' }}
+                    transition={{ duration: DURATION.base, ease: EASE_STANDARD }}
                     className="space-y-3.5 overflow-visible"
                   >
                     <div className="space-y-2">
@@ -459,11 +466,11 @@ export default function Screen1Onboarding({
                           aria-haspopup="listbox"
                           aria-expanded={isClassMenuOpen}
                           onClick={() => setIsClassMenuOpen((prev) => !prev)}
-                          className="w-full flex items-center justify-between gap-2 rounded-[14px] bg-[#2F2B3B] border border-white/15 hover:border-[#F47461]/60 px-4 py-3 text-[14px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47461] cursor-pointer transition-all"
+                          className="w-full flex items-center justify-between gap-2 rounded-[14px] bg-[#2F2B3B] border border-white/15 hover:border-[#F47461]/60 px-4 py-3 text-[14px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47461] cursor-pointer transition-colors duration-150"
                         >
                           <span className="truncate">{hiddenClass}</span>
                           <ChevronDown
-                            className={`w-4 h-4 text-[#F47461] shrink-0 transition-transform duration-200 ${
+                            className={`w-4 h-4 text-[#F47461] shrink-0 transition-transform duration-150 ${
                               isClassMenuOpen ? 'rotate-180' : ''
                             }`}
                           />
@@ -474,10 +481,10 @@ export default function Screen1Onboarding({
                             <motion.ul
                               role="listbox"
                               aria-label="Danh sách mã lớp hành chính"
-                              initial={{ opacity: 0, y: -4, scale: 0.98 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                              transition={{ duration: 0.15 }}
+                              initial={{ opacity: 0, y: -4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: DURATION.fast, ease: 'easeOut' }}
                               className="mt-1.5 rounded-[14px] bg-[#2F2B3B] border border-white/18 shadow-2xl p-1.5 space-y-0.5"
                             >
                               {FTU_CLASSES.map((cls) => {
