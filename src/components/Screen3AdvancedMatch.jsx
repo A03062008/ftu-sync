@@ -1,7 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Clock,
-  RefreshCw,
   ArrowLeft,
   ArrowRight,
   Sparkles,
@@ -26,15 +25,25 @@ export default function Screen3AdvancedMatch({
   batch,
   participant,
   match,
-  isRefreshing = false,
   onRefreshSession,
   onBackToProfile,
   onProceedToChat,
   onLeaveBatch,
 }) {
   const isWaiting = !batch || batch.status === 'registration_open';
+  const [hasRevealed, setHasRevealed] = useState(
+    () => Boolean(batch && batch.status !== 'registration_open')
+  );
+  const isReadyToReveal = !isWaiting && !hasRevealed;
   const isUnpaired =
     !isWaiting && (!match || participant?.status === 'unpaired');
+
+  // If user switches to a new open batch, reset reveal gate
+  useEffect(() => {
+    if (isWaiting) {
+      setHasRevealed(false);
+    }
+  }, [isWaiting]);
 
   // Auto-poll every 4s while waiting for BTC to run matching in /admin
   useEffect(() => {
@@ -45,7 +54,7 @@ export default function Screen3AdvancedMatch({
     return () => clearInterval(interval);
   }, [isWaiting, onRefreshSession]);
 
-  if (isWaiting) {
+  if (isWaiting || isReadyToReveal) {
     const myTags = (participant?.profileData?.interestTags || []).map(
       (id) => CURIOSITY_TAGS.find((t) => t.id === id)?.label || id
     );
@@ -60,9 +69,14 @@ export default function Screen3AdvancedMatch({
         <header className="text-center space-y-3 mb-7">
           <div className="flex justify-center">
             <Badge variant="glass" size="md">
-              <Clock className="w-3.5 h-3.5 text-[#F47461]" />
+              {isReadyToReveal ? (
+                <Sparkles className="w-3.5 h-3.5 text-[#F47461]" />
+              ) : (
+                <Clock className="w-3.5 h-3.5 text-[#F47461]" />
+              )}
               <span>
-                Đợt {batch?.code || 'Live'} · Đang mở đăng ký
+                Đợt {batch?.code || 'Live'} ·{' '}
+                {isReadyToReveal ? 'Đã có kết quả ghép cặp' : 'Đang mở đăng ký'}
               </span>
             </Badge>
           </div>
@@ -84,21 +98,45 @@ export default function Screen3AdvancedMatch({
               <img
                 src="/ftu-sync-logo.jpg"
                 alt="Logo FTU Sync đang kết nối"
-                className="w-full h-full object-cover scale-[1.02] ftu-logo-radar-spin select-none pointer-events-none"
+                className={`w-full h-full object-cover scale-[1.02] select-none pointer-events-none ${
+                  isWaiting ? 'ftu-logo-radar-spin' : ''
+                }`}
               />
             </div>
           </div>
 
           <h1 className="text-hero text-[26px] sm:text-[34px] text-white">
-            Đang chờ BTC{' '}
-            <WavyUnderline color="#F47461" className="text-white">
-              chạy ghép cặp
-            </WavyUnderline>
+            {isReadyToReveal ? (
+              <>
+                Đã có{' '}
+                <WavyUnderline color="#F47461" className="text-white">
+                  kết quả ghép cặp!
+                </WavyUnderline>
+              </>
+            ) : (
+              <>
+                Đang chờ BTC{' '}
+                <WavyUnderline color="#F47461" className="text-white">
+                  chạy ghép cặp
+                </WavyUnderline>
+              </>
+            )}
           </h1>
           <p className="text-[14px] text-white/85 max-w-lg mx-auto leading-relaxed">
-            Hồ sơ của bạn trong đợt <strong>{batch?.name || batch?.code}</strong>{' '}
-            đã sẵn sàng. Hệ thống tự động kiểm tra kết quả mỗi 4 giây — bạn vẫn
-            có thể quay lại Bước 2 chỉnh sửa cho tới khi BTC chốt sổ.
+            {isReadyToReveal ? (
+              <>
+                BTC đã hoàn tất ghép cặp cho đợt{' '}
+                <strong>{batch?.name || batch?.code}</strong>. Bấm nút bên dưới
+                để mở kết quả của bạn ngay!
+              </>
+            ) : (
+              <>
+                Hồ sơ của bạn trong đợt{' '}
+                <strong>{batch?.name || batch?.code}</strong> đã sẵn sàng. Hệ
+                thống đang tự động cập nhật — bạn vẫn có thể quay lại Bước 2
+                chỉnh sửa cho tới khi BTC chốt sổ.
+              </>
+            )}
           </p>
         </header>
 
@@ -117,9 +155,18 @@ export default function Screen3AdvancedMatch({
                 {participant?.displayAlias} · {participant?.emailMasked}
               </p>
             </div>
-            <Badge variant="verified" size="sm">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Đã sẵn sàng ghép</span>
+            <Badge variant={isReadyToReveal ? 'burgundy' : 'verified'} size="sm">
+              {isReadyToReveal ? (
+                <>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Đã xong ghép cặp</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Đang chờ ghép cặp</span>
+                </>
+              )}
             </Badge>
           </div>
 
@@ -133,30 +180,32 @@ export default function Screen3AdvancedMatch({
             </div>
           ) : null}
 
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-            <Button
-              variant="outline"
-              size="md"
-              radius="lg"
-              fullWidth
-              onClick={onBackToProfile}
-            >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
-              <span>Chỉnh sửa hồ sơ (Bước 2)</span>
-            </Button>
-            <Button
-              variant="primary"
-              size="md"
-              radius="lg"
-              fullWidth
-              disabled={isRefreshing}
-              onClick={() => onRefreshSession && onRefreshSession(false)}
-            >
-              <RefreshCw
-                className={`w-4 h-4 shrink-0 ${isRefreshing ? 'animate-spin' : ''}`}
-              />
-              <span>Kiểm tra kết quả ngay</span>
-            </Button>
+          <div className="pt-1">
+            {isReadyToReveal ? (
+              <Button
+                variant="primary"
+                size="lg"
+                radius="lg"
+                fullWidth
+                onClick={() => setHasRevealed(true)}
+                className="group font-display font-extrabold text-[15.5px]"
+              >
+                <Sparkles className="w-4.5 h-4.5 shrink-0" />
+                <span>Xem kết quả</span>
+                <ArrowRight className="w-4.5 h-4.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="md"
+                radius="lg"
+                fullWidth
+                onClick={onBackToProfile}
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span>Chỉnh sửa hồ sơ (Bước 2)</span>
+              </Button>
+            )}
           </div>
         </Card>
       </div>
