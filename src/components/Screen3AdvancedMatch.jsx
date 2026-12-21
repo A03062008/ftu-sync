@@ -57,7 +57,7 @@ export default function Screen3AdvancedMatch({
           className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-[560px] h-[560px] rounded-full bg-[#F47461]/14 blur-3xl -z-10"
         />
 
-        <header className="text-center space-y-2.5 mb-7">
+        <header className="text-center space-y-3 mb-7">
           <div className="flex justify-center">
             <Badge variant="glass" size="md">
               <Clock className="w-3.5 h-3.5 text-[#F47461]" />
@@ -66,6 +66,29 @@ export default function Screen3AdvancedMatch({
               </span>
             </Badge>
           </div>
+
+          <div className="relative mx-auto my-3 flex items-center justify-center w-24 h-24 sm:w-28 sm:h-28">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-2.5 rounded-full bg-[#F47461]/25 blur-md animate-pulse"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full border border-[#F47461]/55 ftu-radar-ring"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full border border-[#B9A5EF]/45 ftu-radar-ring-delayed"
+            />
+            <div className="relative z-10 w-full h-full rounded-full overflow-hidden ring-2 ring-white/80 shadow-[0_0_28px_rgba(244,116,97,0.45)] bg-white">
+              <img
+                src="/ftu-sync-logo.jpg"
+                alt="Logo FTU Sync đang kết nối"
+                className="w-full h-full object-cover scale-[1.02] ftu-logo-radar-spin select-none pointer-events-none"
+              />
+            </div>
+          </div>
+
           <h1 className="text-hero text-[26px] sm:text-[34px] text-white">
             Đang chờ BTC{' '}
             <WavyUnderline color="#F47461" className="text-white">

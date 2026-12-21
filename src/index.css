@@ -298,6 +298,12 @@
   will-change: transform;
 }
 
+.ftu-logo-radar-spin {
+  transform-origin: center center;
+  animation: ftu-orbit-spin 12s linear infinite;
+  will-change: transform;
+}
+
 .ftu-bounce-left {
   animation: ftu-signal-bounce-left 0.85s ease-in-out infinite;
   will-change: transform;
