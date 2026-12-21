@@ -10,6 +10,7 @@ import { OrbitBackdrop } from './ui/SignalMotif';
 
 export default function AppShell({
   step,
+  mode = 'demo',
   onReset,
   onBack,
   onGoToPreviousStep,
@@ -61,6 +62,18 @@ export default function AppShell({
             />
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              {mode === 'live' ? (
+                <Badge
+                  variant={isBurgundyStage ? 'coral' : 'ink'}
+                  size="sm"
+                  dot
+                  dotColor="bg-[#15803D]"
+                  className="font-display font-bold"
+                >
+                  <span>Live</span>
+                </Badge>
+              ) : null}
+
               <Badge
                 variant={isBurgundyStage ? 'glass' : 'burgundy'}
                 size="sm"

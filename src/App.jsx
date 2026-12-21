@@ -6,6 +6,7 @@ import MatchingTransitionOverlay from './components/MatchingTransitionOverlay';
 import Screen1Onboarding from './components/Screen1Onboarding';
 import Screen2Profile from './components/Screen2Profile';
 import Screen3BlindBoxes from './components/Screen3BlindBoxes';
+import Screen3LiveWaiting from './components/Screen3LiveWaiting';
 import Screen4Layer2Chat from './components/Screen4Layer2Chat';
 import Screen5Meetup from './components/Screen5Meetup';
 import {
@@ -15,11 +16,24 @@ import {
   getOverlappingSlots,
   getSharedGoalLabels,
 } from './data/demoData';
+import {
+  fetchLiveMe,
+  fetchLiveStatus,
+  readLiveAccessToken,
+  readStoredMode,
+  readStoredModeLocked,
+  registerLiveParticipantApi,
+  writeLiveAccessToken,
+  writeStoredMode,
+  writeStoredModeLocked,
+} from './utils/liveApi';
+import { normalizeFtuEmail } from './utils/liveValidation';
 import { STEP_PAGE_VARIANTS } from './utils/motion';
 
 const INITIAL_STATE = {
   step: 1,
   email: '',
+  adminClass: '',
   shieldEnabled: true,
   hiddenClass: FTU_CLASSES[0],
   selectedTags: [],
@@ -28,9 +42,19 @@ const INITIAL_STATE = {
   debateAnswers: {},
 };
 
-// Explicit minimum visible duration (~1,500ms) so users clearly experience the matching transition
+const INITIAL_LIVE_FORM = {
+  fullName: '',
+  facebook: '',
+  instagram: '',
+  club: '',
+  noClub: false,
+  portraitPath: '',
+  portraitPreviewUrl: '',
+  consentAccepted: false,
+};
+
+// Explicit minimum visible duration (~1,500ms) so users clearly experience the Demo matching transition
 const MATCHING_MIN_DURATION_MS = 1500;
-// Short behind-overlay settle so Step 2 finishes unmounting and Step 3 is mounted before dissolve
 const MATCHING_REVEAL_SETTLE_MS = 160;
 
 function runMatchingCalculation(slots, tags) {
@@ -46,24 +70,48 @@ function runMatchingCalculation(slots, tags) {
 export default function App() {
   const prefersReducedMotion = useReducedMotion();
 
+  // FR-01: Demo (default) vs. Live Showcase — persisted in sessionStorage, locked once flow begins
+  const [mode, setMode] = useState(() => readStoredMode());
+  const [modeLocked, setModeLocked] = useState(() => readStoredModeLocked());
+
   const [step, setStep] = useState(INITIAL_STATE.step);
   // Directional transition state: +1 = forward (1->5), -1 = backward (5->1)
   const [navDirection, setNavDirection] = useState(1);
   // Controls whether Step 3 runs its fresh discovery reveal or restores silently on backward nav
   const [step3RevealMode, setStep3RevealMode] = useState('fresh');
-  // Signature full-screen Burgundy matching transition (Step 2 -> Step 3 or Sample Schedule rescan)
+  // Signature full-screen Burgundy matching transition (Demo Step 2 -> Step 3)
   const [isMatchingLoading, setIsMatchingLoading] = useState(false);
 
   const [email, setEmail] = useState(INITIAL_STATE.email);
+  const [adminClass, setAdminClass] = useState(INITIAL_STATE.adminClass);
   const [shieldEnabled, setShieldEnabled] = useState(INITIAL_STATE.shieldEnabled);
   const [hiddenClass, setHiddenClass] = useState(INITIAL_STATE.hiddenClass);
   const [selectedTags, setSelectedTags] = useState(INITIAL_STATE.selectedTags);
   const [selectedSlots, setSelectedSlots] = useState(INITIAL_STATE.selectedSlots);
   const [selectedBox, setSelectedBox] = useState(INITIAL_STATE.selectedBox);
   const [debateAnswers, setDebateAnswers] = useState(INITIAL_STATE.debateAnswers);
-  // Isolated per-box chat history map (cleared completely on Reset Demo)
+
+  // Live Showcase state (unused & never fetched in Demo Mode)
+  const [liveStatus, setLiveStatus] = useState({
+    loading: false,
+    available: false,
+    open: false,
+    registrationOpen: false,
+    matchingPublished: false,
+    status: 'idle',
+    cohort: null,
+    message: '',
+  });
+  const [liveForm, setLiveForm] = useState(INITIAL_LIVE_FORM);
+  const [liveParticipant, setLiveParticipant] = useState(null);
+  const [livePortraitUrl, setLivePortraitUrl] = useState('');
+  const [liveCohort, setLiveCohort] = useState(null);
+  const [liveSubmitError, setLiveSubmitError] = useState('');
+  const [isSubmittingLive, setIsSubmittingLive] = useState(false);
+
+  // Isolated per-box chat history map (Demo only — cleared completely on Reset Demo)
   const [chatSessionsByBox, setChatSessionsByBox] = useState({});
-  // Isolated per-box Step 5 meetup draft preferences (preserved across Step 5 <-> Step 4)
+  // Isolated per-box Step 5 meetup draft preferences (Demo only)
   const [meetupDraftByBox, setMeetupDraftByBox] = useState({});
   // Incremented on Reset Demo or switching Blind Boxes so pending API requests cleanly abort
   const [sessionId, setSessionId] = useState(0);
@@ -102,6 +150,105 @@ export default function App() {
     };
   }, []);
 
+  const lockCurrentMode = useCallback(() => {
+    setModeLocked(true);
+    writeStoredModeLocked(true);
+  }, []);
+
+  const hydrateLiveParticipant = useCallback((participant, cohort, portraitUrl) => {
+    if (!participant) return;
+    setLiveParticipant(participant);
+    setLiveCohort(cohort || null);
+    if (portraitUrl) setLivePortraitUrl(portraitUrl);
+    setAdminClass(participant.adminClass || '');
+    setShieldEnabled(Boolean(participant.shieldEnabled));
+    if (participant.hiddenClass) setHiddenClass(participant.hiddenClass);
+    setSelectedTags(Array.isArray(participant.interestTags) ? participant.interestTags : []);
+    setSelectedSlots(Array.isArray(participant.availableSlots) ? participant.availableSlots : []);
+    setLiveForm({
+      fullName: participant.fullName || '',
+      facebook: participant.facebook || '',
+      instagram: participant.instagram || '',
+      club: participant.club || '',
+      noClub: !participant.club,
+      portraitPath: 'locked',
+      portraitPreviewUrl: portraitUrl || '',
+      consentAccepted: true,
+    });
+    lockCurrentMode();
+  }, [lockCurrentMode]);
+
+  const loadLiveStatusAndSession = useCallback(
+    async (signal) => {
+      setLiveStatus((prev) => ({ ...prev, loading: true }));
+      const statusData = await fetchLiveStatus(signal);
+      if (signal?.aborted) return;
+
+      setLiveStatus({
+        loading: false,
+        available: Boolean(statusData.available),
+        open: Boolean(statusData.open),
+        registrationOpen: Boolean(statusData.registrationOpen),
+        matchingPublished: Boolean(statusData.matchingPublished),
+        status: statusData.status || 'unavailable',
+        cohort: statusData.cohort || null,
+        message: statusData.message || 'Live chưa mở',
+      });
+
+      const storedToken = readLiveAccessToken();
+      if (!storedToken) return;
+
+      const meResult = await fetchLiveMe(storedToken, signal);
+      if (signal?.aborted) return;
+
+      if (meResult.ok && meResult.data?.participant) {
+        hydrateLiveParticipant(
+          meResult.data.participant,
+          meResult.data.cohort || statusData.cohort || null,
+          meResult.data.portraitUrl || ''
+        );
+        // Restore recognized registered user directly into Step 3 waiting state on refresh
+        setStep((prev) => (prev === 1 ? 3 : prev));
+      } else if (meResult.status === 401) {
+        writeLiveAccessToken('');
+        setLiveParticipant(null);
+        setLivePortraitUrl('');
+      }
+    },
+    [hydrateLiveParticipant]
+  );
+
+  // Strictly call Live APIs ONLY when mode === 'live' (AT-01: Demo calls zero Live APIs)
+  useEffect(() => {
+    if (mode !== 'live') return;
+    const controller = new AbortController();
+    loadLiveStatusAndSession(controller.signal).catch(() => {});
+    return () => controller.abort();
+  }, [mode, loadLiveStatusAndSession]);
+
+  const handleSelectMode = (nextMode) => {
+    if (modeLocked) return;
+    const normalized = nextMode === 'live' ? 'live' : 'demo';
+    setMode(normalized);
+    writeStoredMode(normalized);
+    setLiveSubmitError('');
+  };
+
+  const handleClearLiveToken = () => {
+    writeLiveAccessToken('');
+    setLiveParticipant(null);
+    setLivePortraitUrl('');
+    setLiveCohort(null);
+    setLiveForm(INITIAL_LIVE_FORM);
+    setModeLocked(false);
+    writeStoredModeLocked(false);
+    setEmail('');
+    setAdminClass('');
+    setSelectedTags([]);
+    setSelectedSlots([]);
+    setStep(1);
+  };
+
   const goToStep = useCallback(
     (targetStep, { revealMode } = {}) => {
       cancelMatchingTransition();
@@ -116,8 +263,7 @@ export default function App() {
     [cancelMatchingTransition]
   );
 
-  // Trigger the dedicated full-screen Burgundy matching loading experience cleanly.
-  // Enforces double-click lock + waits for BOTH actual matching calculation AND >= 1,500ms min duration.
+  // Demo Mode matching transition (unchanged)
   const triggerMatchingSequence = useCallback(
     ({ switchToStep3 = false, applySampleSlots = false } = {}) => {
       if (isMatchingRef.current) return;
@@ -135,7 +281,6 @@ export default function App() {
 
       setNavDirection(1);
       setStep3RevealMode('fresh');
-      // Show full-screen Burgundy loading overlay BEFORE Step 3 becomes visible
       setIsMatchingLoading(true);
 
       const minDurationPromise = new Promise((resolve) => {
@@ -154,7 +299,6 @@ export default function App() {
         if (matchingOpIdRef.current !== opId) return;
 
         if (switchToStep3) {
-          // Mount Step 3 while the opaque Burgundy overlay is still covering the viewport
           setStep(3);
           matchingRevealTimerRef.current = setTimeout(() => {
             matchingRevealTimerRef.current = null;
@@ -171,22 +315,70 @@ export default function App() {
     [selectedSlots, selectedTags]
   );
 
+  const handleSubmitLiveRegistration = async () => {
+    if (isSubmittingLive || liveParticipant) return;
+    setLiveSubmitError('');
+    setIsSubmittingLive(true);
+
+    try {
+      const result = await registerLiveParticipantApi({
+        email: normalizeFtuEmail(email),
+        fullName: liveForm.fullName.trim(),
+        facebook: liveForm.facebook.trim() || null,
+        instagram: liveForm.instagram.trim() || null,
+        club: liveForm.noClub ? null : liveForm.club.trim() || null,
+        adminClass,
+        shieldEnabled,
+        hiddenClass: shieldEnabled ? hiddenClass : null,
+        interestTags: selectedTags,
+        availableSlots: selectedSlots,
+        portraitPath: liveForm.portraitPath,
+        consentAccepted: Boolean(liveForm.consentAccepted),
+      });
+
+      if (!result.ok) {
+        setLiveSubmitError(result.message);
+        return;
+      }
+
+      // Persist one-time cryptographic access token in localStorage for page refreshes
+      writeLiveAccessToken(result.data.accessToken);
+      hydrateLiveParticipant(
+        result.data.participant,
+        result.data.cohort || liveStatus.cohort,
+        liveForm.portraitPreviewUrl
+      );
+      setLiveSubmitError('');
+    } finally {
+      setIsSubmittingLive(false);
+    }
+  };
+
   const handleResetDemo = () => {
     cancelMatchingTransition();
-    // Bump sessionIdRef synchronously so exiting Screen4/Screen5 animations cannot write stale state back
     bumpSessionId();
     setNavDirection(-1);
     setStep3RevealMode('fresh');
+    setMode('demo');
+    writeStoredMode('demo');
+    setModeLocked(false);
+    writeStoredModeLocked(false);
     setChatSessionsByBox({});
     setMeetupDraftByBox({});
     setStep(INITIAL_STATE.step);
     setEmail(INITIAL_STATE.email);
+    setAdminClass(INITIAL_STATE.adminClass);
     setShieldEnabled(INITIAL_STATE.shieldEnabled);
     setHiddenClass(INITIAL_STATE.hiddenClass);
     setSelectedTags(INITIAL_STATE.selectedTags);
     setSelectedSlots(INITIAL_STATE.selectedSlots);
     setSelectedBox(INITIAL_STATE.selectedBox);
     setDebateAnswers(INITIAL_STATE.debateAnswers);
+    setLiveForm(INITIAL_LIVE_FORM);
+    setLiveParticipant(null);
+    setLivePortraitUrl('');
+    setLiveCohort(null);
+    setLiveSubmitError('');
   };
 
   const handleBack = () => {
@@ -201,7 +393,6 @@ export default function App() {
     });
   };
 
-  // Allow navigating back only to already-completed steps (never skip ahead)
   const handleGoToPreviousStep = (targetStep) => {
     if (targetStep < step && targetStep >= 1) {
       goToStep(targetStep, {
@@ -211,7 +402,6 @@ export default function App() {
   };
 
   const handleUnlockLayer2 = (box, answers) => {
-    // Switching to another box aborts any pending request and isolates that box's session
     cancelMatchingTransition();
     bumpSessionId();
     setNavDirection(1);
@@ -259,12 +449,12 @@ export default function App() {
     <ErrorBoundary onRecover={handleResetDemo}>
       <AppShell
         step={step}
+        mode={mode}
         surface={isMatchingLoading || step === 3 ? 'burgundy' : 'paper'}
         onReset={handleResetDemo}
         onBack={step > 1 ? handleBack : undefined}
         onGoToPreviousStep={handleGoToPreviousStep}
       >
-        {/* Single owner of global directional 5-step transitions (non-blocking popLayout) */}
         <div className="relative">
           <AnimatePresence
             mode="popLayout"
@@ -282,13 +472,28 @@ export default function App() {
                 className="w-full"
               >
                 <Screen1Onboarding
+                  mode={mode}
+                  modeLocked={modeLocked}
+                  onSelectMode={handleSelectMode}
+                  liveStatus={liveStatus}
+                  onRefreshLiveStatus={() => {
+                    loadLiveStatusAndSession().catch(() => {});
+                  }}
+                  liveParticipant={liveParticipant}
+                  onClearLiveToken={handleClearLiveToken}
+                  onGoToLiveStep3={() => goToStep(3)}
                   email={email}
                   setEmail={setEmail}
+                  adminClass={adminClass}
+                  setAdminClass={setAdminClass}
                   shieldEnabled={shieldEnabled}
                   setShieldEnabled={setShieldEnabled}
                   hiddenClass={hiddenClass}
                   setHiddenClass={setHiddenClass}
-                  onContinue={() => goToStep(2)}
+                  onContinue={() => {
+                    lockCurrentMode();
+                    goToStep(2);
+                  }}
                 />
               </motion.div>
             ) : null}
@@ -304,6 +509,19 @@ export default function App() {
                 className="w-full"
               >
                 <Screen2Profile
+                  mode={mode}
+                  email={email}
+                  adminClass={adminClass}
+                  shieldEnabled={shieldEnabled}
+                  hiddenClass={hiddenClass}
+                  liveForm={liveForm}
+                  setLiveForm={setLiveForm}
+                  liveParticipant={liveParticipant}
+                  livePortraitUrl={livePortraitUrl}
+                  liveSubmitError={liveSubmitError}
+                  isSubmittingLive={isSubmittingLive}
+                  onSubmitLiveRegistration={handleSubmitLiveRegistration}
+                  onProceedLiveStep3={() => goToStep(3)}
                   selectedTags={selectedTags}
                   setSelectedTags={setSelectedTags}
                   selectedSlots={selectedSlots}
@@ -318,7 +536,7 @@ export default function App() {
 
             {step === 3 ? (
               <motion.div
-                key={`step-3-${sessionId}`}
+                key={`step-3-${mode}-${sessionId}`}
                 custom={stepMotionCustom}
                 variants={STEP_PAGE_VARIANTS}
                 initial="enter"
@@ -326,26 +544,39 @@ export default function App() {
                 exit="exit"
                 className="w-full"
               >
-                <Screen3BlindBoxes
-                  shieldEnabled={shieldEnabled}
-                  hiddenClass={hiddenClass}
-                  selectedTags={selectedTags}
-                  selectedSlots={selectedSlots}
-                  unlockedBox={selectedBox}
-                  unlockedDebateAnswers={debateAnswers}
-                  isMatchingPending={isMatchingLoading}
-                  skipRevealAnimations={step3RevealMode === 'resume'}
-                  onResumeLayer2={() => goToStep(4)}
-                  onBackToSchedule={() => goToStep(2)}
-                  onApplySampleSchedule={() =>
-                    triggerMatchingSequence({ applySampleSlots: true })
-                  }
-                  onUnlockLayer2={handleUnlockLayer2}
-                />
+                {mode === 'live' ? (
+                  <Screen3LiveWaiting
+                    participant={liveParticipant}
+                    cohort={liveCohort || liveStatus.cohort}
+                    portraitUrl={livePortraitUrl || liveForm.portraitPreviewUrl}
+                    isRefreshing={liveStatus.loading}
+                    onRefreshStatus={() => {
+                      loadLiveStatusAndSession().catch(() => {});
+                    }}
+                    onBackToProfile={() => goToStep(2)}
+                  />
+                ) : (
+                  <Screen3BlindBoxes
+                    shieldEnabled={shieldEnabled}
+                    hiddenClass={hiddenClass}
+                    selectedTags={selectedTags}
+                    selectedSlots={selectedSlots}
+                    unlockedBox={selectedBox}
+                    unlockedDebateAnswers={debateAnswers}
+                    isMatchingPending={isMatchingLoading}
+                    skipRevealAnimations={step3RevealMode === 'resume'}
+                    onResumeLayer2={() => goToStep(4)}
+                    onBackToSchedule={() => goToStep(2)}
+                    onApplySampleSchedule={() =>
+                      triggerMatchingSequence({ applySampleSlots: true })
+                    }
+                    onUnlockLayer2={handleUnlockLayer2}
+                  />
+                )}
               </motion.div>
             ) : null}
 
-            {step === 4 ? (
+            {step === 4 && mode === 'demo' ? (
               <motion.div
                 key={`step-4-${activeBoxId}-${sessionId}`}
                 custom={stepMotionCustom}
@@ -386,7 +617,7 @@ export default function App() {
               </motion.div>
             ) : null}
 
-            {step === 5 ? (
+            {step === 5 && mode === 'demo' ? (
               <motion.div
                 key={`step-5-${activeBoxId}-${sessionId}`}
                 custom={stepMotionCustom}
@@ -409,7 +640,7 @@ export default function App() {
           </AnimatePresence>
         </div>
 
-        {/* Dedicated Full-Screen Burgundy Matching Transition Overlay */}
+        {/* Dedicated Full-Screen Burgundy Matching Transition Overlay (Demo Mode) */}
         <MatchingTransitionOverlay
           isVisible={isMatchingLoading}
           durationMs={MATCHING_MIN_DURATION_MS}
