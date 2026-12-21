@@ -12,6 +12,11 @@ export default async function handler(req, res) {
       available: false,
       openBatches: 0,
       message: 'Chưa cấu hình hệ thống backend cho Advanced Mode.',
+      debugError: 'Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY',
+      envCheck: {
+        hasUrl: Boolean((process.env.SUPABASE_URL || '').trim()),
+        hasServiceKey: Boolean((process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()),
+      },
     });
   }
 
@@ -27,6 +32,8 @@ export default async function handler(req, res) {
         available: false,
         openBatches: 0,
         message: 'Không thể kết nối cơ sở dữ liệu (kiểm tra đã chạy supabase/schema.sql chưa).',
+        debugError: error.message || 'Unknown Supabase query error',
+        debugCode: error.code || null,
       });
     }
 
@@ -38,11 +45,12 @@ export default async function handler(req, res) {
           ? 'Hệ thống Advanced Mode đã sẵn sàng.'
           : 'Hệ thống đã sẵn sàng — chờ BTC mở đợt ghép mới.',
     });
-  } catch {
+  } catch (err) {
     return sendJson(res, 200, {
       available: false,
       openBatches: 0,
       message: 'Không thể kết nối máy chủ Advanced Mode.',
+      debugError: err?.message || String(err),
     });
   }
 }
