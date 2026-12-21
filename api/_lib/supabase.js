@@ -7,13 +7,13 @@ let cachedClient = null;
 let cachedKeyFingerprint = '';
 
 export function isSupabaseConfigured() {
-  const url = (process.env.SUPABASE_URL || '').trim();
+  const url = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   return Boolean(url && serviceKey);
 }
 
 export function getSupabaseAdmin() {
-  const url = (process.env.SUPABASE_URL || '').trim();
+  const url = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
   if (!url || !serviceKey) {
