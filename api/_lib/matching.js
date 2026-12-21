@@ -36,7 +36,8 @@ export function computeDeterministicJitter(batchId, idA, idB) {
 }
 
 /**
- * Checks two-way Privacy Shield exclusion based on adminClass / hiddenClass in profile_data.
+ * Checks whether two participants have a two-way Privacy Shield conflict.
+ * Used as a soft preference penalty (never a hard block that creates artificial unpaired users).
  */
 export function isBlockedByPrivacyShield(profileA = {}, profileB = {}) {
   const classA = (profileA.adminClass || '').trim().toLowerCase();
@@ -51,6 +52,27 @@ export function isBlockedByPrivacyShield(profileA = {}, profileB = {}) {
   if (hiddenA && classB && hiddenA === classB) return true;
   if (hiddenB && classA && hiddenB === classA) return true;
   return false;
+}
+
+/**
+ * Checks whether both participants explicitly specified the same administrative class.
+ */
+export function isSameAdminClass(profileA = {}, profileB = {}) {
+  const classA = (profileA.adminClass || '').trim().toLowerCase();
+  const classB = (profileB.adminClass || '').trim().toLowerCase();
+  return Boolean(classA && classB && classA === classB);
+}
+
+/**
+ * Soft class-diversity preference tier (lower is preferred):
+ * - 0: Different administrative class (or unspecified) and no Privacy Shield conflict
+ * - 1: Same administrative class, without explicit Privacy Shield conflict
+ * - 2: Privacy Shield conflict (fallback only when no non-conflicting partner remains)
+ */
+export function getClassPreferenceTier(profileA = {}, profileB = {}) {
+  if (isBlockedByPrivacyShield(profileA, profileB)) return 2;
+  if (isSameAdminClass(profileA, profileB)) return 1;
+  return 0;
 }
 
 /**
@@ -117,8 +139,9 @@ export function calculatePairCompatibility(batchId, participantA, participantB) 
 /**
  * Deterministic 1-1 greedy matching within a single batch (FR-05).
  * - Each participant appears at most once.
- * - Handles odd N cleanly (creates floor(N/2) pairs; remaining participants are unpaired).
- * - Respects two-way Privacy Shield exclusions.
+ * - Handles odd N cleanly (always creates floor(N/2) pairs; never hard-blocks into unpaired).
+ * - Applies cross-class & Privacy Shield as a soft preference: pairs from different classes
+ *   are prioritized first, falling back smoothly to same-class pairs when no other option remains.
  */
 export function runBatchMatching({ batchId, batchCode = 'FTU', participants = [] }) {
   const validParticipants = [...participants]
@@ -138,22 +161,23 @@ export function runBatchMatching({ batchId, batchCode = 'FTU', participants = []
       const a = validParticipants[i];
       const b = validParticipants[j];
 
-      if (isBlockedByPrivacyShield(a.profile_data, b.profile_data)) {
-        continue;
-      }
-
+      const preferenceTier = getClassPreferenceTier(a.profile_data, b.profile_data);
       const { score, breakdown } = calculatePairCompatibility(batchId, a, b);
       candidatePairs.push({
         participant_a_id: a.id,
         participant_b_id: b.id,
+        preference_tier: preferenceTier,
         compatibility_score: score,
         score_breakdown: breakdown,
       });
     }
   }
 
-  // Deterministic sort: highest score -> more overlapping slots -> stable ID order
+  // Deterministic sort: preferred class tier first -> highest score -> more overlapping slots -> stable ID order
   candidatePairs.sort((p1, p2) => {
+    if (p1.preference_tier !== p2.preference_tier) {
+      return p1.preference_tier - p2.preference_tier;
+    }
     if (p2.compatibility_score !== p1.compatibility_score) {
       return p2.compatibility_score - p1.compatibility_score;
     }

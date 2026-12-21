@@ -100,7 +100,9 @@ function MainFlowApp() {
   const [email, setEmail] = useState(INITIAL_STATE.email);
   const [batchCode, setBatchCode] = useState(INITIAL_STATE.batchCode);
   const [adminClass, setAdminClass] = useState(INITIAL_STATE.adminClass);
-  const [shieldEnabled, setShieldEnabled] = useState(INITIAL_STATE.shieldEnabled);
+  const [shieldEnabled, setShieldEnabled] = useState(() =>
+    mode === 'advanced' ? false : INITIAL_STATE.shieldEnabled
+  );
   const [hiddenClass, setHiddenClass] = useState(INITIAL_STATE.hiddenClass);
   const [selectedTags, setSelectedTags] = useState(INITIAL_STATE.selectedTags);
   const [selectedSlots, setSelectedSlots] = useState(INITIAL_STATE.selectedSlots);
@@ -273,6 +275,7 @@ function MainFlowApp() {
     const normalized = nextMode === 'advanced' ? 'advanced' : 'default';
     setMode(normalized);
     writeStoredMode(normalized);
+    setShieldEnabled(normalized === 'advanced' ? false : INITIAL_STATE.shieldEnabled);
     setJoinError('');
     setLiveSubmitError('');
   };
@@ -285,6 +288,7 @@ function MainFlowApp() {
     setLiveMatch(null);
     setLivePortraitUrl('');
     setLiveForm(INITIAL_LIVE_FORM);
+    setShieldEnabled(false);
     setSelectedTags([]);
     setSelectedSlots([]);
     setJoinError('');

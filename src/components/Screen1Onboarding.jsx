@@ -963,7 +963,7 @@ export default function Screen1Onboarding({
                       <EyeOff className="w-4 h-4 text-[#F47461] shrink-0 mt-0.5" />
                       <p className="leading-relaxed">
                         {isAdvanced
-                          ? 'Hệ thống ưu tiên tránh ghép bạn với sinh viên thuộc lớp đã chọn (ẩn hai chiều).'
+                          ? 'Hệ thống ưu tiên ghép bạn với sinh viên khác lớp trước; nếu trong đợt không còn lựa chọn khác vẫn sẽ ghép bình thường.'
                           : 'Hồ sơ của bạn sẽ không hiển thị với sinh viên thuộc lớp đã chọn.'}
                       </p>
                     </div>

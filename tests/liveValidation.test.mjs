@@ -43,6 +43,13 @@ test('joinBatchSchema accepts normalized email + batchCode', () => {
   assert.equal(parsed.success, true);
   assert.equal(parsed.data.email, 'kiet.k65@ftu.edu.vn');
   assert.equal(parsed.data.batchCode, 'FTU-K65-B1');
+
+  const defaultShieldParsed = joinBatchSchema.safeParse({
+    email: 'minh.k65@ftu.edu.vn',
+    batchCode: 'FTU-K65-B1',
+  });
+  assert.equal(defaultShieldParsed.success, true);
+  assert.equal(defaultShieldParsed.data.shieldEnabled, false);
 });
 
 test('saveProfileSchema allows optional portrait (null) & optional contacts/club (FR-04)', () => {

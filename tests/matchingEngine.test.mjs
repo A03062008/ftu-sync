@@ -86,8 +86,9 @@ test('runBatchMatching creates floor(N/2) 1-1 pairs, handles odd N (unpaired), a
   assert.equal(seen.size, 5);
 });
 
-test('runBatchMatching respects two-way Privacy Shield exclusion', () => {
-  const participants = [
+test('runBatchMatching uses cross-class as soft preference and never hard-blocks into unpaired', () => {
+  // 1) All participants in the same class (even with shield ON) -> still paired, 0 unpaired
+  const sameClassBatch = [
     {
       id: 'p1',
       profile_data: {
@@ -110,7 +111,63 @@ test('runBatchMatching respects two-way Privacy Shield exclusion', () => {
     },
   ];
 
-  const result = runBatchMatching({ batchId: BATCH_ID, batchCode: 'FTU-B1', participants });
-  assert.equal(result.matches.length, 0);
-  assert.equal(result.unpairedIds.length, 2);
+  const fallbackResult = runBatchMatching({
+    batchId: BATCH_ID,
+    batchCode: 'FTU-B1',
+    participants: sameClassBatch,
+  });
+  assert.equal(fallbackResult.matches.length, 1);
+  assert.equal(fallbackResult.unpairedIds.length, 0);
+
+  // 2) Mixed classes -> cross-class pairs are prioritized over same-class pairs even if same-class tags match 100%
+  const mixedClassBatch = [
+    {
+      id: 'a1',
+      profile_data: {
+        adminClass: 'Anh 01 - TCNH K65',
+        shieldEnabled: false,
+        interestTags: ['case', 'ielts'],
+        availableSlots: ['T4-2'],
+      },
+    },
+    {
+      id: 'a2',
+      profile_data: {
+        adminClass: 'Anh 01 - TCNH K65',
+        shieldEnabled: false,
+        interestTags: ['case', 'ielts'],
+        availableSlots: ['T4-2'],
+      },
+    },
+    {
+      id: 'b1',
+      profile_data: {
+        adminClass: 'Anh 02 - KTĐN K65',
+        shieldEnabled: false,
+        interestTags: ['gym'],
+        availableSlots: ['T5-3'],
+      },
+    },
+    {
+      id: 'b2',
+      profile_data: {
+        adminClass: 'Anh 02 - KTĐN K65',
+        shieldEnabled: false,
+        interestTags: ['gym'],
+        availableSlots: ['T5-3'],
+      },
+    },
+  ];
+
+  const mixedResult = runBatchMatching({
+    batchId: BATCH_ID,
+    batchCode: 'FTU-B2',
+    participants: mixedClassBatch,
+  });
+  assert.equal(mixedResult.matches.length, 2);
+  assert.equal(mixedResult.unpairedIds.length, 0);
+  for (const m of mixedResult.matches) {
+    const classMap = new Map(mixedClassBatch.map((p) => [p.id, p.profile_data.adminClass]));
+    assert.notEqual(classMap.get(m.participant_a_id), classMap.get(m.participant_b_id));
+  }
 });

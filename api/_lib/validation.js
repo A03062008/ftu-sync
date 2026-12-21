@@ -34,7 +34,7 @@ export const joinBatchSchema = z.object({
     .optional()
     .nullable()
     .transform((val) => normalizeOptionalText(val)),
-  shieldEnabled: z.boolean().optional().default(true),
+  shieldEnabled: z.boolean().optional().default(false),
   hiddenClass: z
     .string()
     .max(100)
@@ -73,7 +73,7 @@ export const saveProfileSchema = z.object({
     .optional()
     .nullable()
     .transform((val) => normalizeOptionalText(val)),
-  shieldEnabled: z.boolean().optional().default(true),
+  shieldEnabled: z.boolean().optional().default(false),
   hiddenClass: z
     .string()
     .max(100)
