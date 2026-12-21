@@ -24,7 +24,7 @@ import PortraitCapture from './PortraitCapture';
 import { Badge, Button, Card, WavyUnderline } from './ui';
 import {
   NO_CLUB_LABEL,
-  validateLiveRegistrationClient,
+  validateAdvancedProfileClient,
 } from '../utils/liveValidation';
 import {
   DURATION,
@@ -125,14 +125,11 @@ const TOPIC_EDITORIAL_THEMES = {
 };
 
 export default function Screen2Profile({
-  mode = 'demo',
-  email = '',
-  adminClass = '',
-  shieldEnabled = true,
-  hiddenClass = '',
+  mode = 'default',
+  accessToken = '',
+  liveBatch = null,
   liveForm = null,
   setLiveForm,
-  liveParticipant = null,
   livePortraitUrl = '',
   liveSubmitError = '',
   isSubmittingLive = false,
@@ -154,8 +151,10 @@ export default function Screen2Profile({
   const rejectTimerRef = useRef(null);
   const popTimerRef = useRef(null);
 
-  const isLive = mode === 'live';
-  const isLocked = isLive && Boolean(liveParticipant);
+  const isAdvanced = mode === 'advanced';
+  // FR-03: Editable while batch is registration_open; auto-locked once matching_published/closed
+  const isLocked =
+    isAdvanced && Boolean(liveBatch && liveBatch.status !== 'registration_open');
 
   useEffect(() => {
     return () => {
@@ -218,7 +217,7 @@ export default function Screen2Profile({
   };
 
   const handleQuickFillSchedule = () => {
-    if (isLocked || isLive) return;
+    if (isLocked || isAdvanced) return;
     setSelectedSlots([...SAMPLE_SCHEDULE_SLOTS]);
     setSubmitNotice('');
   };
@@ -228,40 +227,32 @@ export default function Screen2Profile({
     setSelectedSlots([]);
   };
 
-  const isReady = isLive
-    ? selectedTags.length === MAX_TAGS &&
+  const isReady = isAdvanced
+    ? selectedTags.length >= 1 &&
+      selectedTags.length <= MAX_TAGS &&
       selectedSlots.length > 0 &&
-      Boolean(liveForm?.fullName?.trim()) &&
-      Boolean(liveForm?.facebook?.trim() || liveForm?.instagram?.trim()) &&
-      Boolean(liveForm?.portraitPath) &&
-      Boolean(liveForm?.consentAccepted)
+      Boolean(liveForm?.fullName?.trim())
     : selectedTags.length > 0 && selectedSlots.length > 0;
 
   const handleScanClick = () => {
-    if (isLive) {
+    if (isAdvanced) {
       if (isLocked) {
         if (onProceedLiveStep3) onProceedLiveStep3();
         return;
       }
       if (isSubmittingLive) return;
-      const check = validateLiveRegistrationClient({
-        email,
+      const check = validateAdvancedProfileClient({
         fullName: liveForm?.fullName || '',
         facebook: liveForm?.facebook || '',
         instagram: liveForm?.instagram || '',
         club: liveForm?.noClub ? null : liveForm?.club || '',
-        adminClass,
-        shieldEnabled,
-        hiddenClass,
         interestTags: selectedTags,
         availableSlots: selectedSlots,
-        portraitPath: liveForm?.portraitPath || '',
-        consentAccepted: Boolean(liveForm?.consentAccepted),
       });
 
       if (!check.valid) {
         const firstError = Object.values(check.errors)[0];
-        setSubmitNotice(firstError || 'Vui lòng điền đầy đủ thông tin trước khi hoàn tất.');
+        setSubmitNotice(firstError || 'Vui lòng điền đầy đủ thông tin trước khi tiếp tục.');
         return;
       }
 
@@ -291,7 +282,7 @@ export default function Screen2Profile({
 
   return (
     <div className="space-y-6">
-      {/* Live Locked Profile Banner (A6 / FR-04 / AT-15) */}
+      {/* Locked Batch Banner (FR-03: auto-locked when batch is matching_published / closed) */}
       {isLocked ? (
         <Card
           variant="paper"
@@ -305,14 +296,13 @@ export default function Screen2Profile({
               </span>
               <div className="space-y-0.5">
                 <p className="text-eyebrow text-[#15803D]">
-                  Live Showcase · Đã khóa hồ sơ
+                  Đợt {liveBatch?.code} · Đã chốt sổ ghép cặp
                 </p>
                 <h2 className="font-display text-[17px] font-extrabold text-[#24212D]">
-                  Hồ sơ đã được xác nhận và không thể tự thay đổi.
+                  Hồ sơ đã tự động khóa do đợt ghép cặp đã công bố.
                 </h2>
                 <p className="text-[12.5px] text-[#5C5668] leading-relaxed">
-                  Nếu có nhầm lẫn cần sửa, vui lòng liên hệ host buổi showcase
-                  (mọi chỉnh sửa của host đều ghi nhật ký kiểm toán).
+                  Bạn có thể chuyển sang Bước 3 để xem kết quả ghép 1-1 và điểm tương thích.
                 </p>
               </div>
             </div>
@@ -325,7 +315,7 @@ export default function Screen2Profile({
                 onClick={onProceedLiveStep3}
                 className="shrink-0"
               >
-                <span>Tới Bước 3 (Chờ ghép cặp)</span>
+                <span>Xem kết quả ghép (Bước 3)</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </Button>
             ) : null}
@@ -337,7 +327,8 @@ export default function Screen2Profile({
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <p className="text-eyebrow text-[#921B3D]">
-            Bước 2 · Hồ sơ &amp; lịch trống{isLive ? ' (Live Showcase)' : ''}
+            Bước 2 · Hồ sơ &amp; lịch trống
+            {isAdvanced && liveBatch ? ` · Đợt ${liveBatch.code}` : ''}
           </p>
           <h1 className="text-hero text-[28px] sm:text-[34px] text-[#24212D]">
             Hôm nay bạn muốn{' '}
@@ -349,9 +340,7 @@ export default function Screen2Profile({
 
         <div className="flex items-center md:justify-end gap-3 shrink-0">
           <p className="text-[12.5px] sm:text-[13px] text-[#5C5668] md:text-right leading-snug max-w-[230px]">
-            {isLive
-              ? 'Chọn đúng 3 chủ đề làm điểm chung khi ghép cặp.'
-              : 'Chọn tối đa 3 chủ đề làm gợi ý cho cuộc trò chuyện.'}
+            Chọn tối đa 3 chủ đề làm gợi ý cho cuộc trò chuyện.
           </p>
           <motion.div
             key={`tag-count-${selectedTags.length}-${limitPulseNonce}`}
@@ -590,10 +579,10 @@ export default function Screen2Profile({
               </motion.div>
             </div>
 
-            {/* Quick Sample Schedule (Demo ONLY) & Clear Controls */}
-            {!isLocked && (!isLive || selectedSlots.length > 0) ? (
+            {/* Quick Sample Schedule (Default Mode ONLY) & Clear Controls */}
+            {!isLocked && (!isAdvanced || selectedSlots.length > 0) ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                {!isLive ? (
+                {!isAdvanced ? (
                   <Button
                     variant="soft"
                     size="xs"
@@ -605,7 +594,7 @@ export default function Screen2Profile({
                   </Button>
                 ) : (
                   <span className="text-[12px] text-[#6E6878]">
-                    Bắt buộc chọn ít nhất 1 ca trống
+                    Chọn các ca bạn rảnh trong tuần
                   </span>
                 )}
 
@@ -711,8 +700,8 @@ export default function Screen2Profile({
               </span>
             </div>
 
-            {/* Demo CTA inside right column (in Live Mode CTA moves below PortraitCapture & personal info) */}
-            {!isLive ? (
+            {/* Default Mode CTA inside right column */}
+            {!isAdvanced ? (
               <div className="pt-1 space-y-2.5">
                 <AnimatePresence>
                   {submitNotice ? (
@@ -751,21 +740,21 @@ export default function Screen2Profile({
         </div>
       </div>
 
-      {/* LIVE SHOWCASE ONLY: Real Student Profile Fields + Camera Portrait Capture (A3, A4, A6) */}
-      {isLive ? (
+      {/* ADVANCED MODE ONLY: Profile Details + Optional Progressive Reveal Camera Capture */}
+      {isAdvanced ? (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left (6 cols): Personal Info for Layer 2 & Layer 3 */}
+          {/* Left (6 cols): Display Name, Optional Contacts & Club */}
           <Card variant="paper" padding="md" className="lg:col-span-6 space-y-4">
             <div className="space-y-0.5">
               <p className="text-eyebrow text-[#921B3D]">
-                Thông tin hiển thị ở Lớp 2 &amp; Lớp 3
+                Hồ sơ ghép cặp thật · Đợt {liveBatch?.code}
               </p>
               <h2 className="font-display text-[19px] font-extrabold text-[#24212D]">
-                Hồ sơ cá nhân của bạn
+                Thông tin mở khóa ở Bước 5
               </h2>
               <p className="text-[12.5px] text-[#5C5668] leading-relaxed">
-                Tên thật, Facebook và Instagram chỉ hiển thị ở Lớp 3 khi cả hai
-                cùng đồng ý giữ liên lạc sau 18 phút.
+                Tên thật và mạng xã hội sẽ ẩn ở Bước 3–4, chỉ hiện rõ khi cả hai
+                chốt gặp mặt 18 phút ở Bước 5.
               </p>
             </div>
 
@@ -777,10 +766,10 @@ export default function Screen2Profile({
               >
                 <span className="inline-flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-[#921B3D]" />
-                  <span>Họ và tên</span>
+                  <span>Họ và tên (hoặc tên gọi)</span>
                 </span>
                 <span className="text-[11px] font-semibold text-[#921B3D]">
-                  Bắt buộc · Lớp 3
+                  Bắt buộc · Bước 5
                 </span>
               </label>
               <input
@@ -795,15 +784,15 @@ export default function Screen2Profile({
               />
             </div>
 
-            {/* Facebook & Instagram (At least 1 required) */}
+            {/* Facebook & Instagram (Optional for quick classroom flow) */}
             <div className="space-y-3 pt-1">
               <div className="flex items-center justify-between text-[13px] font-bold text-[#24212D]">
                 <span className="inline-flex items-center gap-1.5">
                   <Share2 className="w-3.5 h-3.5 text-[#921B3D]" />
-                  <span>Liên hệ mạng xã hội</span>
+                  <span>Facebook / Instagram</span>
                 </span>
-                <span className="text-[11px] font-semibold text-[#921B3D]">
-                  Cần ít nhất 1 ô · Lớp 3
+                <span className="text-[11px] font-semibold text-[#6E6878]">
+                  Tùy chọn · Mở ở Bước 5
                 </span>
               </div>
 
@@ -815,7 +804,7 @@ export default function Screen2Profile({
                   disabled={isLocked || isSubmittingLive}
                   value={liveForm?.facebook || ''}
                   onChange={(e) => updateLiveField('facebook', e.target.value)}
-                  placeholder="Facebook (link hoặc tên hiển thị, VD: fb.com/minhanh.ftu)"
+                  placeholder="Facebook (VD: fb.com/minhanh.ftu)"
                   aria-label="Facebook"
                   className="w-full rounded-[14px] bg-[#FBF8F4] border border-[#E8E0D9] focus:bg-white focus:border-[#921B3D] focus:ring-4 focus:ring-[#921B3D]/12 px-4 py-2.5 text-[14px] font-medium text-[#24212D] placeholder:text-[#6E6878]/80 outline-none disabled:opacity-75 disabled:cursor-not-allowed"
                 />
@@ -833,7 +822,7 @@ export default function Screen2Profile({
               </div>
             </div>
 
-            {/* CLB (Optional, with "Chưa tham gia CLB" option) */}
+            {/* CLB (Optional, with "Chưa tham gia CLB") */}
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between text-[13px] font-bold text-[#24212D]">
                 <label
@@ -844,7 +833,7 @@ export default function Screen2Profile({
                   <span>Câu lạc bộ tại FTU</span>
                 </label>
                 <span className="text-[11px] font-semibold text-[#6E6878]">
-                  Tùy chọn · Lớp 2
+                  Tùy chọn
                 </span>
               </div>
 
@@ -878,17 +867,13 @@ export default function Screen2Profile({
                   disabled={isLocked || isSubmittingLive}
                   value={liveForm?.club || ''}
                   onChange={(e) => updateLiveField('club', e.target.value)}
-                  placeholder="VD: Ban Chuyên môn CLB IBC (hoặc để trống)"
+                  placeholder="VD: CLB IBC, EC, SIC... (hoặc để trống)"
                   className="w-full rounded-[14px] bg-[#FBF8F4] border border-[#E8E0D9] focus:bg-white focus:border-[#921B3D] focus:ring-4 focus:ring-[#921B3D]/12 px-4 py-2.5 text-[14px] font-medium text-[#24212D] placeholder:text-[#6E6878]/80 outline-none disabled:opacity-75 disabled:cursor-not-allowed"
                 />
-              ) : (
-                <p className="text-[12.5px] text-[#6E6878] bg-[#FBF8F4] border border-[#E8E0D9] rounded-[12px] px-3.5 py-2">
-                  Lớp 2 sẽ hiển thị: <strong>{NO_CLUB_LABEL}</strong>
-                </p>
-              )}
+              ) : null}
             </div>
 
-            {/* Validation / Server Submit Notice + Final Live Registration CTA */}
+            {/* Validation / Submit CTA */}
             <div className="pt-2 space-y-2.5 border-t border-[#E8E0D9]">
               {submitNotice || liveSubmitError ? (
                 <div
@@ -914,48 +899,51 @@ export default function Screen2Profile({
                 {isSubmittingLive ? (
                   <>
                     <Loader2 className="w-4.5 h-4.5 animate-spin shrink-0" />
-                    <span>Đang lưu và khóa hồ sơ...</span>
+                    <span>Đang lưu hồ sơ...</span>
                   </>
                 ) : isLocked ? (
                   <>
                     <CheckCircle2 className="w-4.5 h-4.5 shrink-0" />
-                    <span>Xem trạng thái ghép cặp (Bước 3)</span>
+                    <span>Xem kết quả ghép (Bước 3)</span>
                     <ArrowRight className="w-4.5 h-4.5 shrink-0" />
                   </>
                 ) : (
                   <>
-                    <Lock className="w-4.5 h-4.5 shrink-0" />
-                    <span>Hoàn tất &amp; khóa hồ sơ</span>
+                    <CheckCircle2 className="w-4.5 h-4.5 shrink-0" />
+                    <span>Lưu hồ sơ &amp; Chờ ghép cặp</span>
+                    <ArrowRight className="w-4.5 h-4.5 shrink-0" />
                   </>
                 )}
               </Button>
             </div>
           </Card>
 
-          {/* Right (6 cols): Direct Camera Portrait Capture + Consent (FR-03) */}
+          {/* Right (6 cols): Optional Camera Portrait Capture (FR-04) */}
           <div className="lg:col-span-6">
             <PortraitCapture
+              accessToken={accessToken}
               portraitPath={liveForm?.portraitPath || ''}
               portraitPreviewUrl={
                 livePortraitUrl || liveForm?.portraitPreviewUrl || ''
               }
+              skipped={Boolean(liveForm?.portraitSkipped)}
               onPortraitConfirmed={({ portraitPath, previewUrl }) => {
                 setSubmitNotice('');
                 setLiveForm((prev) => ({
                   ...prev,
                   portraitPath,
                   portraitPreviewUrl: previewUrl,
+                  portraitSkipped: false,
                 }));
               }}
-              onPortraitCleared={() => {
+              onSkipPortrait={() => {
                 setLiveForm((prev) => ({
                   ...prev,
-                  portraitPath: '',
+                  portraitPath: null,
                   portraitPreviewUrl: '',
+                  portraitSkipped: true,
                 }));
               }}
-              consentAccepted={Boolean(liveForm?.consentAccepted)}
-              setConsentAccepted={(val) => updateLiveField('consentAccepted', val)}
               isLocked={isLocked}
               disabled={isSubmittingLive}
             />

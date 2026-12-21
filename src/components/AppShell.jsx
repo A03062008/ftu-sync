@@ -62,7 +62,7 @@ export default function AppShell({
             />
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-              {mode === 'live' ? (
+              {mode === 'advanced' ? (
                 <Badge
                   variant={isBurgundyStage ? 'coral' : 'ink'}
                   size="sm"
@@ -70,7 +70,7 @@ export default function AppShell({
                   dotColor="bg-[#15803D]"
                   className="font-display font-bold"
                 >
-                  <span>Live</span>
+                  <span>Advanced</span>
                 </Badge>
               ) : null}
 

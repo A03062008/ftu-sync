@@ -16,9 +16,11 @@ import {
   Layers,
   RefreshCw,
   GraduationCap,
+  KeyRound,
+  Loader2,
 } from 'lucide-react';
 import { DEMO_EMAIL, FTU_CLASSES, VOUCHED_FRIENDS } from '../data/demoData';
-import { isValidFtuEmail } from '../utils/liveValidation';
+import { isValidBatchCode, isValidFtuEmail } from '../utils/liveValidation';
 import {
   Badge,
   Button,
@@ -47,16 +49,20 @@ const FRIEND_AVATAR_STYLES = [
 ];
 
 export default function Screen1Onboarding({
-  mode = 'demo',
-  modeLocked = false,
+  mode = 'default',
   onSelectMode,
   liveStatus = null,
   onRefreshLiveStatus,
   liveParticipant = null,
+  liveBatch = null,
+  joinError = '',
+  isJoiningBatch = false,
   onClearLiveToken,
   onGoToLiveStep3,
   email,
   setEmail,
+  batchCode = '',
+  setBatchCode,
   adminClass = '',
   setAdminClass,
   shieldEnabled,
@@ -66,6 +72,7 @@ export default function Screen1Onboarding({
   onContinue,
 }) {
   const emailInputRef = useRef(null);
+  const batchInputRef = useRef(null);
   const dropdownRef = useRef(null);
   const myClassDropdownRef = useRef(null);
   const prefersReducedMotion = useReducedMotion();
@@ -73,15 +80,11 @@ export default function Screen1Onboarding({
   const [isClassMenuOpen, setIsClassMenuOpen] = useState(false);
   const [isMyClassMenuOpen, setIsMyClassMenuOpen] = useState(false);
 
-  const isLive = mode === 'live';
-  const isLiveLocked = isLive && Boolean(liveParticipant);
-  const isLiveUnavailable =
-    isLive && !isLiveLocked && !liveStatus?.loading && !liveStatus?.open;
-  const isLiveRegistrationClosed =
-    isLive &&
-    !isLiveLocked &&
-    Boolean(liveStatus?.open) &&
-    !liveStatus?.registrationOpen;
+  const isAdvanced = mode === 'advanced';
+  const isBatchLocked =
+    isAdvanced && Boolean(liveBatch && liveBatch.status !== 'registration_open');
+  const isBackendUnavailable =
+    isAdvanced && !liveStatus?.loading && !liveStatus?.available;
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -100,10 +103,11 @@ export default function Screen1Onboarding({
   }, []);
 
   const trimmedEmail = email.trim();
-  const isEmailValid = isLive
+  const isEmailValid = isAdvanced
     ? isValidFtuEmail(email)
     : FTU_EMAIL_REGEX.test(trimmedEmail);
-  const showInvalidHint = !isLiveLocked && trimmedEmail.length > 0 && !isEmailValid;
+  const isBatchValid = isValidBatchCode(batchCode);
+  const showInvalidHint = !isBatchLocked && trimmedEmail.length > 0 && !isEmailValid;
 
   const handleQuickFill = () => {
     setEmail(DEMO_EMAIL);
@@ -111,33 +115,34 @@ export default function Screen1Onboarding({
   };
 
   const handleContinueClick = () => {
-    if (isLiveLocked) {
+    if (isAdvanced && liveParticipant && isBatchLocked) {
       setNudgeMessage('');
-      onContinue();
+      if (onGoToLiveStep3) onGoToLiveStep3();
       return;
     }
 
-    if (isLive && (!liveStatus?.open || !liveStatus?.registrationOpen)) {
+    if (isAdvanced && isBackendUnavailable) {
       setNudgeMessage(
-        liveStatus?.open
-          ? 'Hiện không trong thời gian mở đăng ký Live.'
-          : 'Live chưa mở. Vui lòng chờ host mở phiên hoặc chuyển sang chế độ Demo.'
+        'Backend Advanced Mode chưa được cấu hình. Vui lòng chuyển sang Default Mode để xem Demo.'
       );
       return;
     }
 
     if (!isEmailValid) {
       setNudgeMessage(
-        isLive
-          ? 'Vui lòng nhập email sinh viên @ftu.edu.vn hợp lệ.'
+        isAdvanced
+          ? 'Vui lòng nhập email sinh viên có đuôi @ftu.edu.vn hợp lệ.'
           : 'Vui lòng nhập email @ftu.edu.vn hoặc chọn dùng email mẫu.'
       );
       emailInputRef.current?.focus();
       return;
     }
 
-    if (isLive && !adminClass) {
-      setNudgeMessage('Vui lòng chọn lớp hành chính của bạn để áp dụng Lá chắn hai chiều.');
+    if (isAdvanced && !isBatchValid) {
+      setNudgeMessage(
+        'Vui lòng nhập Mã đợt (Batch Code) do BTC cung cấp tại phòng (VD: FTU-K65-B1).'
+      );
+      batchInputRef.current?.focus();
       return;
     }
 
@@ -333,28 +338,27 @@ export default function Screen1Onboarding({
         </motion.div>
       </section>
 
-      {/* FR-01: Mode Selector (Demo default vs. Live Showcase) */}
-      <section aria-label="Chọn chế độ trải nghiệm" className="space-y-2">
+      {/* FR-01: Mode Selector (Default Mode vs. Advanced Mode) */}
+      <section aria-label="Chọn chế độ hoạt động" className="space-y-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button
             type="button"
-            disabled={modeLocked}
-            aria-pressed={!isLive}
+            aria-pressed={!isAdvanced}
             onClick={() => {
-              if (!modeLocked && onSelectMode) {
+              if (onSelectMode) {
                 setNudgeMessage('');
-                onSelectMode('demo');
+                onSelectMode('default');
               }
             }}
-            className={`text-left rounded-[20px] p-4 border transition-[background-color,border-color,box-shadow] duration-150 flex items-start gap-3 ${
-              !isLive
+            className={`text-left rounded-[20px] p-4 border transition-[background-color,border-color,box-shadow] duration-150 flex items-start gap-3 cursor-pointer ${
+              !isAdvanced
                 ? 'bg-white border-[#921B3D] ring-2 ring-[#921B3D]/15 shadow-[var(--shadow-card)]'
                 : 'bg-[#FBF8F4]/90 border-[#E8E0D9] hover:border-[#921B3D]/40'
-            } ${modeLocked ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'}`}
+            }`}
           >
             <span
               className={`w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0 ${
-                !isLive
+                !isAdvanced
                   ? 'bg-[#921B3D] text-white'
                   : 'bg-white text-[#5C5668] border border-[#E8E0D9]'
               }`}
@@ -364,37 +368,36 @@ export default function Screen1Onboarding({
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display text-[15px] font-extrabold text-[#24212D]">
-                  Demo
+                  Default Mode
                 </span>
-                <Badge variant={!isLive ? 'burgundy' : 'sample'} size="sm">
-                  Mặc định
+                <Badge variant={!isAdvanced ? 'burgundy' : 'sample'} size="sm">
+                  Demo nhanh
                 </Badge>
               </div>
               <p className="text-[12.5px] text-[#5C5668] leading-snug mt-1">
-                Trải nghiệm mẫu, có AI. Dữ liệu minh họa trong trình duyệt.
+                Trải nghiệm luồng mẫu 5 bước có sẵn, không cần cấu hình backend.
               </p>
             </div>
           </button>
 
           <button
             type="button"
-            disabled={modeLocked}
-            aria-pressed={isLive}
+            aria-pressed={isAdvanced}
             onClick={() => {
-              if (!modeLocked && onSelectMode) {
+              if (onSelectMode) {
                 setNudgeMessage('');
-                onSelectMode('live');
+                onSelectMode('advanced');
               }
             }}
-            className={`text-left rounded-[20px] p-4 border transition-[background-color,border-color,box-shadow] duration-150 flex items-start gap-3 ${
-              isLive
+            className={`text-left rounded-[20px] p-4 border transition-[background-color,border-color,box-shadow] duration-150 flex items-start gap-3 cursor-pointer ${
+              isAdvanced
                 ? 'bg-white border-[#921B3D] ring-2 ring-[#921B3D]/15 shadow-[var(--shadow-card)]'
                 : 'bg-[#FBF8F4]/90 border-[#E8E0D9] hover:border-[#921B3D]/40'
-            } ${modeLocked ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'}`}
+            }`}
           >
             <span
               className={`w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0 ${
-                isLive
+                isAdvanced
                   ? 'bg-[#921B3D] text-white'
                   : 'bg-white text-[#5C5668] border border-[#E8E0D9]'
               }`}
@@ -404,47 +407,37 @@ export default function Screen1Onboarding({
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display text-[15px] font-extrabold text-[#24212D]">
-                  Live Showcase
+                  Advanced Mode
                 </span>
-                <Badge variant={isLive ? 'verified' : 'sample'} size="sm">
-                  Người thật
+                <Badge variant={isAdvanced ? 'verified' : 'sample'} size="sm">
+                  Live trong lớp
                 </Badge>
               </div>
               <p className="text-[12.5px] text-[#5C5668] leading-snug mt-1">
-                Đăng ký thật, gặp bạn cùng lớp trong buổi showcase.
+                Đăng ký thật theo Mã đợt (Batch Code), ghép 1-1 &amp; chat người thật.
               </p>
             </div>
           </button>
         </div>
-
-        {modeLocked ? (
-          <p className="text-[12px] text-[#6E6878] flex items-center gap-1.5 px-1">
-            <Lock className="w-3.5 h-3.5 text-[#921B3D] shrink-0" />
-            <span>
-              Chế độ đang được khóa cho phiên này. Bấm &ldquo;Đặt lại demo&rdquo;
-              ở góc trên phải nếu muốn đổi chế độ.
-            </span>
-          </p>
-        ) : null}
       </section>
 
-      {/* Live Mode Status Notices (Never fall back to fake data if Live is unavailable) */}
-      {isLive && liveStatus?.loading ? (
-        <Card variant="paper" padding="md" className="text-center py-8 space-y-2">
+      {/* Advanced Mode Backend Status (Never silently falls back to fake data) */}
+      {isAdvanced && liveStatus?.loading ? (
+        <Card variant="paper" padding="md" className="text-center py-7 space-y-1.5">
           <p className="font-display text-[15px] font-bold text-[#24212D]">
-            Đang kiểm tra trạng thái Live Showcase...
+            Đang kiểm tra kết nối Advanced Mode...
           </p>
           <p className="text-[12.5px] text-[#6E6878]">
-            Kết nối tới hệ thống lớp showcase.
+            Kết nối tới hệ thống Supabase Multi-Batch.
           </p>
         </Card>
       ) : null}
 
-      {isLiveUnavailable ? (
+      {isBackendUnavailable ? (
         <Card
           variant="paper"
           padding="md"
-          className="border-[#FECDD3] bg-[#FFF1F2]/70 space-y-3"
+          className="border-[#FECDD3] bg-[#FFF1F2]/75 space-y-3"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
@@ -453,12 +446,11 @@ export default function Screen1Onboarding({
               </span>
               <div className="space-y-1">
                 <h2 className="font-display text-[17px] font-extrabold text-[#24212D]">
-                  Live chưa mở
+                  Advanced Mode chưa sẵn sàng
                 </h2>
                 <p className="text-[13px] text-[#5C5668] leading-relaxed">
-                  Phiên Live Showcase hiện chưa mở đăng ký hoặc backend chưa được
-                  cấu hình. Hệ thống không dùng dữ liệu giả ở chế độ Live — bạn
-                  có thể thử lại sau hoặc chuyển sang chế độ Demo.
+                  {liveStatus?.message ||
+                    'Chưa cấu hình biến môi trường Supabase trên server. Hệ thống không fallback sang dữ liệu giả — bạn có thể chuyển sang Default Mode để trải nghiệm demo.'}
                 </p>
               </div>
             </div>
@@ -472,14 +464,14 @@ export default function Screen1Onboarding({
                 className="self-start sm:self-center shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                <span>Kiểm tra lại</span>
+                <span>Thử lại</span>
               </Button>
             ) : null}
           </div>
         </Card>
       ) : null}
 
-      {isLiveLocked ? (
+      {isAdvanced && liveParticipant && liveBatch ? (
         <Card
           variant="paper"
           padding="md"
@@ -492,14 +484,15 @@ export default function Screen1Onboarding({
               </span>
               <div className="space-y-0.5">
                 <p className="text-eyebrow text-[#15803D]">
-                  Đã nhận diện qua mã truy cập trình duyệt
+                  Phiên đang hoạt động · Đợt {liveBatch.code}
                 </p>
                 <h2 className="font-display text-[16.5px] font-extrabold text-[#24212D]">
-                  Hồ sơ đã được xác nhận và không thể tự thay đổi
+                  {liveParticipant.displayAlias} · {liveParticipant.emailMasked}
                 </h2>
                 <p className="text-[12.5px] text-[#5C5668]">
-                  {liveParticipant.fullName} · {liveParticipant.emailMasked} ·{' '}
-                  {liveParticipant.adminClass}
+                  {liveBatch.status === 'matching_published'
+                    ? 'Đợt này đã công bố kết quả ghép cặp — bấm vào xem ngay!'
+                    : 'Bạn đã tham gia đợt này và có thể chỉnh sửa hồ sơ cho tới khi BTC chốt sổ.'}
                 </p>
               </div>
             </div>
@@ -512,7 +505,11 @@ export default function Screen1Onboarding({
                   radius="pill"
                   onClick={onGoToLiveStep3}
                 >
-                  <span>Tới Bước 3 (Chờ ghép cặp)</span>
+                  <span>
+                    {liveBatch.status === 'matching_published'
+                      ? 'Xem kết quả ghép (Bước 3)'
+                      : 'Tới trạng thái đợt'}
+                  </span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </Button>
               ) : null}
@@ -522,7 +519,7 @@ export default function Screen1Onboarding({
                   onClick={onClearLiveToken}
                   className="text-[12px] font-semibold text-[#5C5668] hover:text-[#921B3D] underline underline-offset-2 px-2 py-1 cursor-pointer"
                 >
-                  Xóa mã khỏi thiết bị này
+                  Đổi email / đợt khác
                 </button>
               ) : null}
             </div>
@@ -530,30 +527,10 @@ export default function Screen1Onboarding({
         </Card>
       ) : null}
 
-      {isLive && liveStatus?.open && !isLiveLocked && liveStatus?.cohort ? (
-        <div className="rounded-[16px] bg-[#EFEAFD] border border-[#DCD2FA] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-          <div className="flex items-center gap-2 text-[#24212D] font-semibold">
-            <GraduationCap className="w-4 h-4 text-[#921B3D] shrink-0" />
-            <span>
-              Lớp showcase: <strong>{liveStatus.cohort.name}</strong> (
-              {liveStatus.cohort.major} · {liveStatus.cohort.cohort})
-            </span>
-          </div>
-          <Badge
-            variant={liveStatus.registrationOpen ? 'verified' : 'warning'}
-            size="sm"
-          >
-            {liveStatus.registrationOpen
-              ? 'Đang mở đăng ký'
-              : 'Đã đóng đăng ký'}
-          </Badge>
-        </div>
-      ) : null}
-
-      {/* Main Two-Column Asymmetric Bento Grid (hidden when Live is unavailable & user not registered) */}
-      {!isLiveUnavailable && !(isLive && liveStatus?.loading) ? (
+      {/* Main Two-Column Asymmetric Bento Grid */}
+      {!isBackendUnavailable && !(isAdvanced && liveStatus?.loading) ? (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-        {/* LEFT COLUMN (7 cols): 01 Identity Verification + 02 Community Verification (Demo) or My Admin Class (Live) */}
+        {/* LEFT COLUMN (7 cols): 01 Email (+ Batch Code in Advanced) + 02 Community Verification (Default) or Optional Admin Class (Advanced) */}
         <div className="lg:col-span-7 space-y-5">
           {/* 01 · FTU Email Authentication Card */}
           <Card variant="paper" padding="md" className="space-y-3.5">
@@ -562,7 +539,7 @@ export default function Screen1Onboarding({
                 htmlFor="ftu-email-input"
                 className="text-eyebrow text-[#921B3D]"
               >
-                01 · Xác thực danh tính
+                01 · Xác thực danh tính{isAdvanced ? ' & Mã đợt' : ''}
               </label>
               {!isEmailValid ? (
                 <Badge variant="sample" size="sm">
@@ -571,22 +548,19 @@ export default function Screen1Onboarding({
               ) : null}
             </div>
 
-            {/* Single refined input wrapper with inline verified pill (stable min-height prevents layout shifts) */}
             <div
               className={`min-h-[48px] flex flex-col sm:flex-row sm:items-center gap-2 rounded-[16px] px-3.5 py-2 border transition-[border-color,background-color,box-shadow] duration-150 ${
-                isLiveLocked
-                  ? 'bg-[#FBF8F4] border-[#BBF7D0]'
-                  : isEmailValid
-                    ? 'bg-white border-[#15803D]/55 ring-4 ring-[#15803D]/10'
-                    : showInvalidHint
-                      ? 'bg-white border-[#BE123C]/65 ring-4 ring-[#BE123C]/10'
-                      : 'bg-[#FBF8F4] border-[#E8E0D9] focus-within:bg-white focus-within:border-[#921B3D] focus-within:ring-4 focus-within:ring-[#921B3D]/12'
+                isEmailValid
+                  ? 'bg-white border-[#15803D]/55 ring-4 ring-[#15803D]/10'
+                  : showInvalidHint
+                    ? 'bg-white border-[#BE123C]/65 ring-4 ring-[#BE123C]/10'
+                    : 'bg-[#FBF8F4] border-[#E8E0D9] focus-within:bg-white focus-within:border-[#921B3D] focus-within:ring-4 focus-within:ring-[#921B3D]/12'
               }`}
             >
               <div className="flex items-center gap-2.5 flex-1 min-w-0">
                 <Mail
                   className={`w-4.5 h-4.5 shrink-0 ${
-                    isEmailValid || isLiveLocked
+                    isEmailValid
                       ? 'text-[#15803D]'
                       : showInvalidHint
                         ? 'text-[#BE123C]'
@@ -599,8 +573,8 @@ export default function Screen1Onboarding({
                   type="email"
                   inputMode="email"
                   autoComplete="email"
-                  disabled={isLiveLocked || isLiveRegistrationClosed}
-                  value={isLiveLocked ? liveParticipant.emailMasked : email}
+                  disabled={isJoiningBatch}
+                  value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     if (nudgeMessage) setNudgeMessage('');
@@ -610,7 +584,7 @@ export default function Screen1Onboarding({
                 />
               </div>
 
-              {isEmailValid || isLiveLocked ? (
+              {isEmailValid ? (
                 <motion.div
                   key="email-valid-badge"
                   initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.84 }}
@@ -621,7 +595,7 @@ export default function Screen1Onboarding({
                   <Badge variant="verified" size="sm">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>
-                      {isLive ? 'Định danh @ftu.edu.vn' : 'Đã xác thực @ftu.edu.vn'}
+                      {isAdvanced ? 'Email FTU hợp lệ' : 'Đã xác thực @ftu.edu.vn'}
                     </span>
                   </Badge>
                 </motion.div>
@@ -650,14 +624,45 @@ export default function Screen1Onboarding({
               </motion.p>
             ) : null}
 
-            {/* Compact helper + Quick-fill sample trigger (Demo ONLY — hidden in Live) */}
+            {/* Advanced Mode ONLY: Batch Code input (replaces OTP — FR-02) */}
+            {isAdvanced ? (
+              <div className="space-y-1.5 pt-1">
+                <label
+                  htmlFor="ftu-batch-code"
+                  className="flex items-center justify-between text-[12.5px] font-bold text-[#24212D]"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-[#921B3D]" />
+                    <span>Mã đợt / Mã lớp (Batch Code)</span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#921B3D]">
+                    BTC cung cấp tại phòng
+                  </span>
+                </label>
+                <input
+                  ref={batchInputRef}
+                  id="ftu-batch-code"
+                  type="text"
+                  disabled={isJoiningBatch}
+                  value={batchCode}
+                  onChange={(e) => {
+                    if (setBatchCode) setBatchCode(e.target.value.toUpperCase());
+                    if (nudgeMessage) setNudgeMessage('');
+                  }}
+                  placeholder="Ví dụ: FTU-K65-B1"
+                  className="w-full rounded-[14px] bg-[#FBF8F4] border border-[#E8E0D9] focus:bg-white focus:border-[#921B3D] focus:ring-4 focus:ring-[#921B3D]/12 px-4 py-2.5 text-[15px] font-extrabold uppercase tracking-wide text-[#24212D] placeholder:text-[#6E6878]/75 placeholder:font-normal placeholder:normal-case placeholder:tracking-normal outline-none"
+                />
+              </div>
+            ) : null}
+
+            {/* Compact helper + Quick-fill sample trigger (Default Mode ONLY) */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <p className="text-[12.5px] text-[#6E6878]">
-                {isLive
-                  ? 'Một email chỉ đăng ký được một hồ sơ duy nhất (không dùng OTP).'
+                {isAdvanced
+                  ? 'Không cần chờ mã OTP. Nếu đã đăng ký trong đợt này, hệ thống sẽ tự khôi phục hồ sơ của bạn.'
                   : 'Chỉ email trường mới vào được cộng đồng này.'}
               </p>
-              {!isLive ? (
+              {!isAdvanced ? (
                 <Button
                   variant="soft"
                   size="xs"
@@ -672,8 +677,8 @@ export default function Screen1Onboarding({
             </div>
           </Card>
 
-          {/* 02 · Demo: FTU Community Verification (Mock) | Live: Required Student's Own Admin Class */}
-          {!isLive ? (
+          {/* 02 · Default: Social Vouching (Mock) | Advanced: Optional Student Admin Class for Two-Way Shield */}
+          {!isAdvanced ? (
             <Card variant="lavender" padding="md" className="space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -737,15 +742,15 @@ export default function Screen1Onboarding({
                     htmlFor="my-admin-class-trigger"
                     className="text-eyebrow text-[#24212D] block"
                   >
-                    02 · Lớp hành chính của bạn (Bắt buộc)
+                    02 · Lớp hành chính của bạn (Tùy chọn)
                   </label>
                   <p className="text-[12.5px] text-[#5C5668] mt-1">
-                    Dùng để hệ thống áp dụng Lá chắn ẩn hai chiều khi ghép cặp
-                    (không hiển thị công khai).
+                    Chọn lớp của bạn để tính năng Lá chắn tránh ghép nhầm người cùng lớp.
                   </p>
                 </div>
                 <Badge variant="lavenderStrong" size="sm">
-                  Bắt buộc
+                  <GraduationCap className="w-3 h-3" />
+                  <span>Hỗ trợ Lá chắn</span>
                 </Badge>
               </div>
 
@@ -753,14 +758,14 @@ export default function Screen1Onboarding({
                 <button
                   id="my-admin-class-trigger"
                   type="button"
-                  disabled={isLiveLocked || isLiveRegistrationClosed}
+                  disabled={isJoiningBatch}
                   aria-haspopup="listbox"
                   aria-expanded={isMyClassMenuOpen}
                   onClick={() => setIsMyClassMenuOpen((prev) => !prev)}
-                  className="w-full flex items-center justify-between gap-2 rounded-[14px] bg-white border border-[#DCD2FA] hover:border-[#921B3D]/55 px-4 py-3 text-[14px] font-semibold text-[#24212D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D]/40 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed transition-colors duration-150"
+                  className="w-full flex items-center justify-between gap-2 rounded-[14px] bg-white border border-[#DCD2FA] hover:border-[#921B3D]/55 px-4 py-3 text-[14px] font-semibold text-[#24212D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#921B3D]/40 cursor-pointer transition-colors duration-150"
                 >
                   <span className={adminClass ? 'text-[#24212D]' : 'text-[#6E6878] font-normal'}>
-                    {adminClass || 'Chọn lớp hành chính của bạn...'}
+                    {adminClass || 'Chọn lớp hành chính (có thể bỏ qua)...'}
                   </span>
                   <ChevronDown
                     className={`w-4 h-4 text-[#921B3D] shrink-0 transition-transform duration-150 ${
@@ -770,7 +775,7 @@ export default function Screen1Onboarding({
                 </button>
 
                 <AnimatePresence>
-                  {isMyClassMenuOpen && !isLiveLocked ? (
+                  {isMyClassMenuOpen ? (
                     <motion.ul
                       role="listbox"
                       aria-label="Danh sách lớp hành chính của bạn"
@@ -789,7 +794,6 @@ export default function Screen1Onboarding({
                               onClick={() => {
                                 if (setAdminClass) setAdminClass(cls);
                                 setIsMyClassMenuOpen(false);
-                                if (nudgeMessage) setNudgeMessage('');
                               }}
                               className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-[10px] text-[13.5px] font-semibold text-left transition-colors cursor-pointer ${
                                 isSelected
@@ -856,7 +860,7 @@ export default function Screen1Onboarding({
                 <button
                   type="button"
                   role="switch"
-                  disabled={isLiveLocked || isLiveRegistrationClosed}
+                  disabled={isJoiningBatch}
                   aria-checked={shieldEnabled}
                   aria-label="Bật hoặc tắt tính năng ẩn hồ sơ với người cùng lớp"
                   onClick={() => setShieldEnabled(!shieldEnabled)}
@@ -896,7 +900,7 @@ export default function Screen1Onboarding({
                         <button
                           id="hidden-class-trigger"
                           type="button"
-                          disabled={isLiveLocked || isLiveRegistrationClosed}
+                          disabled={isJoiningBatch}
                           aria-haspopup="listbox"
                           aria-expanded={isClassMenuOpen}
                           onClick={() => setIsClassMenuOpen((prev) => !prev)}
@@ -958,8 +962,8 @@ export default function Screen1Onboarding({
                     <div className="rounded-[16px] bg-[#921B3D]/28 border border-[#F47461]/30 p-3.5 flex items-start gap-2.5 text-[12.5px] text-white/90">
                       <EyeOff className="w-4 h-4 text-[#F47461] shrink-0 mt-0.5" />
                       <p className="leading-relaxed">
-                        {isLive
-                          ? 'Bạn và sinh viên thuộc lớp đã chọn sẽ không bị ghép cặp với nhau (ẩn hai chiều).'
+                        {isAdvanced
+                          ? 'Hệ thống ưu tiên tránh ghép bạn với sinh viên thuộc lớp đã chọn (ẩn hai chiều).'
                           : 'Hồ sơ của bạn sẽ không hiển thị với sinh viên thuộc lớp đã chọn.'}
                       </p>
                     </div>
@@ -979,30 +983,30 @@ export default function Screen1Onboarding({
                 <span className="text-white/75 font-medium">Trạng thái</span>
                 <span
                   className={`font-semibold ${
-                    isLiveLocked || (isEmailValid && (!isLive || Boolean(adminClass)))
+                    isEmailValid && (!isAdvanced || isBatchValid)
                       ? 'text-[#86EFAC]'
                       : 'text-[#FBD3CC]'
                   }`}
                 >
-                  {isLiveLocked
-                    ? 'Hồ sơ Live đã khóa'
-                    : isEmailValid
-                      ? isLive && !adminClass
-                        ? 'Chờ chọn lớp hành chính'
+                  {isEmailValid
+                    ? isAdvanced && !isBatchValid
+                      ? 'Chờ nhập Mã đợt'
+                      : isAdvanced
+                        ? 'Sẵn sàng vào đợt'
                         : 'Đã xác thực email'
-                      : 'Chưa xác thực email'}
+                    : 'Chưa xác thực email'}
                 </span>
               </div>
 
               <AnimatePresence>
-                {nudgeMessage ? (
+                {nudgeMessage || joinError ? (
                   <motion.div
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     className="text-[12.5px] font-medium text-[#FFF1EE] bg-[#921B3D]/55 border border-[#F47461]/45 rounded-[12px] px-3.5 py-2.5"
                   >
-                    {nudgeMessage}
+                    {nudgeMessage || joinError}
                   </motion.div>
                 ) : null}
               </AnimatePresence>
@@ -1012,16 +1016,27 @@ export default function Screen1Onboarding({
                 size="lg"
                 radius="lg"
                 fullWidth
-                disabled={isLiveRegistrationClosed}
+                disabled={isJoiningBatch}
                 onClick={handleContinueClick}
                 className={`group font-display font-extrabold text-[15.5px] ${
-                  isLiveLocked || (isEmailValid && (!isLive || Boolean(adminClass)))
+                  isEmailValid && (!isAdvanced || isBatchValid)
                     ? ''
                     : 'opacity-80 hover:opacity-95'
                 }`}
               >
-                <span>{isLiveLocked ? 'Xem hồ sơ đã khóa' : 'Tiếp tục'}</span>
-                <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4] transition-transform duration-150 group-hover:translate-x-0.5" />
+                {isJoiningBatch ? (
+                  <>
+                    <Loader2 className="w-4.5 h-4.5 animate-spin shrink-0" />
+                    <span>Đang vào đợt ghép...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      {isAdvanced ? 'Vào đợt & Tiếp tục' : 'Tiếp tục'}
+                    </span>
+                    <ArrowRight className="w-4.5 h-4.5 shrink-0 stroke-[2.4] transition-transform duration-150 group-hover:translate-x-0.5" />
+                  </>
+                )}
               </Button>
             </div>
           </Card>

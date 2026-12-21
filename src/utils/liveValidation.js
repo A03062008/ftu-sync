@@ -1,9 +1,10 @@
 /**
- * Shared validation & normalization rules for FTU Sync Live Showcase (Phase A).
- * Pure JS (zero secrets, zero Node-only deps) so both frontend and unit tests can import directly.
+ * Shared validation & normalization rules for FTU Sync V2.0 (Default + Advanced Mode).
+ * Pure client-safe JS (zero server secrets, zero Node-only deps).
  */
 
 export const FTU_EMAIL_PATTERN = /^[a-z0-9._%+-]+@ftu\.edu\.vn$/;
+export const BATCH_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{1,39}$/;
 
 export const VALID_INTEREST_TAG_IDS = [
   'gym',
@@ -26,17 +27,22 @@ export const VALID_SCHEDULE_SLOT_KEYS = [
 export const NO_CLUB_VALUE = '__NO_CLUB__';
 export const NO_CLUB_LABEL = 'Chưa tham gia CLB';
 
-export const LIVE_CONSENT_TEXT =
-  'Tôi đồng ý chụp ảnh chân dung chỉ phục vụ trải nghiệm FTU Sync Live Showcase; ảnh rõ nét chỉ hiển thị cho người được ghép cặp với tôi ở Lớp 3 khi cả hai cùng đồng ý giữ liên lạc, và ảnh sẽ được xóa sau 30 ngày.';
-
 export function normalizeFtuEmail(raw) {
   if (typeof raw !== 'string') return '';
   return raw.trim().toLowerCase();
 }
 
 export function isValidFtuEmail(raw) {
-  const normalized = normalizeFtuEmail(raw);
-  return FTU_EMAIL_PATTERN.test(normalized);
+  return FTU_EMAIL_PATTERN.test(normalizeFtuEmail(raw));
+}
+
+export function normalizeBatchCode(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().toUpperCase();
+}
+
+export function isValidBatchCode(raw) {
+  return BATCH_CODE_PATTERN.test(normalizeBatchCode(raw));
 }
 
 export function normalizeOptionalText(raw) {
@@ -61,15 +67,9 @@ export function maskEmailForLog(raw) {
   return `${prefix}***@${domain}`;
 }
 
-export function validateLiveRegistrationClient(input) {
+export function validateAdvancedProfileClient(input) {
   const errors = {};
-  const email = normalizeFtuEmail(input?.email);
   const fullName = (input?.fullName || '').trim();
-  const facebook = normalizeOptionalText(input?.facebook);
-  const instagram = normalizeOptionalText(input?.instagram);
-  const adminClass = (input?.adminClass || '').trim();
-  const shieldEnabled = Boolean(input?.shieldEnabled);
-  const hiddenClass = shieldEnabled ? (input?.hiddenClass || '').trim() : null;
   const interestTags = Array.isArray(input?.interestTags)
     ? [...new Set(input.interestTags.filter((id) => VALID_INTEREST_TAG_IDS.includes(id)))]
     : [];
@@ -77,46 +77,24 @@ export function validateLiveRegistrationClient(input) {
     ? [...new Set(input.availableSlots.filter((key) => VALID_SCHEDULE_SLOT_KEYS.includes(key)))]
     : [];
 
-  if (!isValidFtuEmail(email)) {
-    errors.email = 'Vui lòng dùng email sinh viên có đuôi @ftu.edu.vn.';
-  }
-  if (!adminClass) {
-    errors.adminClass = 'Vui lòng chọn lớp hành chính của bạn.';
-  }
-  if (shieldEnabled && !hiddenClass) {
-    errors.hiddenClass = 'Vui lòng chọn lớp muốn ẩn hồ sơ với.';
-  }
   if (fullName.length < 2 || fullName.length > 100) {
-    errors.fullName = 'Vui lòng nhập họ và tên đầy đủ (2–100 ký tự).';
+    errors.fullName = 'Vui lòng nhập họ tên hoặc tên gọi của bạn (2–100 ký tự).';
   }
-  if (!facebook && !instagram) {
-    errors.contact = 'Vui lòng nhập ít nhất Facebook hoặc Instagram để mở ở Lớp 3.';
-  }
-  if (interestTags.length !== 3) {
-    errors.interestTags = 'Vui lòng chọn đúng 3 chủ đề quan tâm.';
+  if (interestTags.length < 1 || interestTags.length > 3) {
+    errors.interestTags = 'Vui lòng chọn từ 1 đến 3 chủ đề quan tâm.';
   }
   if (availableSlots.length < 1) {
     errors.availableSlots = 'Vui lòng chọn ít nhất 1 ca trống trong tuần.';
-  }
-  if (!input?.portraitPath) {
-    errors.portrait = 'Vui lòng chụp và xác nhận ảnh chân dung bằng camera.';
-  }
-  if (!input?.consentAccepted) {
-    errors.consent = 'Vui lòng tick đồng ý điều khoản sử dụng ảnh trước khi hoàn tất.';
   }
 
   return {
     valid: Object.keys(errors).length === 0,
     errors,
     normalized: {
-      email,
       fullName,
-      facebook,
-      instagram,
+      facebook: normalizeOptionalText(input?.facebook),
+      instagram: normalizeOptionalText(input?.instagram),
       club: normalizeClubValue(input?.club),
-      adminClass,
-      shieldEnabled,
-      hiddenClass,
       interestTags,
       availableSlots,
     },

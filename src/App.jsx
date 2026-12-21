@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import AdminDashboard from './components/AdminDashboard';
 import AppShell from './components/AppShell';
 import ErrorBoundary from './components/ErrorBoundary';
 import MatchingTransitionOverlay from './components/MatchingTransitionOverlay';
 import Screen1Onboarding from './components/Screen1Onboarding';
 import Screen2Profile from './components/Screen2Profile';
+import Screen3AdvancedMatch from './components/Screen3AdvancedMatch';
 import Screen3BlindBoxes from './components/Screen3BlindBoxes';
-import Screen3LiveWaiting from './components/Screen3LiveWaiting';
+import Screen4AdvancedChat from './components/Screen4AdvancedChat';
 import Screen4Layer2Chat from './components/Screen4Layer2Chat';
+import Screen5AdvancedMeetup from './components/Screen5AdvancedMeetup';
 import Screen5Meetup from './components/Screen5Meetup';
 import {
   BLIND_BOXES,
@@ -19,20 +22,20 @@ import {
 import {
   fetchLiveMe,
   fetchLiveStatus,
+  joinBatchApi,
   readLiveAccessToken,
   readStoredMode,
-  readStoredModeLocked,
-  registerLiveParticipantApi,
+  saveAdvancedProfileApi,
   writeLiveAccessToken,
   writeStoredMode,
-  writeStoredModeLocked,
 } from './utils/liveApi';
-import { normalizeFtuEmail } from './utils/liveValidation';
+import { normalizeBatchCode, normalizeFtuEmail } from './utils/liveValidation';
 import { STEP_PAGE_VARIANTS } from './utils/motion';
 
 const INITIAL_STATE = {
   step: 1,
   email: '',
+  batchCode: '',
   adminClass: '',
   shieldEnabled: true,
   hiddenClass: FTU_CLASSES[0],
@@ -48,16 +51,15 @@ const INITIAL_LIVE_FORM = {
   instagram: '',
   club: '',
   noClub: false,
-  portraitPath: '',
+  portraitPath: null,
   portraitPreviewUrl: '',
-  consentAccepted: false,
+  portraitSkipped: false,
 };
 
-// Explicit minimum visible duration (~1,500ms) so users clearly experience the Demo matching transition
 const MATCHING_MIN_DURATION_MS = 1500;
 const MATCHING_REVEAL_SETTLE_MS = 160;
 
-function runMatchingCalculation(slots, tags) {
+function runDemoMatchingCalculation(slots, tags) {
   return Promise.resolve().then(() =>
     BLIND_BOXES.map((box) => ({
       ...box,
@@ -68,21 +70,35 @@ function runMatchingCalculation(slots, tags) {
 }
 
 export default function App() {
+  // Hidden /admin console route (FR-07 — zero public links on homepage)
+  const isAdminRoute =
+    typeof window !== 'undefined' &&
+    window.location.pathname.replace(/\/+$/, '') === '/admin';
+
+  if (isAdminRoute) {
+    return (
+      <ErrorBoundary onRecover={() => window.location.reload()}>
+        <AdminDashboard />
+      </ErrorBoundary>
+    );
+  }
+
+  return <MainFlowApp />;
+}
+
+function MainFlowApp() {
   const prefersReducedMotion = useReducedMotion();
 
-  // FR-01: Demo (default) vs. Live Showcase — persisted in sessionStorage, locked once flow begins
+  // FR-01: Default Mode (Demo) vs Advanced Mode (Live Multi-Batch)
   const [mode, setMode] = useState(() => readStoredMode());
-  const [modeLocked, setModeLocked] = useState(() => readStoredModeLocked());
 
   const [step, setStep] = useState(INITIAL_STATE.step);
-  // Directional transition state: +1 = forward (1->5), -1 = backward (5->1)
   const [navDirection, setNavDirection] = useState(1);
-  // Controls whether Step 3 runs its fresh discovery reveal or restores silently on backward nav
   const [step3RevealMode, setStep3RevealMode] = useState('fresh');
-  // Signature full-screen Burgundy matching transition (Demo Step 2 -> Step 3)
   const [isMatchingLoading, setIsMatchingLoading] = useState(false);
 
   const [email, setEmail] = useState(INITIAL_STATE.email);
+  const [batchCode, setBatchCode] = useState(INITIAL_STATE.batchCode);
   const [adminClass, setAdminClass] = useState(INITIAL_STATE.adminClass);
   const [shieldEnabled, setShieldEnabled] = useState(INITIAL_STATE.shieldEnabled);
   const [hiddenClass, setHiddenClass] = useState(INITIAL_STATE.hiddenClass);
@@ -91,29 +107,27 @@ export default function App() {
   const [selectedBox, setSelectedBox] = useState(INITIAL_STATE.selectedBox);
   const [debateAnswers, setDebateAnswers] = useState(INITIAL_STATE.debateAnswers);
 
-  // Live Showcase state (unused & never fetched in Demo Mode)
+  // Advanced Mode state (strictly dormant in Default Mode)
+  const [accessToken, setAccessToken] = useState(() => readLiveAccessToken());
   const [liveStatus, setLiveStatus] = useState({
     loading: false,
     available: false,
-    open: false,
-    registrationOpen: false,
-    matchingPublished: false,
-    status: 'idle',
-    cohort: null,
+    openBatches: 0,
     message: '',
   });
-  const [liveForm, setLiveForm] = useState(INITIAL_LIVE_FORM);
+  const [liveBatch, setLiveBatch] = useState(null);
   const [liveParticipant, setLiveParticipant] = useState(null);
+  const [liveMatch, setLiveMatch] = useState(null);
   const [livePortraitUrl, setLivePortraitUrl] = useState('');
-  const [liveCohort, setLiveCohort] = useState(null);
+  const [liveForm, setLiveForm] = useState(INITIAL_LIVE_FORM);
+  const [joinError, setJoinError] = useState('');
+  const [isJoiningBatch, setIsJoiningBatch] = useState(false);
   const [liveSubmitError, setLiveSubmitError] = useState('');
   const [isSubmittingLive, setIsSubmittingLive] = useState(false);
 
-  // Isolated per-box chat history map (Demo only — cleared completely on Reset Demo)
+  // Default Mode state (preserved 100%)
   const [chatSessionsByBox, setChatSessionsByBox] = useState({});
-  // Isolated per-box Step 5 meetup draft preferences (Demo only)
   const [meetupDraftByBox, setMeetupDraftByBox] = useState({});
-  // Incremented on Reset Demo or switching Blind Boxes so pending API requests cleanly abort
   const [sessionId, setSessionId] = useState(0);
   const sessionIdRef = useRef(0);
 
@@ -150,104 +164,96 @@ export default function App() {
     };
   }, []);
 
-  const lockCurrentMode = useCallback(() => {
-    setModeLocked(true);
-    writeStoredModeLocked(true);
-  }, []);
-
-  const hydrateLiveParticipant = useCallback((participant, cohort, portraitUrl) => {
+  const hydrateAdvancedSession = useCallback((participant, batch, match) => {
     if (!participant) return;
     setLiveParticipant(participant);
-    setLiveCohort(cohort || null);
-    if (portraitUrl) setLivePortraitUrl(portraitUrl);
-    setAdminClass(participant.adminClass || '');
-    setShieldEnabled(Boolean(participant.shieldEnabled));
-    if (participant.hiddenClass) setHiddenClass(participant.hiddenClass);
-    setSelectedTags(Array.isArray(participant.interestTags) ? participant.interestTags : []);
-    setSelectedSlots(Array.isArray(participant.availableSlots) ? participant.availableSlots : []);
-    setLiveForm({
-      fullName: participant.fullName || '',
-      facebook: participant.facebook || '',
-      instagram: participant.instagram || '',
-      club: participant.club || '',
-      noClub: !participant.club,
-      portraitPath: 'locked',
-      portraitPreviewUrl: portraitUrl || '',
-      consentAccepted: true,
-    });
-    lockCurrentMode();
-  }, [lockCurrentMode]);
+    setLiveBatch(batch || null);
+    setLiveMatch(match || null);
+    if (batch?.code) setBatchCode(batch.code);
 
-  const loadLiveStatusAndSession = useCallback(
-    async (signal) => {
-      setLiveStatus((prev) => ({ ...prev, loading: true }));
+    const pd = participant.profileData || {};
+    if (pd.adminClass) setAdminClass(pd.adminClass);
+    if (typeof pd.shieldEnabled === 'boolean') setShieldEnabled(pd.shieldEnabled);
+    if (pd.hiddenClass) setHiddenClass(pd.hiddenClass);
+    if (Array.isArray(pd.interestTags)) setSelectedTags(pd.interestTags);
+    if (Array.isArray(pd.availableSlots)) setSelectedSlots(pd.availableSlots);
+    if (participant.portraitSignedUrl) {
+      setLivePortraitUrl(participant.portraitSignedUrl);
+    }
+
+    setLiveForm((prev) => ({
+      ...prev,
+      fullName: pd.fullName || prev.fullName || '',
+      facebook: pd.facebook || '',
+      instagram: pd.instagram || '',
+      club: pd.club || '',
+      noClub: pd.profileCompleted ? !pd.club : prev.noClub,
+      portraitPath: participant.portraitPath ?? prev.portraitPath,
+      portraitPreviewUrl:
+        participant.portraitSignedUrl || prev.portraitPreviewUrl || '',
+    }));
+  }, []);
+
+  const refreshAdvancedSession = useCallback(
+    async (silent = false, explicitToken = null, signal = null) => {
+      if (!silent) {
+        setLiveStatus((prev) => ({ ...prev, loading: true }));
+      }
       const statusData = await fetchLiveStatus(signal);
       if (signal?.aborted) return;
 
       setLiveStatus({
         loading: false,
         available: Boolean(statusData.available),
-        open: Boolean(statusData.open),
-        registrationOpen: Boolean(statusData.registrationOpen),
-        matchingPublished: Boolean(statusData.matchingPublished),
-        status: statusData.status || 'unavailable',
-        cohort: statusData.cohort || null,
-        message: statusData.message || 'Live chưa mở',
+        openBatches: Number(statusData.openBatches || 0),
+        message: statusData.message || '',
       });
 
-      const storedToken = readLiveAccessToken();
-      if (!storedToken) return;
+      const tok = explicitToken || readLiveAccessToken();
+      if (!tok) return;
 
-      const meResult = await fetchLiveMe(storedToken, signal);
+      const meRes = await fetchLiveMe(tok, signal);
       if (signal?.aborted) return;
 
-      if (meResult.ok && meResult.data?.participant) {
-        hydrateLiveParticipant(
-          meResult.data.participant,
-          meResult.data.cohort || statusData.cohort || null,
-          meResult.data.portraitUrl || ''
+      if (meRes.ok && meRes.data?.participant) {
+        setAccessToken(tok);
+        hydrateAdvancedSession(
+          meRes.data.participant,
+          meRes.data.batch,
+          meRes.data.match
         );
-        // Restore recognized registered user directly into Step 3 waiting state on refresh
-        setStep((prev) => (prev === 1 ? 3 : prev));
-      } else if (meResult.status === 401) {
+
+        // On initial refresh restore, take user smoothly to their real current stage
+        if (!silent) {
+          const b = meRes.data.batch;
+          const m = meRes.data.match;
+          const p = meRes.data.participant;
+          setStep((prev) => {
+            if (prev !== 1) return prev;
+            if (m?.bothConfirmedMeetup) return 5;
+            if (b?.status === 'matching_published') return 3;
+            if (p?.profileData?.profileCompleted) return 3;
+            return 2;
+          });
+        }
+      } else if (meRes.status === 401) {
         writeLiveAccessToken('');
+        setAccessToken('');
         setLiveParticipant(null);
-        setLivePortraitUrl('');
+        setLiveBatch(null);
+        setLiveMatch(null);
       }
     },
-    [hydrateLiveParticipant]
+    [hydrateAdvancedSession]
   );
 
-  // Strictly call Live APIs ONLY when mode === 'live' (AT-01: Demo calls zero Live APIs)
+  // Strictly invoke Advanced APIs ONLY when mode === 'advanced' (Default Mode makes 0 backend calls!)
   useEffect(() => {
-    if (mode !== 'live') return;
+    if (mode !== 'advanced') return;
     const controller = new AbortController();
-    loadLiveStatusAndSession(controller.signal).catch(() => {});
+    refreshAdvancedSession(false, null, controller.signal).catch(() => {});
     return () => controller.abort();
-  }, [mode, loadLiveStatusAndSession]);
-
-  const handleSelectMode = (nextMode) => {
-    if (modeLocked) return;
-    const normalized = nextMode === 'live' ? 'live' : 'demo';
-    setMode(normalized);
-    writeStoredMode(normalized);
-    setLiveSubmitError('');
-  };
-
-  const handleClearLiveToken = () => {
-    writeLiveAccessToken('');
-    setLiveParticipant(null);
-    setLivePortraitUrl('');
-    setLiveCohort(null);
-    setLiveForm(INITIAL_LIVE_FORM);
-    setModeLocked(false);
-    writeStoredModeLocked(false);
-    setEmail('');
-    setAdminClass('');
-    setSelectedTags([]);
-    setSelectedSlots([]);
-    setStep(1);
-  };
+  }, [mode, refreshAdvancedSession]);
 
   const goToStep = useCallback(
     (targetStep, { revealMode } = {}) => {
@@ -263,8 +269,122 @@ export default function App() {
     [cancelMatchingTransition]
   );
 
-  // Demo Mode matching transition (unchanged)
-  const triggerMatchingSequence = useCallback(
+  const handleSelectMode = (nextMode) => {
+    const normalized = nextMode === 'advanced' ? 'advanced' : 'default';
+    setMode(normalized);
+    writeStoredMode(normalized);
+    setJoinError('');
+    setLiveSubmitError('');
+  };
+
+  const handleClearLiveToken = () => {
+    writeLiveAccessToken('');
+    setAccessToken('');
+    setLiveParticipant(null);
+    setLiveBatch(null);
+    setLiveMatch(null);
+    setLivePortraitUrl('');
+    setLiveForm(INITIAL_LIVE_FORM);
+    setSelectedTags([]);
+    setSelectedSlots([]);
+    setJoinError('');
+    setLiveSubmitError('');
+    setStep(1);
+  };
+
+  // Step 1 Advanced Mode: Join or resume batch with @ftu.edu.vn + Batch Code (FR-02)
+  const handleStep1Continue = async () => {
+    if (mode === 'default') {
+      goToStep(2);
+      return;
+    }
+
+    if (isJoiningBatch) return;
+    setJoinError('');
+    setIsJoiningBatch(true);
+
+    try {
+      const res = await joinBatchApi({
+        email: normalizeFtuEmail(email),
+        batchCode: normalizeBatchCode(batchCode),
+        adminClass: adminClass || null,
+        shieldEnabled,
+        hiddenClass: shieldEnabled ? hiddenClass : null,
+      });
+
+      if (!res.ok) {
+        setJoinError(res.message);
+        return;
+      }
+
+      const token = res.data.accessToken;
+      writeLiveAccessToken(token);
+      setAccessToken(token);
+      hydrateAdvancedSession(res.data.participant, res.data.batch, null);
+
+      // Refresh full /me immediately to check if resumed user already has a match
+      const meRes = await fetchLiveMe(token);
+      if (meRes.ok && meRes.data?.participant) {
+        hydrateAdvancedSession(
+          meRes.data.participant,
+          meRes.data.batch,
+          meRes.data.match
+        );
+        if (meRes.data.match?.bothConfirmedMeetup) {
+          goToStep(5);
+          return;
+        }
+        if (meRes.data.batch?.status === 'matching_published') {
+          goToStep(3);
+          return;
+        }
+      }
+
+      goToStep(2);
+    } finally {
+      setIsJoiningBatch(false);
+    }
+  };
+
+  // Step 2 Advanced Mode: Save profile (editable while registration_open; auto-locked once published)
+  const handleSaveAdvancedProfile = async () => {
+    if (isSubmittingLive || !accessToken) return;
+    setLiveSubmitError('');
+    setIsSubmittingLive(true);
+
+    try {
+      const res = await saveAdvancedProfileApi(
+        {
+          fullName: liveForm.fullName.trim(),
+          facebook: liveForm.facebook.trim() || null,
+          instagram: liveForm.instagram.trim() || null,
+          club: liveForm.noClub ? null : liveForm.club.trim() || null,
+          adminClass: adminClass || null,
+          shieldEnabled,
+          hiddenClass: shieldEnabled ? hiddenClass : null,
+          interestTags: selectedTags,
+          availableSlots: selectedSlots,
+          portraitUrl: liveForm.portraitSkipped
+            ? null
+            : liveForm.portraitPath || null,
+        },
+        accessToken
+      );
+
+      if (!res.ok) {
+        setLiveSubmitError(res.message);
+        return;
+      }
+
+      hydrateAdvancedSession(res.data.participant, res.data.batch, liveMatch);
+      goToStep(3);
+    } finally {
+      setIsSubmittingLive(false);
+    }
+  };
+
+  // Default Mode matching transition (unchanged)
+  const triggerDemoMatchingSequence = useCallback(
     ({ switchToStep3 = false, applySampleSlots = false } = {}) => {
       if (isMatchingRef.current) return;
 
@@ -290,7 +410,7 @@ export default function App() {
         }, MATCHING_MIN_DURATION_MS);
       });
 
-      const actualMatchingPromise = runMatchingCalculation(
+      const actualMatchingPromise = runDemoMatchingCalculation(
         slotsToMatch,
         selectedTags
       );
@@ -315,58 +435,18 @@ export default function App() {
     [selectedSlots, selectedTags]
   );
 
-  const handleSubmitLiveRegistration = async () => {
-    if (isSubmittingLive || liveParticipant) return;
-    setLiveSubmitError('');
-    setIsSubmittingLive(true);
-
-    try {
-      const result = await registerLiveParticipantApi({
-        email: normalizeFtuEmail(email),
-        fullName: liveForm.fullName.trim(),
-        facebook: liveForm.facebook.trim() || null,
-        instagram: liveForm.instagram.trim() || null,
-        club: liveForm.noClub ? null : liveForm.club.trim() || null,
-        adminClass,
-        shieldEnabled,
-        hiddenClass: shieldEnabled ? hiddenClass : null,
-        interestTags: selectedTags,
-        availableSlots: selectedSlots,
-        portraitPath: liveForm.portraitPath,
-        consentAccepted: Boolean(liveForm.consentAccepted),
-      });
-
-      if (!result.ok) {
-        setLiveSubmitError(result.message);
-        return;
-      }
-
-      // Persist one-time cryptographic access token in localStorage for page refreshes
-      writeLiveAccessToken(result.data.accessToken);
-      hydrateLiveParticipant(
-        result.data.participant,
-        result.data.cohort || liveStatus.cohort,
-        liveForm.portraitPreviewUrl
-      );
-      setLiveSubmitError('');
-    } finally {
-      setIsSubmittingLive(false);
-    }
-  };
-
   const handleResetDemo = () => {
     cancelMatchingTransition();
     bumpSessionId();
     setNavDirection(-1);
     setStep3RevealMode('fresh');
-    setMode('demo');
-    writeStoredMode('demo');
-    setModeLocked(false);
-    writeStoredModeLocked(false);
+    setMode('default');
+    writeStoredMode('default');
     setChatSessionsByBox({});
     setMeetupDraftByBox({});
     setStep(INITIAL_STATE.step);
     setEmail(INITIAL_STATE.email);
+    setBatchCode(INITIAL_STATE.batchCode);
     setAdminClass(INITIAL_STATE.adminClass);
     setShieldEnabled(INITIAL_STATE.shieldEnabled);
     setHiddenClass(INITIAL_STATE.hiddenClass);
@@ -374,10 +454,7 @@ export default function App() {
     setSelectedSlots(INITIAL_STATE.selectedSlots);
     setSelectedBox(INITIAL_STATE.selectedBox);
     setDebateAnswers(INITIAL_STATE.debateAnswers);
-    setLiveForm(INITIAL_LIVE_FORM);
-    setLiveParticipant(null);
-    setLivePortraitUrl('');
-    setLiveCohort(null);
+    setJoinError('');
     setLiveSubmitError('');
   };
 
@@ -473,27 +550,28 @@ export default function App() {
               >
                 <Screen1Onboarding
                   mode={mode}
-                  modeLocked={modeLocked}
                   onSelectMode={handleSelectMode}
                   liveStatus={liveStatus}
                   onRefreshLiveStatus={() => {
-                    loadLiveStatusAndSession().catch(() => {});
+                    refreshAdvancedSession(false).catch(() => {});
                   }}
                   liveParticipant={liveParticipant}
+                  liveBatch={liveBatch}
+                  joinError={joinError}
+                  isJoiningBatch={isJoiningBatch}
                   onClearLiveToken={handleClearLiveToken}
                   onGoToLiveStep3={() => goToStep(3)}
                   email={email}
                   setEmail={setEmail}
+                  batchCode={batchCode}
+                  setBatchCode={setBatchCode}
                   adminClass={adminClass}
                   setAdminClass={setAdminClass}
                   shieldEnabled={shieldEnabled}
                   setShieldEnabled={setShieldEnabled}
                   hiddenClass={hiddenClass}
                   setHiddenClass={setHiddenClass}
-                  onContinue={() => {
-                    lockCurrentMode();
-                    goToStep(2);
-                  }}
+                  onContinue={handleStep1Continue}
                 />
               </motion.div>
             ) : null}
@@ -510,17 +588,14 @@ export default function App() {
               >
                 <Screen2Profile
                   mode={mode}
-                  email={email}
-                  adminClass={adminClass}
-                  shieldEnabled={shieldEnabled}
-                  hiddenClass={hiddenClass}
+                  accessToken={accessToken}
+                  liveBatch={liveBatch}
                   liveForm={liveForm}
                   setLiveForm={setLiveForm}
-                  liveParticipant={liveParticipant}
                   livePortraitUrl={livePortraitUrl}
                   liveSubmitError={liveSubmitError}
                   isSubmittingLive={isSubmittingLive}
-                  onSubmitLiveRegistration={handleSubmitLiveRegistration}
+                  onSubmitLiveRegistration={handleSaveAdvancedProfile}
                   onProceedLiveStep3={() => goToStep(3)}
                   selectedTags={selectedTags}
                   setSelectedTags={setSelectedTags}
@@ -528,7 +603,7 @@ export default function App() {
                   setSelectedSlots={setSelectedSlots}
                   isMatchingLoading={isMatchingLoading}
                   onScanBlindBox={() =>
-                    triggerMatchingSequence({ switchToStep3: true })
+                    triggerDemoMatchingSequence({ switchToStep3: true })
                   }
                 />
               </motion.div>
@@ -544,16 +619,18 @@ export default function App() {
                 exit="exit"
                 className="w-full"
               >
-                {mode === 'live' ? (
-                  <Screen3LiveWaiting
+                {mode === 'advanced' ? (
+                  <Screen3AdvancedMatch
+                    batch={liveBatch}
                     participant={liveParticipant}
-                    cohort={liveCohort || liveStatus.cohort}
-                    portraitUrl={livePortraitUrl || liveForm.portraitPreviewUrl}
+                    match={liveMatch}
                     isRefreshing={liveStatus.loading}
-                    onRefreshStatus={() => {
-                      loadLiveStatusAndSession().catch(() => {});
-                    }}
+                    onRefreshSession={(silent) =>
+                      refreshAdvancedSession(Boolean(silent))
+                    }
                     onBackToProfile={() => goToStep(2)}
+                    onProceedToChat={() => goToStep(4)}
+                    onLeaveBatch={handleClearLiveToken}
                   />
                 ) : (
                   <Screen3BlindBoxes
@@ -568,7 +645,7 @@ export default function App() {
                     onResumeLayer2={() => goToStep(4)}
                     onBackToSchedule={() => goToStep(2)}
                     onApplySampleSchedule={() =>
-                      triggerMatchingSequence({ applySampleSlots: true })
+                      triggerDemoMatchingSequence({ applySampleSlots: true })
                     }
                     onUnlockLayer2={handleUnlockLayer2}
                   />
@@ -576,9 +653,9 @@ export default function App() {
               </motion.div>
             ) : null}
 
-            {step === 4 && mode === 'demo' ? (
+            {step === 4 ? (
               <motion.div
-                key={`step-4-${activeBoxId}-${sessionId}`}
+                key={`step-4-${mode}-${activeBoxId}-${sessionId}`}
                 custom={stepMotionCustom}
                 variants={STEP_PAGE_VARIANTS}
                 initial="enter"
@@ -586,40 +663,52 @@ export default function App() {
                 exit="exit"
                 className="w-full"
               >
-                <Screen4Layer2Chat
-                  selectedBox={selectedBox}
-                  selectedSlots={selectedSlots}
-                  debateAnswers={debateAnswers}
-                  currentLayer={2}
-                  sessionId={sessionId}
-                  initialSession={chatSessionsByBox[activeBoxId] || null}
-                  onSessionChange={handlePersistBoxChat}
-                  onProceedToMeetup={() => goToStep(5)}
-                  onReturnToBlindBoxes={() => {
-                    cancelMatchingTransition();
-                    bumpSessionId();
-                    setNavDirection(-1);
-                    setStep3RevealMode('resume');
-                    setChatSessionsByBox((prev) => {
-                      const next = { ...prev };
-                      delete next[activeBoxId];
-                      return next;
-                    });
-                    setMeetupDraftByBox((prev) => {
-                      const next = { ...prev };
-                      delete next[activeBoxId];
-                      return next;
-                    });
-                    setSelectedBox(null);
-                    setStep(3);
-                  }}
-                />
+                {mode === 'advanced' ? (
+                  <Screen4AdvancedChat
+                    accessToken={accessToken}
+                    batch={liveBatch}
+                    match={liveMatch}
+                    onSyncSession={(silent) =>
+                      refreshAdvancedSession(Boolean(silent))
+                    }
+                    onProceedToStep5={() => goToStep(5)}
+                  />
+                ) : (
+                  <Screen4Layer2Chat
+                    selectedBox={selectedBox}
+                    selectedSlots={selectedSlots}
+                    debateAnswers={debateAnswers}
+                    currentLayer={2}
+                    sessionId={sessionId}
+                    initialSession={chatSessionsByBox[activeBoxId] || null}
+                    onSessionChange={handlePersistBoxChat}
+                    onProceedToMeetup={() => goToStep(5)}
+                    onReturnToBlindBoxes={() => {
+                      cancelMatchingTransition();
+                      bumpSessionId();
+                      setNavDirection(-1);
+                      setStep3RevealMode('resume');
+                      setChatSessionsByBox((prev) => {
+                        const next = { ...prev };
+                        delete next[activeBoxId];
+                        return next;
+                      });
+                      setMeetupDraftByBox((prev) => {
+                        const next = { ...prev };
+                        delete next[activeBoxId];
+                        return next;
+                      });
+                      setSelectedBox(null);
+                      setStep(3);
+                    }}
+                  />
+                )}
               </motion.div>
             ) : null}
 
-            {step === 5 && mode === 'demo' ? (
+            {step === 5 ? (
               <motion.div
-                key={`step-5-${activeBoxId}-${sessionId}`}
+                key={`step-5-${mode}-${activeBoxId}-${sessionId}`}
                 custom={stepMotionCustom}
                 variants={STEP_PAGE_VARIANTS}
                 initial="enter"
@@ -627,20 +716,28 @@ export default function App() {
                 exit="exit"
                 className="w-full"
               >
-                <Screen5Meetup
-                  selectedBox={selectedBox}
-                  selectedSlots={selectedSlots}
-                  sessionId={sessionId}
-                  initialDraft={meetupDraftByBox[activeBoxId] || null}
-                  onDraftChange={handlePersistMeetupDraft}
-                  onReset={handleResetDemo}
-                />
+                {mode === 'advanced' ? (
+                  <Screen5AdvancedMeetup
+                    batch={liveBatch}
+                    match={liveMatch}
+                    onBackToChat={() => goToStep(4)}
+                  />
+                ) : (
+                  <Screen5Meetup
+                    selectedBox={selectedBox}
+                    selectedSlots={selectedSlots}
+                    sessionId={sessionId}
+                    initialDraft={meetupDraftByBox[activeBoxId] || null}
+                    onDraftChange={handlePersistMeetupDraft}
+                    onReset={handleResetDemo}
+                  />
+                )}
               </motion.div>
             ) : null}
           </AnimatePresence>
         </div>
 
-        {/* Dedicated Full-Screen Burgundy Matching Transition Overlay (Demo Mode) */}
+        {/* Dedicated Full-Screen Burgundy Matching Transition Overlay (Default Mode) */}
         <MatchingTransitionOverlay
           isVisible={isMatchingLoading}
           durationMs={MATCHING_MIN_DURATION_MS}

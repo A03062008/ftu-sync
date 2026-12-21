@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-export const MAX_PORTRAIT_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_PORTRAIT_BYTES = 1.5 * 1024 * 1024; // 1.5 MB server cap (client compresses < 1MB)
 
 export function setNoStoreHeaders(res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -37,7 +37,11 @@ export function timingSafeEqualStrings(a, b) {
 }
 
 export function verifyAdminToken(req) {
-  const expected = (process.env.ADMIN_API_TOKEN || '').trim();
+  const expected = (
+    process.env.ADMIN_PASSCODE ||
+    process.env.ADMIN_API_TOKEN ||
+    ''
+  ).trim();
   if (!expected) {
     return { ok: false, configured: false };
   }

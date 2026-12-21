@@ -1,115 +1,50 @@
-# FTU Sync — Demo & Live Showcase
+# FTU Sync V2.0 — Live Showcase Ready
 
-Web app kết nối ẩn danh 18 phút dành cho sinh viên Đại học Ngoại thương (FTU).
+Web app hẹn gặp "Hộp mù 3 lớp" dành cho sinh viên Đại học Ngoại thương (FTU):
 
-- **Demo Mode (mặc định):** Trải nghiệm mẫu đủ 5 bước, dùng nhân vật AI Gemini ở Bước 4, lưu state trong trình duyệt và không gọi bất kỳ API Live nào.
-- **Live Showcase Mode (Giai đoạn A — BRD v1.2):** Bản chạy thật cho một lớp showcase dùng Supabase Postgres + Private Storage, chỉ truy cập qua Vercel Serverless Functions (`api/live/*`).
+- **Default Mode (Demo nhanh):** Giữ nguyên 100% luồng 5 bước mẫu + AI Gemini, hoạt động ngay cả khi chưa cấu hình backend.
+- **Advanced Mode (Ghép cặp thực tế trong lớp — Multi-Batch):** Đăng ký nhanh bằng email `@ftu.edu.vn` + **Mã đợt (Batch Code)** (không cần OTP), ảnh chân dung **tùy chọn** làm mờ ở Bước 3 và mở rõ ở Bước 5, ghép cặp 1-1 phía server kèm **điểm tương thích 0–10**, chat 2 chiều thật ở Bước 4, và trang quản trị ẩn **`/admin`** cho BTC.
 
 ---
 
-## Chạy local
+## 1. Chạy local & kiểm thử
 
 ```bash
 npm install
-npm run dev
-```
-
-Kiểm tra unit test & build production:
-
-```bash
 npm test
 npm run build
+npm run dev
 ```
 
 ---
 
-## Cấu hình Live Showcase (Giai đoạn A)
+## 2. Triển khai Supabase + Vercel cho buổi Showcase
 
-### 1. Tạo dự án Supabase & chạy Migration
+### Bước 1: Tạo Database & Storage trên Supabase
 
-1. Tạo một project mới trên [Supabase](https://supabase.com/).
-2. Mở **SQL Editor** và chạy toàn bộ nội dung file [`supabase/migrations/001_live_showcase_phase_a.sql`](./supabase/migrations/001_live_showcase_phase_a.sql).
-   - File migration có tính **idempotent** (chạy lại nhiều lần an toàn).
-   - Tự động tạo các bảng `lessons_cohort`, `participants`, `audit_logs`, `rate_limits`, các hàm SQL nguyên tử, trigger khóa cứng hồ sơ sau đăng ký, bật RLS chế độ **deny-all** cho `anon`/`authenticated`, và tạo private Storage bucket `portraits` (giới hạn 5 MB, chỉ `image/jpeg` & `image/webp`).
-3. *(Tùy chọn)* Kiểm thử trực tiếp constraint `email_normalized` unique và trigger khóa cứng trong **SQL Editor** bằng file [`supabase/tests/verify_phase_a.sql`](./supabase/tests/verify_phase_a.sql) (chạy trong transaction `BEGIN ... ROLLBACK`, không để lại dữ liệu rác).
+1. Tạo project mới tại [Supabase](https://supabase.com/).
+2. Mở **SQL Editor** và chạy toàn bộ file [`supabase/schema.sql`](./supabase/schema.sql).
+   - Tạo 4 bảng gọn nhẹ: `batches`, `participants`, `matches`, `messages`.
+   - Ràng buộc `UNIQUE (batch_id, email_normalized)` chống trùng lặp, tự động khôi phục phiên nếu sinh viên đăng nhập lại đúng email & mã đợt.
+   - Trigger tự động khóa chỉnh sửa hồ sơ ngay khi đợt chuyển từ `registration_open` sang `matching_published` / `closed`.
+   - Bật RLS (deny-all cho `anon`/`authenticated`) và tạo private Storage bucket `portraits` (`<= 2MB`, JPEG/WebP).
 
-### 2. Biến môi trường trên Vercel
+### Bước 2: Khai báo Environment Variables trên Vercel
 
-Vào **Vercel Project → Settings → Environment Variables** và khai báo các biến sau (xem [`.env.example`](./.env.example)):
+Vào **Vercel → Project Settings → Environment Variables** (tick môi trường cần chạy, ví dụ **Preview** cho nhánh `feat/live-showcase` hoặc **Production** khi merge):
 
-| Biến | Bắt buộc | Ghi chú bảo mật |
+| Biến | Mục đích | Lưu ý bảo mật |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | Demo Mode | Giữ nguyên cho chat AI ở Demo Mode |
-| `GEMINI_MODEL` | Tùy chọn | Mặc định `gemini-2.5-flash` |
-| `SUPABASE_URL` | Live Mode | Project URL trong Supabase Settings → API |
-| `SUPABASE_SERVICE_ROLE_KEY` | Live Mode | `service_role` secret key (**CHỈ** trên server, tuyệt đối không gắn `VITE_`) |
-| `ADMIN_API_TOKEN` | Live Mode | Chuỗi ngẫu nhiên 32 byte hex sinh bằng `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| `RATE_LIMIT_SALT` | Tùy chọn | Chuỗi ngẫu nhiên để băm IP trong bảng `rate_limits` |
+| `SUPABASE_URL` | Project URL của Supabase | Server-side |
+| `SUPABASE_SERVICE_ROLE_KEY` | `service_role` key của Supabase | **Chỉ ở server (`/api/*`), tuyệt đối không gắn `VITE_`** |
+| `ADMIN_PASSCODE` | Mật khẩu mở trang ẩn `/admin` | **Chỉ ở server (`/api/live/admin`)** |
+| `GEMINI_API_KEY` | Chat AI ở Default Mode | Giữ nguyên như cũ |
 
-> **Lưu ý bảo mật:** Không bao giờ đưa `SUPABASE_SERVICE_ROLE_KEY` hoặc `ADMIN_API_TOKEN` vào thư mục `src/`, biến `VITE_*`, hay commit lên Git.
+### Bước 3: Vận hành Multi-Batch trong 2,5 tiếng Showcase
 
-### 3. Lệnh `curl` quản trị cho Host (`/api/live/admin`)
-
-Thay `<DOMAIN>` bằng URL deploy (VD: `https://ftu-sync.vercel.app`) và `<ADMIN_API_TOKEN>` bằng token đã cấu hình trên Vercel.
-
-#### a) Tạo lớp showcase (`create_class`)
-
-```bash
-curl -X POST https://<DOMAIN>/api/live/admin \
-  -H "Authorization: Bearer <ADMIN_API_TOKEN>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "action": "create_class",
-    "name": "Showcase Design Thinking - Anh 01 K65",
-    "major": "Kinh tế đối ngoại",
-    "cohort": "K65",
-    "status": "draft",
-    "reason": "Khởi tạo lớp showcase ngày 22/12"
-  }'
-```
-
-#### b) Mở / đóng trạng thái đăng ký (`set_status`)
-
-Các trạng thái hợp lệ: `draft` | `registration_open` | `registration_closed` | `matching_published`.
-
-```bash
-curl -X POST https://<DOMAIN>/api/live/admin \
-  -H "Authorization: Bearer <ADMIN_API_TOKEN>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "action": "set_status",
-    "status": "registration_open",
-    "reason": "Mở đăng ký cho sinh viên trong lớp"
-  }'
-```
-
-#### c) Cấp lại mã truy cập khi sinh viên mất mã (`reissue_token`)
-
-Mã truy cập mới chỉ trả về **một lần duy nhất**; database chỉ lưu bản băm SHA-256 và tự động ghi nhật ký `audit_logs`.
-
-```bash
-curl -X POST https://<DOMAIN>/api/live/admin \
-  -H "Authorization: Bearer <ADMIN_API_TOKEN>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "action": "reissue_token",
-    "email": "sinhvien.k65@ftu.edu.vn",
-    "reason": "Sinh viên đổi điện thoại, yêu cầu cấp lại mã truy cập"
-  }'
-```
-
-#### d) Host sửa hồ sơ đã khóa có ghi audit log (`override_participant`)
-
-```bash
-curl -X POST https://<DOMAIN>/api/live/admin \
-  -H "Authorization: Bearer <ADMIN_API_TOKEN>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "action": "override_participant",
-    "participantId": "<UUID_PARTICIPANT>",
-    "reason": "Sinh viên nhập nhầm tên Instagram",
-    "patch": {
-      "instagram": "@ten.moi.ftu"
-    }
-  }'
-```
+1. BTC truy cập đường dẫn ẩn **`https://<domain>/admin`** (không có link công khai trên trang chủ) và nhập `ADMIN_PASSCODE`.
+2. Tạo đợt mới (VD: `FTU-K65-B1` — *Showcase Batch 1*). Đọc mã `FTU-K65-B1` cho sinh viên trong phòng.
+3. Sinh viên mở web → chọn **Advanced Mode** → nhập email `@ftu.edu.vn` + mã `FTU-K65-B1` → chọn sở thích, lịch rảnh, chụp ảnh (hoặc bấm *"Bỏ qua / Dùng Avatar ẩn danh"*) → bấm **Lưu hồ sơ & Chờ ghép cặp**.
+4. BTC nhìn thấy số lượng sinh viên đã sẵn sàng cập nhật tự động (4 giây/lần) trên `/admin` → bấm **"Chốt sổ & Chạy Ghép Cặp"**.
+5. Màn hình Bước 3 của toàn bộ sinh viên tự động hiện kết quả ghép 1-1 kèm điểm `0–10`, ảnh làm mờ (`blur-md`) → chuyển sang Bước 4 chat 2 chiều thật → cả hai bấm **"Chốt hẹn 18 phút"** để mở Bước 5 với **Mã nhận diện chung** và **ảnh rõ nét**!
+6. Muốn chạy đợt tiếp theo, BTC chỉ cần tạo `FTU-K65-B2`, `FTU-K65-B3` ngay trên `/admin`.

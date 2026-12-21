@@ -4,31 +4,31 @@ import {
   RefreshCw,
   CheckCircle2,
   AlertCircle,
-  ShieldCheck,
   Loader2,
   Lock,
+  UserRound,
+  EyeOff,
 } from 'lucide-react';
 import { Badge, Button, Card } from './ui';
 import { uploadLivePortrait } from '../utils/liveApi';
-import { LIVE_CONSENT_TEXT } from '../utils/liveValidation';
 
-const MAX_LONG_EDGE_PX = 1024;
-const JPEG_QUALITY = 0.86;
+const MAX_LONG_EDGE_PX = 800;
+const MAX_UPLOAD_BYTES = 950 * 1024; // < 1MB compressed JPEG
 
 /**
- * FR-03 Live Portrait Capture component.
- * - Uses getUserMedia ONLY when the user clicks to open camera.
- * - Strictly forbids file/gallery uploads (camera capture only).
- * - Resizes long edge <= 1024px JPEG, stops MediaStream immediately after capture,
- *   page hide, navigation, or unmount.
+ * FR-04 Optional Live Portrait Capture with Progressive Reveal.
+ * - Optional: users can skip and use an anonymous avatar at any time.
+ * - Compresses client-side to <= 800px long edge and < 1MB JPEG.
+ * - Stops all MediaStream tracks immediately on capture, skip, page hide, or unmount.
+ * - Gracefully handles in-app browser camera blocks (Zalo/Messenger) without blocking flow.
  */
 export default function PortraitCapture({
+  accessToken,
   portraitPath,
   portraitPreviewUrl,
+  skipped = false,
   onPortraitConfirmed,
-  onPortraitCleared,
-  consentAccepted,
-  setConsentAccepted,
+  onSkipPortrait,
   isLocked = false,
   disabled = false,
 }) {
@@ -37,8 +37,8 @@ export default function PortraitCapture({
   const isMountedRef = useRef(true);
 
   const [cameraState, setCameraState] = useState(
-    portraitPath ? 'confirmed' : 'idle'
-  ); // 'idle' | 'starting' | 'streaming' | 'preview' | 'uploading' | 'confirmed'
+    portraitPath ? 'confirmed' : skipped ? 'skipped' : 'idle'
+  ); // 'idle' | 'starting' | 'streaming' | 'preview' | 'uploading' | 'confirmed' | 'skipped'
   const [capturedDataUrl, setCapturedDataUrl] = useState(
     portraitPreviewUrl || ''
   );
@@ -62,7 +62,6 @@ export default function PortraitCapture({
     }
   }, []);
 
-  // Sync preview if restored from /api/live/me signed URL
   useEffect(() => {
     if (portraitPreviewUrl && !capturedDataUrl) {
       setCapturedDataUrl(portraitPreviewUrl);
@@ -72,7 +71,7 @@ export default function PortraitCapture({
     }
   }, [portraitPreviewUrl, portraitPath, capturedDataUrl, cameraState]);
 
-  // Always turn off camera LED when leaving tab, hiding page, or unmounting
+  // Always stop camera tracks on hide / navigation / unmount (FR-04)
   useEffect(() => {
     isMountedRef.current = true;
     const handleVisibilityOrHide = () => {
@@ -97,7 +96,6 @@ export default function PortraitCapture({
     };
   }, [stopCameraStream]);
 
-  // Attach MediaStream once video element is mounted in 'streaming' state
   useEffect(() => {
     if (cameraState === 'streaming' && videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
@@ -116,7 +114,7 @@ export default function PortraitCapture({
       typeof navigator.mediaDevices.getUserMedia !== 'function'
     ) {
       setCameraError(
-        'Trình duyệt hiện tại không hỗ trợ camera trực tiếp. Vui lòng mở link bằng Chrome (Android/Desktop) hoặc Safari (iOS) qua HTTPS để chụp ảnh.'
+        'Trình duyệt hiện tại (ví dụ trình duyệt trong Zalo/Messenger) chưa hỗ trợ mở camera trực tiếp. Bạn có thể mở bằng Chrome/Safari hoặc bấm "Bỏ qua / Dùng Avatar ẩn danh" để tiếp tục ngay.'
       );
       return;
     }
@@ -128,8 +126,8 @@ export default function PortraitCapture({
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: 'user',
-          width: { ideal: 1280 },
-          height: { ideal: 1280 },
+          width: { ideal: 960 },
+          height: { ideal: 960 },
         },
         audio: false,
       });
@@ -149,15 +147,11 @@ export default function PortraitCapture({
       const name = err?.name || '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
         setCameraError(
-          'Bạn đã từ chối quyền camera. Hãy bấm biểu tượng ổ khóa / cài đặt trang web trên thanh địa chỉ, cho phép quyền Máy ảnh rồi bấm "Thử mở lại camera". Không thể hoàn tất đăng ký Live khi chưa có ảnh chụp.'
-        );
-      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-        setCameraError(
-          'Không tìm thấy camera trên thiết bị này. Vui lòng dùng điện thoại hoặc máy tính có webcam để chụp ảnh trực tiếp.'
+          'Quyền camera đang bị tắt. Bạn có thể bật quyền máy ảnh trong cài đặt trình duyệt, hoặc bấm "Bỏ qua / Dùng Avatar ẩn danh" để tiếp tục đăng ký bình thường.'
         );
       } else {
         setCameraError(
-          'Không thể mở camera lúc này (camera có thể đang được ứng dụng khác sử dụng). Hãy đóng ứng dụng khác và thử lại.'
+          'Không tìm thấy camera hoặc trình duyệt in-app đang chặn camera. Bạn vẫn có thể bấm "Bỏ qua / Dùng Avatar ẩn danh" để tiếp tục ngay.'
         );
       }
     }
@@ -182,30 +176,27 @@ export default function PortraitCapture({
     canvas.height = targetH;
     const ctx = canvas.getContext('2d');
     if (!ctx) {
-      setCameraError('Trình duyệt không thể xử lý khung hình ảnh.');
+      setCameraError('Không thể xử lý khung hình ảnh.');
       return;
     }
 
-    // Mirror horizontally to match natural front-camera preview
     ctx.translate(targetW, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, targetW, targetH);
 
-    const jpegDataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+    let quality = 0.82;
+    let jpegDataUrl = canvas.toDataURL('image/jpeg', quality);
+    // Guarantee compressed payload < 1MB
+    while (jpegDataUrl.length * 0.75 > MAX_UPLOAD_BYTES && quality > 0.45) {
+      quality -= 0.12;
+      jpegDataUrl = canvas.toDataURL('image/jpeg', quality);
+    }
 
-    // Immediately stop camera stream after capturing frame (FR-03 / AT-19)
+    // Immediately stop camera tracks after capture (FR-04)
     stopCameraStream();
     setCapturedDataUrl(jpegDataUrl);
     setUploadError('');
     setCameraState('preview');
-  };
-
-  const handleRetake = () => {
-    if (isLocked || disabled) return;
-    setUploadError('');
-    setCapturedDataUrl('');
-    if (onPortraitCleared) onPortraitCleared();
-    handleOpenCamera();
   };
 
   const handleConfirmUpload = async () => {
@@ -213,7 +204,7 @@ export default function PortraitCapture({
     setUploadError('');
     setCameraState('uploading');
 
-    const result = await uploadLivePortrait(capturedDataUrl);
+    const result = await uploadLivePortrait(capturedDataUrl, accessToken);
     if (!isMountedRef.current) return;
 
     if (!result.ok) {
@@ -225,10 +216,20 @@ export default function PortraitCapture({
     setCameraState('confirmed');
     if (onPortraitConfirmed) {
       onPortraitConfirmed({
-        portraitPath: result.data.portraitPath,
+        portraitPath: result.data.portraitUrl,
         previewUrl: capturedDataUrl,
       });
     }
+  };
+
+  const handleUseAnonymousAvatar = () => {
+    if (isLocked || disabled) return;
+    stopCameraStream();
+    setCameraError('');
+    setUploadError('');
+    setCapturedDataUrl('');
+    setCameraState('skipped');
+    if (onSkipPortrait) onSkipPortrait();
   };
 
   const displayPreview = capturedDataUrl || portraitPreviewUrl || '';
@@ -238,36 +239,42 @@ export default function PortraitCapture({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-eyebrow text-[#921B3D]">
-            Ảnh chân dung Live Showcase (Bắt buộc)
+            Ảnh chân dung Progressive Reveal (Tùy chọn)
           </p>
           <h3 className="font-display text-[17.5px] font-extrabold text-[#24212D] mt-0.5">
-            Chụp trực tiếp bằng camera
+            Chụp nhanh để dễ nhận ra nhau
           </h3>
           <p className="text-[12.5px] text-[#5C5668] mt-0.5 leading-relaxed">
-            Không nhận ảnh tải từ thư viện. Ở Lớp 1–2 ảnh vẫn ẩn mờ; ảnh rõ chỉ
-            hiện ở Lớp 3 khi cả hai đồng ý giữ liên lạc.
+            Ảnh sẽ được <strong>làm mờ ở Bước 3</strong> và chỉ{' '}
+            <strong>mở rõ ở Bước 5</strong> khi hai bạn chốt gặp mặt. Bạn hoàn
+            toàn có thể bỏ qua và dùng Avatar ẩn danh.
           </p>
         </div>
 
         {isLocked ? (
           <Badge variant="verified" size="sm">
             <Lock className="w-3 h-3 shrink-0" />
-            <span>Đã khóa ảnh</span>
+            <span>Đã khóa đợt</span>
           </Badge>
         ) : cameraState === 'confirmed' && portraitPath ? (
           <Badge variant="verified" size="sm">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Đã xác nhận ảnh</span>
+            <span>Đã lưu ảnh</span>
+          </Badge>
+        ) : cameraState === 'skipped' ? (
+          <Badge variant="lavender" size="sm">
+            <EyeOff className="w-3 h-3 shrink-0" />
+            <span>Dùng Avatar ẩn danh</span>
           </Badge>
         ) : (
-          <Badge variant="burgundy" size="sm">
-            Camera trực tiếp
+          <Badge variant="sample" size="sm">
+            Tùy chọn
           </Badge>
         )}
       </div>
 
-      {/* Camera / Preview Frame */}
-      <div className="relative w-full max-w-[320px] mx-auto aspect-square rounded-[22px] overflow-hidden bg-[#24212D] border border-[#E8E0D9] flex items-center justify-center">
+      {/* Camera / Preview / Anonymous Avatar Box */}
+      <div className="relative w-full max-w-[290px] mx-auto aspect-square rounded-[22px] overflow-hidden bg-[#24212D] border border-[#E8E0D9] flex items-center justify-center">
         {cameraState === 'streaming' ? (
           <video
             ref={videoRef}
@@ -276,7 +283,7 @@ export default function PortraitCapture({
             muted
             className="w-full h-full object-cover -scale-x-100"
           />
-        ) : displayPreview ? (
+        ) : displayPreview && cameraState !== 'skipped' ? (
           <img
             src={displayPreview}
             alt="Ảnh chân dung của bạn"
@@ -284,30 +291,35 @@ export default function PortraitCapture({
           />
         ) : (
           <div className="p-6 text-center space-y-2.5 text-white/85">
-            <div className="w-14 h-14 rounded-full bg-white/12 border border-white/20 flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#B9A5EF] via-[#F47461]/80 to-[#921B3D] border-2 border-white/80 flex items-center justify-center mx-auto shadow-md">
               {cameraState === 'starting' ? (
-                <Loader2 className="w-6 h-6 animate-spin text-[#F47461]" />
+                <Loader2 className="w-6 h-6 animate-spin text-white" />
+              ) : cameraState === 'skipped' ? (
+                <UserRound className="w-6 h-6 text-[#24212D]" />
               ) : (
-                <Camera className="w-6 h-6 text-[#F47461]" />
+                <Camera className="w-6 h-6 text-[#24212D]" />
               )}
             </div>
             <p className="font-display text-[14px] font-bold">
               {cameraState === 'starting'
                 ? 'Đang xin quyền mở camera...'
-                : 'Chưa chụp ảnh chân dung'}
+                : cameraState === 'skipped'
+                  ? 'Đang dùng Avatar ẩn danh'
+                  : 'Chưa chụp ảnh chân dung'}
             </p>
-            <p className="text-[12px] text-white/70 leading-relaxed">
-              Camera chỉ bật khi bạn bấm nút bên dưới và tắt ngay sau khi chụp.
+            <p className="text-[12px] text-white/75 leading-relaxed">
+              {cameraState === 'skipped'
+                ? 'Bạn vẫn ghép cặp, nhắn tin và chốt kèo 18 phút bình thường.'
+                : 'Nén nhỏ ≤ 800px và tự tắt camera ngay sau khi chụp.'}
             </p>
           </div>
         )}
       </div>
 
-      {/* Camera / Permission / Upload Error Messages */}
       {cameraError ? (
         <div
           role="alert"
-          className="rounded-[14px] bg-[#FFF1F2] border border-[#FECDD3] px-3.5 py-3 text-[12.5px] text-[#BE123C] flex items-start gap-2 leading-relaxed"
+          className="rounded-[14px] bg-[#FEF3C7]/85 border border-[#FDE68A] px-3.5 py-3 text-[12.5px] text-[#9A4207] flex items-start gap-2 leading-relaxed"
         >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{cameraError}</span>
@@ -324,29 +336,43 @@ export default function PortraitCapture({
         </div>
       ) : null}
 
-      {/* Action Controls (hidden when locked) */}
+      {/* Controls */}
       {!isLocked ? (
         <div className="flex flex-wrap items-center justify-center gap-2.5">
-          {cameraState === 'idle' ? (
-            <Button
-              variant="primary"
-              size="md"
-              radius="lg"
-              disabled={disabled}
-              onClick={handleOpenCamera}
-            >
-              <Camera className="w-4 h-4 shrink-0" />
-              <span>
-                {cameraError ? 'Thử mở lại camera' : 'Mở camera để chụp'}
-              </span>
-            </Button>
+          {cameraState === 'idle' || cameraState === 'skipped' ? (
+            <>
+              <Button
+                variant="primary"
+                size="sm"
+                radius="lg"
+                disabled={disabled}
+                onClick={handleOpenCamera}
+              >
+                <Camera className="w-4 h-4 shrink-0" />
+                <span>
+                  {cameraState === 'skipped' ? 'Đổi ý · Bật camera' : 'Bật camera chụp ảnh'}
+                </span>
+              </Button>
+              {cameraState !== 'skipped' ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  radius="lg"
+                  disabled={disabled}
+                  onClick={handleUseAnonymousAvatar}
+                >
+                  <EyeOff className="w-4 h-4 shrink-0" />
+                  <span>Bỏ qua / Dùng Avatar ẩn danh</span>
+                </Button>
+              ) : null}
+            </>
           ) : null}
 
           {cameraState === 'streaming' ? (
             <>
               <Button
                 variant="primary"
-                size="md"
+                size="sm"
                 radius="lg"
                 onClick={handleCaptureFrame}
               >
@@ -355,14 +381,11 @@ export default function PortraitCapture({
               </Button>
               <Button
                 variant="outline"
-                size="md"
+                size="sm"
                 radius="lg"
-                onClick={() => {
-                  stopCameraStream();
-                  setCameraState(portraitPath ? 'confirmed' : 'idle');
-                }}
+                onClick={handleUseAnonymousAvatar}
               >
-                <span>Tắt camera</span>
+                <span>Bỏ qua</span>
               </Button>
             </>
           ) : null}
@@ -371,72 +394,68 @@ export default function PortraitCapture({
             <>
               <Button
                 variant="outline"
-                size="md"
+                size="sm"
                 radius="lg"
                 disabled={disabled}
-                onClick={handleRetake}
+                onClick={handleOpenCamera}
               >
                 <RefreshCw className="w-4 h-4 shrink-0" />
                 <span>Chụp lại</span>
               </Button>
               <Button
                 variant="primary"
-                size="md"
+                size="sm"
                 radius="lg"
                 disabled={disabled}
                 onClick={handleConfirmUpload}
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Xác nhận ảnh này</span>
+                <span>Xác nhận ảnh</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                radius="pill"
+                disabled={disabled}
+                onClick={handleUseAnonymousAvatar}
+              >
+                <span>Dùng Avatar ẩn danh</span>
               </Button>
             </>
           ) : null}
 
           {cameraState === 'uploading' ? (
-            <Button variant="primary" size="md" radius="lg" disabled>
+            <Button variant="primary" size="sm" radius="lg" disabled>
               <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-              <span>Đang lưu ảnh riêng tư...</span>
+              <span>Đang tải ảnh lên...</span>
             </Button>
           ) : null}
 
           {cameraState === 'confirmed' ? (
-            <Button
-              variant="outline"
-              size="sm"
-              radius="pill"
-              disabled={disabled}
-              onClick={handleRetake}
-            >
-              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-              <span>Chụp lại ảnh khác</span>
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                radius="pill"
+                disabled={disabled}
+                onClick={handleOpenCamera}
+              >
+                <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                <span>Chụp lại</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                radius="pill"
+                disabled={disabled}
+                onClick={handleUseAnonymousAvatar}
+              >
+                <span>Chuyển sang Avatar ẩn danh</span>
+              </Button>
+            </>
           ) : null}
         </div>
       ) : null}
-
-      {/* Mandatory Privacy Consent Checkbox (FR-03) */}
-      <label
-        className={`flex items-start gap-3 rounded-[16px] border p-3.5 text-[12.5px] leading-relaxed transition-colors ${
-          consentAccepted
-            ? 'bg-[#ECFDF3]/75 border-[#BBF7D0] text-[#24212D]'
-            : 'bg-[#FBF8F4] border-[#E8E0D9] text-[#5C5668]'
-        } ${isLocked ? 'cursor-default' : 'cursor-pointer'}`}
-      >
-        <input
-          type="checkbox"
-          checked={Boolean(consentAccepted)}
-          disabled={isLocked || disabled}
-          onChange={(e) => setConsentAccepted && setConsentAccepted(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded accent-[#921B3D] shrink-0 cursor-pointer disabled:cursor-default"
-        />
-        <span className="space-y-1">
-          <span className="font-semibold text-[#24212D] inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#921B3D] shrink-0" />
-            <span>Đồng ý sử dụng ảnh cho Live Showcase</span>
-          </span>
-          <span className="block">{LIVE_CONSENT_TEXT}</span>
-        </span>
-      </label>
     </Card>
   );
 }

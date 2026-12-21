@@ -7,8 +7,8 @@ import {
 import {
   MAX_PORTRAIT_BYTES,
   detectImageMagicBytes,
-  enforceRateLimit,
-  getClientIpHash,
+  extractBearerToken,
+  hashAccessToken,
   parseJsonBody,
   sendJson,
 } from '../_lib/security.js';
@@ -17,7 +17,7 @@ import { portraitUploadBodySchema } from '../_lib/validation.js';
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: '8mb',
+      sizeLimit: '3mb',
     },
   },
 };
@@ -30,50 +30,53 @@ export default async function handler(req, res) {
 
   if (!isSupabaseConfigured()) {
     return sendJson(res, 503, {
-      code: 'LIVE_NOT_OPEN',
-      message: 'Live chưa mở.',
+      code: 'BACKEND_UNCONFIGURED',
+      message: 'Chưa cấu hình backend Supabase.',
+    });
+  }
+
+  const rawToken = extractBearerToken(req);
+  if (!rawToken || rawToken.length < 32) {
+    return sendJson(res, 401, {
+      code: 'UNAUTHORIZED',
+      message: 'Phiên đăng nhập không hợp lệ. Vui lòng quay lại Bước 1.',
     });
   }
 
   const supabase = getSupabaseAdmin();
 
   try {
-    // 1. Check active cohort registration status
-    const { data: cohort, error: cohortError } = await supabase
-      .from('lessons_cohort')
-      .select('id, status')
-      .eq('is_active', true)
+    // Verify participant & ensure their batch is still open for profile updates
+    const tokenHash = hashAccessToken(rawToken);
+    const { data: participant, error: lookupError } = await supabase
+      .from('participants')
+      .select('id, batch_id, batches ( id, status )')
+      .eq('access_token_hash', tokenHash)
       .maybeSingle();
 
-    if (cohortError || !cohort || cohort.status !== 'registration_open') {
+    if (lookupError || !participant) {
+      return sendJson(res, 401, {
+        code: 'INVALID_TOKEN',
+        message: 'Phiên không hợp lệ, vui lòng nhập lại email + mã đợt ở Bước 1.',
+      });
+    }
+
+    const batch = Array.isArray(participant.batches)
+      ? participant.batches[0]
+      : participant.batches;
+
+    if (!batch || batch.status !== 'registration_open') {
       return sendJson(res, 403, {
-        code: 'REGISTRATION_CLOSED',
-        message: 'Live chưa mở đăng ký.',
+        code: 'BATCH_LOCKED',
+        message: 'Đợt ghép cặp đã chốt sổ, không thể thay đổi ảnh hồ sơ.',
       });
     }
 
-    // 2. Enforce IP-based rate limit (15 portrait uploads / 10 minutes)
-    const ipHash = getClientIpHash(req);
-    const rateCheck = await enforceRateLimit(supabase, {
-      scope: 'portrait',
-      ipHash,
-      maxRequests: 15,
-      windowSeconds: 600,
-    });
-    if (!rateCheck.allowed) {
-      res.setHeader('Retry-After', String(rateCheck.retryAfterSeconds));
-      return sendJson(res, 429, {
-        code: 'RATE_LIMITED',
-        message: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.',
-      });
-    }
-
-    // 3. Parse and validate request body
     const rawBody = parseJsonBody(req);
     if (!rawBody) {
       return sendJson(res, 400, {
         code: 'INVALID_BODY',
-        message: 'Dữ liệu tải lên không hợp lệ.',
+        message: 'Dữ liệu ảnh không hợp lệ.',
       });
     }
 
@@ -81,11 +84,10 @@ export default async function handler(req, res) {
     if (!parsed.success) {
       return sendJson(res, 400, {
         code: 'VALIDATION_ERROR',
-        message: parsed.error.issues[0]?.message || 'Dữ liệu ảnh không hợp lệ.',
+        message: parsed.error.issues[0]?.message || 'Ảnh không hợp lệ.',
       });
     }
 
-    // Strip optional data URL prefix safely
     const base64Payload = parsed.data.imageBase64.replace(
       /^data:image\/[a-zA-Z0-9.+-]+;base64,/,
       ''
@@ -93,7 +95,7 @@ export default async function handler(req, res) {
 
     if (!/^[A-Za-z0-9+/=\r\n]+$/.test(base64Payload)) {
       return sendJson(res, 400, {
-        code: 'INVALID_IMAGE_ENCODING',
+        code: 'INVALID_ENCODING',
         message: 'Định dạng dữ liệu ảnh không hợp lệ.',
       });
     }
@@ -102,21 +104,19 @@ export default async function handler(req, res) {
     if (buffer.length === 0 || buffer.length > MAX_PORTRAIT_BYTES) {
       return sendJson(res, 413, {
         code: 'IMAGE_TOO_LARGE',
-        message: 'Ảnh vượt quá giới hạn tối đa 5 MB.',
+        message: 'Ảnh vượt quá dung lượng cho phép (< 1MB). Vui lòng chụp lại.',
       });
     }
 
-    // 4. Inspect binary magic bytes (strictly JPEG or WebP only)
     const detected = detectImageMagicBytes(buffer);
     if (!detected) {
       return sendJson(res, 415, {
         code: 'UNSUPPORTED_IMAGE_TYPE',
-        message: 'Chỉ hỗ trợ ảnh chụp định dạng JPEG hoặc WebP.',
+        message: 'Chỉ hỗ trợ ảnh định dạng JPEG hoặc WebP.',
       });
     }
 
-    // 5. Upload to private bucket under non-guessable UUID path
-    const portraitPath = `staging/${crypto.randomUUID()}.${detected.ext}`;
+    const portraitPath = `portraits/${crypto.randomUUID()}.${detected.ext}`;
     const { error: uploadError } = await supabase.storage
       .from(PORTRAITS_BUCKET)
       .upload(portraitPath, buffer, {
@@ -127,19 +127,19 @@ export default async function handler(req, res) {
     if (uploadError) {
       return sendJson(res, 502, {
         code: 'UPLOAD_FAILED',
-        message: 'Không thể lưu ảnh lúc này, vui lòng thử lại.',
+        message: 'Không thể lưu ảnh lúc này, bạn có thể thử lại hoặc bỏ qua dùng avatar ẩn danh.',
       });
     }
 
     return sendJson(res, 201, {
-      portraitPath,
+      portraitUrl: portraitPath,
       mime: detected.mime,
       sizeBytes: buffer.length,
     });
   } catch {
     return sendJson(res, 500, {
       code: 'INTERNAL_ERROR',
-      message: 'Có lỗi khi xử lý ảnh, vui lòng thử lại.',
+      message: 'Có lỗi xử lý ảnh, bạn có thể thử lại hoặc bỏ qua.',
     });
   }
 }
